@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo Origami Ribbon with Focus Spark">
+  <defs>
+    <linearGradient id="b3Top" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0047FF"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="b3Diag" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="b3Bottom" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="goldSparkB3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFDD00"/>
+      <stop offset="100%" stop-color="#FF8800"/>
+    </linearGradient>
+
+    <filter id="cleanShadowB3" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0F172A" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <!-- Clean Off-White Canvas -->
+  <rect width="512" height="512" rx="128" fill="#F8FAFC"/>
+  <rect width="506" height="506" x="3" y="3" rx="125" fill="none" stroke="#E2E8F0" stroke-width="4"/>
+
+  <!-- Layer 3: Bottom Bar -->
+  <polygon points="120,380 392,380 392,290 190,290" fill="url(#b3Bottom)"/>
+
+  <!-- Layer 2: Diagonal Folding Ribbon -->
+  <polygon points="392,132 332,222 120,380 180,290" fill="url(#b3Diag)" filter="url(#cleanShadowB3)"/>
+
+  <!-- Layer 1: Top Bar -->
+  <polygon points="120,132 392,132 332,222 120,222" fill="url(#b3Top)" filter="url(#cleanShadowB3)"/>
+
+  <!-- The Zigo Signature: Floating Golden Focus Spark at the Upper Fold -->
+  <!-- Represents the "O" of Zigo & the light of education -->
+  <circle cx="414" cy="132" r="24" fill="url(#goldSparkB3)" filter="url(#cleanShadowB3)"/>
+  <circle cx="414" cy="132" r="10" fill="#FFFFFF"/>
+</svg>

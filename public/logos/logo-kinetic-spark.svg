@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo - Kinetic Spark Logo">
+  <defs>
+    <linearGradient id="zigoGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0047FF"/>
+      <stop offset="52%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#C026D3"/>
+    </linearGradient>
+    <linearGradient id="sparkLight1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <filter id="softShadow1" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#002277" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Arka Plan Squircle -->
+  <rect width="512" height="512" rx="124" fill="url(#zigoGrad1)"/>
+
+  <!-- Üst Işık Yansıması & Yumuşak Parıltı -->
+  <path d="M0 124C0 55.5 55.5 0 124 0H388C456.5 0 512 55.5 512 124V210C390 180 290 230 0 160V124Z" fill="white" fill-opacity="0.09"/>
+
+  <!-- Kinetic Z Gövdesi -->
+  <path d="M136 156H376C393.673 156 408 170.327 408 188C408 197.1 404.2 205.4 398 211.3L214 356H376C391 356 402 367 402 382C402 397 391 408 376 408H136C118.327 408 104 393.673 104 376C104 366.9 107.8 358.6 114 352.7L298 208H136C121 208 110 197 110 182C110 167 121 156 136 156Z" fill="#FFFFFF" filter="url(#softShadow1)"/>
+
+  <!-- Kutup Yıldızı / Bilgelik Kıvılcımı -->
+  <path d="M380 96L389 122L415 131L389 140L380 166L371 140L345 131L371 122L380 96Z" fill="url(#sparkLight1)"/>
+  <circle cx="380" cy="131" r="5" fill="#FFFFFF"/>
+</svg>

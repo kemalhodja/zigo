@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- The Focus Prism Z: 2 symmetric bold geometric blocks angled in perspective like Uber / Linear / Vercel -->
+  <!-- Top Chevron / Blade -->
+  <path d="M112 128 H380 C398 128 408 148 396 162 L220 320 H128 C110 320 100 300 112 286 L220 192 H112 Z" fill="currentColor"/>
+  <!-- Bottom Echo Blade -->
+  <path d="M400 384 H132 C114 384 104 364 116 350 L292 192 H384 C402 192 412 212 400 226 L292 320 H400 Z" fill="#0047FF"/>
+</svg>

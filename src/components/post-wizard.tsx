@@ -96,6 +96,8 @@ export function PostWizard({
   const [targetGrade, setTargetGrade] = useState("Hepsi (Tüm Sınıflar)");
   const [followersOnly, setFollowersOnly] = useState(false);
   const [followersOnlyComments, setFollowersOnlyComments] = useState(false);
+  const [subscribersOnly, setSubscribersOnly] = useState(false);
+  const [subscribersOnlyComments, setSubscribersOnlyComments] = useState(false);
   const [teaserText, setTeaserText] = useState("");
 
   useEffect(() => {
@@ -392,6 +394,8 @@ export function PostWizard({
       teacherCreatorPlus,
       followersOnly,
       followersOnlyComments,
+      subscribersOnly,
+      subscribersOnlyComments,
       teaserText,
     });
   }
@@ -456,6 +460,8 @@ export function PostWizard({
             targetGrade={targetGrade}
             followersOnly={followersOnly}
             followersOnlyComments={followersOnlyComments}
+            subscribersOnly={subscribersOnly}
+            subscribersOnlyComments={subscribersOnlyComments}
             teaserText={teaserText}
             forceReel={forceReel}
             pipelineError={pipeline.error}
@@ -466,6 +472,8 @@ export function PostWizard({
             onGradeChange={setTargetGrade}
             onFollowersOnlyChange={setFollowersOnly}
             onFollowersOnlyCommentsChange={setFollowersOnlyComments}
+            onSubscribersOnlyChange={setSubscribersOnly}
+            onSubscribersOnlyCommentsChange={setSubscribersOnlyComments}
             onTeaserTextChange={setTeaserText}
             onBack={() => { setStep(1); pipeline.reset(); }}
             onPublish={handlePublish}
@@ -1019,6 +1027,8 @@ type CaptionStepProps = {
   targetGrade: string;
   followersOnly: boolean;
   followersOnlyComments: boolean;
+  subscribersOnly: boolean;
+  subscribersOnlyComments: boolean;
   teaserText: string;
   forceReel: boolean;
   pipelineError: string | null;
@@ -1029,6 +1039,8 @@ type CaptionStepProps = {
   onGradeChange: (g: string) => void;
   onFollowersOnlyChange: (v: boolean) => void;
   onFollowersOnlyCommentsChange: (v: boolean) => void;
+  onSubscribersOnlyChange: (v: boolean) => void;
+  onSubscribersOnlyCommentsChange: (v: boolean) => void;
   onTeaserTextChange: (v: string) => void;
   onBack: () => void;
   onPublish: () => void;
@@ -1043,6 +1055,8 @@ function CaptionStep({
   targetGrade,
   followersOnly,
   followersOnlyComments,
+  subscribersOnly,
+  subscribersOnlyComments,
   teaserText,
   forceReel,
   pipelineError,
@@ -1053,6 +1067,8 @@ function CaptionStep({
   onGradeChange,
   onFollowersOnlyChange,
   onFollowersOnlyCommentsChange,
+  onSubscribersOnlyChange,
+  onSubscribersOnlyCommentsChange,
   onTeaserTextChange,
   onBack,
   onPublish,
@@ -1253,8 +1269,67 @@ function CaptionStep({
         )}
       </div>
 
-      {/* ── Followers Only Toggle ── */}
+      {/* ── Creator Subscribers Only Toggle ── */}
       <div className="px-4 pt-5">
+        <label className="flex items-center justify-between rounded-xl border border-purple-200 bg-gradient-to-r from-purple-50/50 via-fuchsia-50/30 to-white p-4 shadow-xs transition hover:bg-purple-50/80 cursor-pointer">
+          <div className="flex flex-col gap-1 pr-4">
+            <span className="text-sm font-black text-purple-950 flex items-center gap-2">
+              👑 Sadece Abonelerime Özel
+            </span>
+            <span className="text-[0.65rem] font-bold text-purple-600/80">
+              Gönderiyi sadece aylık aboneleriniz tam haliyle görebilir. Abone olmayanlar kilitli kart ve teaser görür.
+            </span>
+          </div>
+          <div className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
+               style={{ backgroundColor: subscribersOnly ? "#7c3aed" : "#e2e8f0" }}
+               onClick={() => {
+                 const nextVal = !subscribersOnly;
+                 onSubscribersOnlyChange(nextVal);
+                 if (nextVal) {
+                   onFollowersOnlyChange(false);
+                 }
+               }}>
+            <span className={`inline-block size-4 transform rounded-full bg-white transition-transform duration-300 ${subscribersOnly ? "translate-x-6" : "translate-x-1"}`} />
+          </div>
+        </label>
+        {subscribersOnly && (
+          <div className="mt-3">
+            <input
+              type="text"
+              className="w-full rounded-xl border border-purple-200 bg-purple-50/50 px-4 py-3 text-sm text-night placeholder:text-purple-300 outline-none transition focus:border-purple-400 focus:bg-white focus:ring-2 focus:ring-purple-100"
+              placeholder="Kilit ekranı ipucu metni (ör: 'LGS Matematik 1. Dönem Deneme Çözümleri')"
+              value={teaserText}
+              onChange={(e) => onTeaserTextChange(e.target.value)}
+              maxLength={150}
+            />
+            <p className="mt-1 text-right text-[0.65rem] font-bold text-purple-400">
+              {teaserText.length}/150
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* ── Subscribers Only Comments Toggle ── */}
+      <div className="px-4 pt-3">
+        <label className="flex items-center justify-between rounded-xl border border-purple-100 bg-white p-4 shadow-xs transition hover:bg-purple-50/40 cursor-pointer">
+          <div className="flex flex-col gap-1 pr-4">
+            <span className="text-sm font-black text-purple-950 flex items-center gap-2">
+              👑 Yorumlar Sadece Abonelerime Açık
+            </span>
+            <span className="text-[0.65rem] font-bold text-slate-400">
+              Yalnızca aktif abonelerinizin soru sormasını ve yorum yapmasını sağlar.
+            </span>
+          </div>
+          <div className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
+               style={{ backgroundColor: subscribersOnlyComments ? "#7c3aed" : "#e2e8f0" }}
+               onClick={() => onSubscribersOnlyCommentsChange(!subscribersOnlyComments)}>
+            <span className={`inline-block size-4 transform rounded-full bg-white transition-transform duration-300 ${subscribersOnlyComments ? "translate-x-6" : "translate-x-1"}`} />
+          </div>
+        </label>
+      </div>
+
+      {/* ── Followers Only Toggle ── */}
+      <div className="px-4 pt-3">
         <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:bg-slate-50 cursor-pointer">
           <div className="flex flex-col gap-1 pr-4">
             <span className="text-sm font-black text-night flex items-center gap-2">

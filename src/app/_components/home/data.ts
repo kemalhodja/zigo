@@ -19,6 +19,7 @@ export type DisplayStory = {
   showLiveBadge?: boolean;
   showNewBadge?: boolean;
   missionMeta?: string;
+  isSubscribersOnly?: boolean;
 };
 
 export type DisplayPost = {
@@ -63,6 +64,10 @@ export type DisplayPost = {
   canOpenExternalLink?: boolean;
   isFollowersOnly?: boolean;
   isFollowersOnlyLocked?: boolean;
+  isSubscribersOnly?: boolean;
+  isSubscribersOnlyLocked?: boolean;
+  subscribersOnlyComments?: boolean;
+  creatorSubscriptionPrice?: number;
   teaserText?: string | null;
   followersOnlyComments?: boolean;
 };
@@ -237,6 +242,31 @@ export async function getHomePosts(): Promise<DisplayPost[]> {
       }
     }
 
+    let creatorSubscribedSet = new Set<string>();
+    if (profile && followedAuthorIds.length > 0) {
+      try {
+        const { data: creatorSubRows } = await ((feedClient as any).from("creator_subscriptions") as unknown as {
+          select: (cols: string) => {
+            eq: (col: string, val: string) => {
+              in: (col2: string, vals: string[]) => {
+                eq: (col3: string, val3: string) => Promise<{ data: Array<{ creator_id: string }> | null }>;
+              };
+            };
+          };
+        })
+          .select("creator_id")
+          .eq("subscriber_id", profile.id)
+          .in("creator_id", followedAuthorIds)
+          .eq("status", "active");
+
+        if (creatorSubRows) {
+          creatorSubscribedSet = new Set(creatorSubRows.map((r) => r.creator_id).filter(Boolean));
+        }
+      } catch {
+        // Non-blocking
+      }
+    }
+
     const subscription = profile ? await getUserSubscription(feedClient, profile.id).catch(() => null) : null;
     const isSubscriber = Boolean(subscription?.isPremium);
 
@@ -244,6 +274,7 @@ export async function getHomePosts(): Promise<DisplayPost[]> {
       toDisplayPost(post, index, {
         canFollowCreator: Boolean(profile && post.author?.id && post.author.id !== profile.id),
         isFollowingCreator: Boolean(post.author?.id && followedSet.has(post.author.id)),
+        isCreatorSubscriber: Boolean(post.author?.id && creatorSubscribedSet.has(post.author.id)),
         viewerRole: profile?.role ?? null,
         viewerId: profile?.id ?? null,
         isSubscriber,
@@ -333,12 +364,13 @@ function toDisplayStory(story: ActiveStory): DisplayStory {
   const name = story.author?.full_name ?? "Zigo";
   const status = getStoryStatus(story.created_at);
   const isVerifiedTeacher = Boolean(story.author?.is_verified && story.author.role === "teacher");
+  const isSubscribersOnly = Boolean((story as unknown as { subscribers_only?: boolean }).subscribers_only);
   return {
     id: story.id,
     creatorId: story.author?.id ?? null,
     name,
     handle: name.toLowerCase().replaceAll(" ", ""),
-    accent: "from-crystal to-fuchsia-500",
+    accent: isSubscribersOnly ? "from-purple-600 via-fuchsia-600 to-indigo-600" : "from-crystal to-fuchsia-500",
     mediaUrl: story.media_url,
     avatarUrl: story.author?.avatar_url ?? (story.media_url?.match(/\.(jpg|jpeg|png|webp|gif)/i) ? story.media_url : null),
     progress: getStoryProgress(story.created_at),
@@ -346,6 +378,7 @@ function toDisplayStory(story: ActiveStory): DisplayStory {
     status,
     showLiveBadge: isVerifiedTeacher && status === "unread" && Date.now() - new Date(story.created_at).getTime() < 1000 * 60 * 60,
     showNewBadge: !isVerifiedTeacher && status === "unread",
+    isSubscribersOnly,
   };
 }
 
@@ -382,6 +415,8 @@ export function toDisplayPost(
     viewerRole?: UserRole | null;
     viewerId?: string | null;
     isSubscriber?: boolean;
+    isCreatorSubscriber?: boolean;
+    creatorSubscriptionPrice?: number;
   } = {},
 ): DisplayPost {
   const authorName = post.author?.full_name ?? "Zigo Creator";
@@ -436,13 +471,32 @@ export function toDisplayPost(
     teaserText: (post as unknown as { teaser_text?: string | null }).teaser_text ?? null,
     followersOnlyComments: (post as unknown as { followers_only_comments?: boolean }).followers_only_comments ?? false,
     isFollowersOnly: post.isFollowersOnly,
+    isSubscribersOnly: Boolean(post.subscribers_only ?? (post as unknown as { subscribers_only?: boolean }).subscribers_only),
+    subscribersOnlyComments: Boolean(post.subscribers_only_comments ?? (post as unknown as { subscribers_only_comments?: boolean }).subscribers_only_comments),
+    creatorSubscriptionPrice: followState.creatorSubscriptionPrice ?? 99,
   };
 
   const isOwner = Boolean(followState.viewerId && post.author?.id && followState.viewerId === post.author.id);
+  const isSubscribersOnly = Boolean(
+    post.subscribers_only || (post as unknown as { subscribers_only?: boolean }).subscribers_only,
+  );
+  const isSubscribersOnlyLocked = Boolean(
+    isSubscribersOnly &&
+    !followState.isCreatorSubscriber &&
+    !isOwner,
+  );
+
+  if (isSubscribersOnlyLocked) {
+    displayPost.mediaUrl = null;
+    displayPost.caption = (post as unknown as { teaser_text?: string | null }).teaser_text || "👑 Bu içerik yalnızca abonelere özeldir.";
+    displayPost.isSubscribersOnlyLocked = true;
+  }
+
   const isFollowersOnlyLocked = Boolean(
     post.followers_only &&
     !followState.isFollowingCreator &&
-    !isOwner
+    !isOwner &&
+    !isSubscribersOnlyLocked
   );
 
   if (isFollowersOnlyLocked) {

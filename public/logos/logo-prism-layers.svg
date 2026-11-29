@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo - Prism Layers Logo">
+  <defs>
+    <linearGradient id="barTop3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0047FF"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="barDiag3" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#0047FF"/>
+    </linearGradient>
+    <linearGradient id="barBottom3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <filter id="cleanShadow3" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#0F172A" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <!-- Beyaz Temiz Zemin & Hafif Çerçeve -->
+  <rect width="512" height="512" rx="124" fill="#FFFFFF"/>
+  <rect width="508" height="508" x="2" y="2" rx="122" fill="none" stroke="#E2E8F0" stroke-width="4"/>
+
+  <!-- Taban Katman (Öğrencinin Temeli) -->
+  <rect x="110" y="328" width="292" height="64" rx="32" fill="url(#barBottom3)" filter="url(#cleanShadow3)"/>
+
+  <!-- Diyagonal Köprü (Öğretmen & Çaba Bağı) -->
+  <path d="M356 152L156 360" stroke="url(#barDiag3)" stroke-width="64" stroke-linecap="round" filter="url(#cleanShadow3)"/>
+
+  <!-- Üst Katman (Hedef & Vizyon) -->
+  <rect x="110" y="120" width="292" height="64" rx="32" fill="url(#barTop3)" filter="url(#cleanShadow3)"/>
+
+  <!-- Başarı / Ödül Kıvılcımı -->
+  <circle cx="424" cy="120" r="22" fill="#F59E0B"/>
+  <circle cx="424" cy="120" r="10" fill="#FEF3C7"/>
+</svg>

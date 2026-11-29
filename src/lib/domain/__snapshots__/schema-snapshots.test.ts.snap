@@ -92,6 +92,8 @@ exports[`domain schema snapshots > matches social post schema snapshot 1`] = `
   "followersOnlyComments": false,
   "isReel": true,
   "mediaType": "video",
+  "subscribersOnly": false,
+  "subscribersOnlyComments": false,
   "targetAudience": "all",
 }
 `;
@@ -115,5 +117,6 @@ exports[`domain schema snapshots > matches story schema snapshot 1`] = `
   "areaId": 2,
   "caption": "Spark notu",
   "followersOnly": false,
+  "subscribersOnly": false,
 }
 `;

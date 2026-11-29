@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { CreatorSubscriptionSettings } from "@/components/creator-subscription-settings";
 import { GradeLevelForm } from "@/components/grade-level-form";
 import { InterestSelector } from "@/components/interest-selector";
 import { ProfileEditForm } from "@/components/profile-edit-form";
 import { SupabaseSetupCard } from "@/components/supabase-setup-card";
 import { hasSupabaseEnv, withSupabaseFallback } from "@/lib/config";
+import {
+  getCreatorSubscriptionSettings,
+  getCreatorSubscriptionStats,
+  isEligibleCreator,
+} from "@/lib/domain/creator-subscription";
 import {
   getCurrentProfile,
   getEducationAreas,
@@ -42,6 +48,11 @@ export default async function ProfileEditPage() {
     ]);
 
     const organizationType = parseOrganizationType(profile.organization_type);
+    const isCreator = isEligibleCreator(profile.role, organizationType);
+    const [creatorSubSettings, creatorSubStats] = await Promise.all([
+      isCreator ? getCreatorSubscriptionSettings(supabase, profile.id) : Promise.resolve(null),
+      isCreator ? getCreatorSubscriptionStats(supabase, profile.id) : Promise.resolve(null),
+    ]);
     const accountKind = resolveAccountKindFromProfile({
       role: profile.role,
       organizationType,
@@ -70,6 +81,20 @@ export default async function ProfileEditPage() {
             isPrivate: Boolean((profile as unknown as { is_private?: boolean }).is_private),
           }}
         />
+
+        {isCreator && creatorSubSettings ? (
+          <section className="-mx-4 bg-white px-4 py-2">
+            <CreatorSubscriptionSettings
+              creatorId={profile.id}
+              creatorName={profile.full_name}
+              estimatedMonthlyRevenue={creatorSubStats?.estimatedMonthlyRevenue ?? 0}
+              initialEnabled={creatorSubSettings.enabled}
+              initialPerks={creatorSubSettings.perks}
+              initialPrice={creatorSubSettings.price}
+              totalSubscribers={creatorSubStats?.totalSubscribers ?? 0}
+            />
+          </section>
+        ) : null}
 
         {showLearnerSetup ? (
           <>

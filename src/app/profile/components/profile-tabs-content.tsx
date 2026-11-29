@@ -4,16 +4,19 @@ import Link from "next/link";
 import { AgendaManager } from "@/components/agenda/agenda-manager";
 import { SocialMediaFrame } from "@/components/social-media-frame";
 import { TeacherLessonMarketplaceTab } from "@/components/teacher-lesson-marketplace-tab";
+import { UserCreatorSubscriptions } from "@/components/user-creator-subscriptions";
+import type { UserSubscribedCreatorItem } from "@/lib/domain/creator-subscription";
 import type { PrivateLessonPostWithDetails } from "@/lib/domain/private-lessons";
 import type { Messages } from "@/lib/i18n/server";
 import type { ProfileDataResult } from "../profile-data";
 
 interface ProfileTabsContentProps {
   profile: ProfileDataResult;
-  activeTab: "posts" | "reels" | "saved" | "market" | "agenda";
+  activeTab: "posts" | "reels" | "saved" | "market" | "agenda" | "subscriptions";
   messages: Messages;
   parentChildProfiles: { id: string; name: string }[];
   teacherMatchedPosts: PrivateLessonPostWithDetails[];
+  userSubscriptions?: UserSubscribedCreatorItem[];
 }
 
 function emptyProfilePrimaryHref(role: string): string {
@@ -29,11 +32,14 @@ export function ProfileTabsContent({
   messages: m,
   parentChildProfiles,
   teacherMatchedPosts,
+  userSubscriptions,
 }: ProfileTabsContentProps) {
   const p = m.profile;
   const canViewAgenda = (profile.role === "student" || profile.role === "parent") && !profile.isSignedOut;
   const isTeacherRole = profile.role === "teacher";
-  const gridColsClass = canViewAgenda && isTeacherRole ? "grid-cols-5" : canViewAgenda || isTeacherRole ? "grid-cols-4" : "grid-cols-3";
+  const canViewSubscriptions = !profile.isSignedOut;
+  const totalTabs = 3 + (canViewAgenda ? 1 : 0) + (isTeacherRole ? 1 : 0) + (canViewSubscriptions ? 1 : 0);
+  const gridColsClass = totalTabs >= 5 ? "grid-cols-5" : totalTabs === 4 ? "grid-cols-4" : "grid-cols-3";
 
   return (
     <>
@@ -96,9 +102,25 @@ export function ProfileTabsContent({
             <span className="text-[0.65rem] font-bold">İlanlar</span>
           </Link>
         ) : null}
+        {canViewSubscriptions ? (
+          <Link
+            className={`border-b-[3px] px-2 py-3 text-center text-xs font-black transition flex flex-col items-center justify-center gap-0.5 ${
+              activeTab === "subscriptions" ? "border-purple-600 text-purple-700 bg-purple-50/50" : "zigo-tab-inactive-underline"
+            }`}
+            href="/profile?tab=subscriptions"
+            title="Aboneliklerim"
+          >
+            <span className="text-sm">👑</span>
+            <span className="text-[0.62rem] font-bold">Abonelik</span>
+          </Link>
+        ) : null}
       </section>
 
-      {activeTab === "agenda" && ((profile.role === "student" || profile.role === "parent") && !profile.isSignedOut) ? (
+      {activeTab === "subscriptions" ? (
+        <section className="px-4 py-4 bg-white rounded-2xl border border-slate-100 mt-2">
+          <UserCreatorSubscriptions initialSubscriptions={userSubscriptions ?? []} />
+        </section>
+      ) : activeTab === "agenda" && ((profile.role === "student" || profile.role === "parent") && !profile.isSignedOut) ? (
         <section className="px-4 py-4 bg-white rounded-2xl border border-slate-100 mt-2">
           <AgendaManager
             childProfiles={parentChildProfiles}

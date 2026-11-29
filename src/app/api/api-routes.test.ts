@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as accountExportGet } from "@/app/api/account/export/route";
 import { POST as answersPost } from "@/app/api/answers/route";
 import { POST as authSignInPost } from "@/app/api/auth/sign-in/route";
+import { POST as authSignUpPost } from "@/app/api/auth/sign-up/route";
 import { POST as gamificationAwardPost } from "@/app/api/gamification/award/route";
 import { POST as learnQuizPost } from "@/app/api/learn/quiz/route";
 import { GET as healthGet } from "@/app/api/setup/health/route";
@@ -106,6 +107,25 @@ describe("API route handlers", () => {
       }),
     );
     expect(response.status).toBe(400);
+  });
+
+  it("POST /api/auth/sign-up rejects payload when city is missing", async () => {
+    const response = await authSignUpPost(
+      new Request("http://localhost/api/auth/sign-up", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: "student@example.com",
+          fullName: "Ali Yılmaz",
+          password: "Password123!*",
+          accountKind: "student",
+          // city is omitted
+        }),
+      }),
+    );
+    expect(response.status).toBe(400);
+    const json = await response.json();
+    expect(json.error).toMatch(/il/i);
   });
 
   it("GET /api/account/export requires auth", async () => {

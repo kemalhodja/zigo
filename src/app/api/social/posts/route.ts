@@ -207,6 +207,11 @@ export async function POST(request: Request) {
       sponsoredLabel: body.sponsoredLabel,
       sponsoredTargetUrl: body.sponsoredTargetUrl,
       externalUrl: body.externalUrl,
+      followersOnly: body.followersOnly,
+      followersOnlyComments: body.followersOnlyComments,
+      subscribersOnly: body.subscribersOnly,
+      subscribersOnlyComments: body.subscribersOnlyComments,
+      teaserText: body.teaserText,
     };
 
     const dbClient = (hasServiceRoleEnv() ? createAdminClient() : null) ?? supabase;

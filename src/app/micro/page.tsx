@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CreatorSubscriptionModal } from "@/components/creator-subscription-modal";
 import { FollowButton } from "@/components/follow-button";
 import { ReelActionRail } from "@/components/reel-action-rail";
 import { ReelExternalLinkButton } from "@/components/reel-external-link-button";
@@ -9,6 +10,7 @@ import { SocialMediaScene } from "@/components/social-media-scenes";
 import { SocialPill, VerifiedBadge } from "@/components/social-primitives";
 import { hasSupabaseEnv, withSupabaseFallback } from "@/lib/config";
 import { allowDemoContent } from "@/lib/domain/demo-env";
+import { checkIsUserSubscribedToCreator } from "@/lib/domain/creator-subscription";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { getFollowingFeed, getReelFeed, getSocialPostById, isFollowing, type SocialFeedPost } from "@/lib/domain/social";
 import { getUserSubscription } from "@/lib/domain/subscription";
@@ -69,6 +71,12 @@ type ReelItem = {
   isSaved: boolean;
   isFollowingCreator: boolean;
   isOwnCreator: boolean;
+  isSubscribersOnly?: boolean;
+  isSubscribersOnlyLocked?: boolean;
+  subscribersOnlyComments?: boolean;
+  creatorSubscriptionPrice?: number | null;
+  teaserText?: string | null;
+  creatorAvatar?: string | null;
 };
 
 type ReelsPageProps = {
@@ -149,7 +157,41 @@ function ReelSection({
       className={`safe-top relative flex min-h-dvh snap-start flex-col justify-end overflow-hidden bg-gradient-to-br ${reel.color} px-5 pb-28 pt-14 text-white`}
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,0.2),transparent_18rem)]" />
-      {reel.mediaUrl && reel.mediaType === "video" ? (
+      {reel.isSubscribersOnlyLocked ? (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-gradient-to-b from-purple-950/95 via-slate-950/90 to-purple-950/95 p-6 text-center backdrop-blur-2xl">
+          <div className="relative mb-3 flex size-20 items-center justify-center rounded-3xl bg-gradient-to-tr from-purple-600 via-fuchsia-600 to-amber-400 text-4xl shadow-xl ring-4 ring-amber-300/30">
+            👑
+          </div>
+          <span className="rounded-full bg-purple-500/20 border border-purple-400/30 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-amber-300">
+            Abonelere Özel Mikro Ders
+          </span>
+          <h2 className="mt-3 text-lg font-black text-white max-w-xs">
+            {reel.teaserText || reel.title || "Özel Video Dersi"}
+          </h2>
+          <p className="mt-2 text-xs font-medium text-purple-200/90 max-w-[280px] leading-relaxed">
+            Bu video dersi yalnızca @{reel.creator} aktif abonelerine açıktır.
+          </p>
+          {reel.creatorId ? (
+            <div className="mt-6">
+              <CreatorSubscriptionModal
+                creatorAvatar={reel.creatorAvatar}
+                creatorId={reel.creatorId}
+                creatorName={reel.creator}
+                initialPrice={reel.creatorSubscriptionPrice ?? 99}
+                triggerButton={
+                  <button
+                    className="tap-scale flex items-center gap-2 rounded-2xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-amber-400 px-6 py-3 text-xs font-black text-white shadow-lg shadow-purple-500/30 hover:brightness-110 active:scale-95 transition"
+                    type="button"
+                  >
+                    <span>👑</span>
+                    <span>Abone Ol (₺{reel.creatorSubscriptionPrice ?? 99}/ay)</span>
+                  </button>
+                }
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : reel.mediaUrl && reel.mediaType === "video" ? (
         <ReelVideoPlayer
           canOpenExternalLink={isSubscriber}
           externalUrl={reel.externalUrl}
@@ -198,6 +240,8 @@ function ReelSection({
         initialSaved={reel.isSaved}
         likes={reel.likes}
         postId={reel.postId}
+        isCommentRestricted={Boolean(reel.subscribersOnlyComments && !reel.isOwnCreator && reel.isSubscribersOnlyLocked)}
+        restrictedMessage="👑 Bu mikro derse sadece üreticinin aktif aboneleri yorum yapabilir."
       />
 
       <div className="relative max-w-[18.7rem] space-y-3 pr-12">
@@ -209,6 +253,11 @@ function ReelSection({
           >
             <p className="truncate text-sm font-black">@{reel.creator}</p>
             {reel.verified ? <VerifiedBadge className="size-4" /> : null}
+            {reel.isSubscribersOnly ? (
+              <span className="inline-flex items-center gap-1 rounded-md bg-purple-900/90 px-1.5 py-0.5 text-[0.62rem] font-black text-amber-300 ring-1 ring-amber-400/30 shadow-xs" title="Abonelere Özel">
+                👑 Abone
+              </span>
+            ) : null}
           </Link>
           {reel.creatorId && !reel.isOwnCreator ? (
             <FollowButton
@@ -448,9 +497,21 @@ async function getReels(activeFeed: "for-you" | "following", targetReelId?: stri
     ),
   );
 
+  const subscribedCreatorMap = new Map<string, boolean>();
+  if (profile?.id) {
+    const creatorIds = Array.from(new Set(reels.map((r) => r.author?.id).filter(Boolean))) as string[];
+    await Promise.all(
+      creatorIds.map(async (cid) => {
+        const isSub = await checkIsUserSubscribedToCreator(supabase, cid, profile.id);
+        subscribedCreatorMap.set(cid, isSub);
+      }),
+    );
+  }
+
   return reels.map((reel, index) => toReelItem(reel, index, m.actions.zigoCreator, m.microPage.newReelFallback, {
     isFollowingCreator: followingByReel[index] ?? false,
     viewerId: profile?.id,
+    isSubscribedToCreator: reel.author?.id ? (subscribedCreatorMap.get(reel.author.id) ?? false) : false,
   }));
   }, demoFallback, []);
 }
@@ -460,15 +521,19 @@ function toReelItem(
   index: number,
   creatorFallback: string,
   newReelFallback: string,
-  context: { isFollowingCreator: boolean; viewerId?: string } = { isFollowingCreator: false },
+  context: { isFollowingCreator: boolean; viewerId?: string; isSubscribedToCreator?: boolean } = { isFollowingCreator: false },
 ): ReelItem {
   const creatorName = reel.author?.full_name ?? creatorFallback;
+  const isOwnCreator = Boolean(context.viewerId && reel.author?.id === context.viewerId);
+  const isSubscribersOnly = Boolean(reel.subscribers_only ?? (reel as unknown as { subscribers_only?: boolean }).subscribers_only);
+  const isSubscribersOnlyLocked = isSubscribersOnly && !context.isSubscribedToCreator && !isOwnCreator;
 
   return {
     id: reel.id,
     postId: reel.id,
     creator: creatorName.toLowerCase().replaceAll(" ", ""),
     creatorId: reel.author?.id,
+    creatorAvatar: reel.author?.avatar_url,
     title: reel.caption.split(".")[0] || newReelFallback,
     caption: reel.caption,
     color:
@@ -483,14 +548,19 @@ function toReelItem(
     isLiked: reel.is_liked,
     isSaved: reel.is_saved,
     isFollowingCreator: context.isFollowingCreator,
-    isOwnCreator: Boolean(context.viewerId && reel.author?.id === context.viewerId),
-    mediaUrl: reel.media_url,
+    isOwnCreator,
+    mediaUrl: isSubscribersOnlyLocked ? null : reel.media_url,
     mediaType: reel.media_type,
     externalUrl: reel.external_url ?? null,
     areaId: reel.area_id,
     quizId: reel.quiz_id,
     scene: index % 3 === 0 ? "math" : index % 3 === 1 ? "science" : "coding",
     verified: Boolean(reel.author?.is_verified),
+    isSubscribersOnly,
+    isSubscribersOnlyLocked,
+    subscribersOnlyComments: Boolean(reel.subscribers_only_comments),
+    creatorSubscriptionPrice: reel.creator_subscription_price ?? 99,
+    teaserText: reel.teaser_text,
   };
 }
 

@@ -13,6 +13,7 @@ import {
 } from "@/lib/domain/private-lessons";
 import { getProfileBillingSection } from "@/lib/domain/profile-billing";
 import { getEducationAreas, parseOrganizationType } from "@/lib/domain/profiles";
+import { getUserSubscribedCreators, type UserSubscribedCreatorItem } from "@/lib/domain/creator-subscription";
 import { getTeacherReviews, getTeacherReviewSummary, type TeacherReviewItem } from "@/lib/domain/teacher-reviews";
 import { LocaleSwitcher } from "@/lib/i18n/locale-switcher";
 import { getServerMessages, type Messages } from "@/lib/i18n/server";
@@ -38,7 +39,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           ? "market"
           : params.tab === "agenda"
             ? "agenda"
-            : "posts";
+            : params.tab === "subscriptions" || params.tab === "subs"
+              ? "subscriptions"
+              : "posts";
 
   const profile = await getProfileData(activeTab);
 
@@ -49,9 +52,11 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   let teacherMatchedPosts: Awaited<ReturnType<typeof getMatchedLessonPostsForTeacher>> = [];
   let _teacherReviewSummary = { total_reviews: 0, avg_rating: 5, avg_clarity: 5, avg_communication: 5, avg_pedagogy: 5, recommendation_rate: 100 };
   let _teacherReviewsList: TeacherReviewItem[] = [];
+  let userSubscriptions: UserSubscribedCreatorItem[] = [];
 
   if (hasSupabaseEnv() && !profile.isSignedOut) {
     const supabase = await createClient();
+    userSubscriptions = await getUserSubscribedCreators(supabase, profile.id).catch(() => []);
     if (profile.role === "parent") {
       const [areas, posts, children] = await Promise.all([
         getEducationAreas(supabase).catch(() => []),
@@ -142,6 +147,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         parentChildProfiles={parentChildProfiles}
         profile={profile}
         teacherMatchedPosts={teacherMatchedPosts}
+        userSubscriptions={userSubscriptions}
       />
 
       {/* Kurumsal Yönetici Paneli */}

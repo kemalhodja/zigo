@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo Lightning Portal Logo">
+  <defs>
+    <!-- Void Obsidian Gradient -->
+    <radialGradient id="portalBg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#0E0720"/>
+      <stop offset="50%" stop-color="#05020D"/>
+      <stop offset="100%" stop-color="#000002"/>
+    </radialGradient>
+
+    <!-- Supercharged Electric Volt Gradient -->
+    <linearGradient id="lightningBolt" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#00FFFF"/>
+      <stop offset="25%" stop-color="#0066FF"/>
+      <stop offset="65%" stop-color="#7B00FF"/>
+      <stop offset="100%" stop-color="#FF0077"/>
+    </linearGradient>
+
+    <linearGradient id="neonRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00FFFF"/>
+      <stop offset="50%" stop-color="#7B00FF"/>
+      <stop offset="100%" stop-color="#FF0077"/>
+    </linearGradient>
+
+    <filter id="hyperGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16" result="blur1"/>
+      <feGaussianBlur stdDeviation="28" result="blur2"/>
+      <feMerge>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Deep Canvas -->
+  <rect width="512" height="512" rx="136" fill="url(#portalBg)"/>
+  <rect width="506" height="506" x="3" y="3" rx="133" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="4"/>
+
+  <!-- The Portal Ring (Mind Focus Dimension) -->
+  <circle cx="256" cy="256" r="172" fill="none" stroke="url(#neonRing)" stroke-width="8" opacity="0.4"/>
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 24" opacity="0.6"/>
+
+  <!-- Ambient Portal Core -->
+  <circle cx="256" cy="256" r="90" fill="#7B00FF" fill-opacity="0.18" filter="url(#hyperGlow)"/>
+
+  <!-- The Iconic Lightning Z (Ultra Kinetic Energy Bolt) -->
+  <path d="M152 144 H356 C376 144 388 162 376 178 L264 260 H354 C376 260 388 284 372 300 L188 440 C172 452 152 434 162 418 L244 324 H154 C134 324 122 302 136 286 L226 196 H152 C138 196 132 178 142 168 L152 144 Z"
+        fill="url(#lightningBolt)" filter="url(#hyperGlow)"/>
+
+  <!-- White Core Energy Siphon (Runs inside the lightning) -->
+  <path d="M178 160 H344 L252 268 H340 L198 422 L248 316 H158 L238 204 H168 Z"
+        fill="#FFFFFF" opacity="0.85"/>
+
+  <!-- Singularity Quantum Spark (Point of Instant Realization) -->
+  <circle cx="372" cy="144" r="14" fill="#00FFFF" filter="url(#hyperGlow)"/>
+  <circle cx="372" cy="144" r="6" fill="#FFFFFF"/>
+
+  <circle cx="162" cy="418" r="14" fill="#FF0077" filter="url(#hyperGlow)"/>
+  <circle cx="162" cy="418" r="6" fill="#FFFFFF"/>
+</svg>

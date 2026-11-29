@@ -24,6 +24,9 @@ export type SocialFeedPost = Omit<SocialPostRow, "premium_prep_url" | "sponsored
   isFollowersOnly?: boolean;
   followers_only?: boolean;
   followers_only_comments?: boolean;
+  subscribers_only?: boolean;
+  subscribers_only_comments?: boolean;
+  creator_subscription_price?: number | null;
   teaser_text?: string | null;
   follower_conversion_count?: number;
 };
@@ -34,6 +37,7 @@ export type ActiveStory = {
   media_url: string | null;
   caption: string | null;
   created_at: string;
+  subscribers_only?: boolean;
   author: Pick<UserRow, "id" | "full_name" | "role" | "is_verified" | "avatar_url"> | null;
 };
 
@@ -54,6 +58,7 @@ export type SocialComment = {
   moderation_status: string;
   created_at: string;
   author: Pick<UserRow, "id" | "full_name" | "role" | "is_verified" | "avatar_url"> | null;
+  is_subscriber?: boolean;
 };
 
 export type ProfileSocialStats = {

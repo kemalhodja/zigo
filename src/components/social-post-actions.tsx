@@ -33,6 +33,7 @@ type SocialPostActionsProps = {
   initialLiked?: boolean;
   initialSaved?: boolean;
   isCommentRestricted?: boolean;
+  restrictedMessage?: string;
   variant?: "full" | "compact";
 };
 
@@ -44,6 +45,7 @@ export function SocialPostActions({
   initialLiked = false,
   initialSaved = false,
   isCommentRestricted = false,
+  restrictedMessage,
   variant = "full",
   theme = "dark",
 }: SocialPostActionsProps & { theme?: "dark" | "light" }) {
@@ -419,6 +421,7 @@ export function SocialPostActions({
         isCommentLoading={isCommentLoading}
         isCommentSaving={isCommentSaving}
         isCommentRestricted={isCommentRestricted}
+        restrictedMessage={restrictedMessage}
         isOpen={isCommentSheetOpen}
         labels={{
           addComment: a.addComment,

@@ -32,7 +32,7 @@ const creatorAccents = ["from-crystal to-berry", "from-aqua to-mint", "from-sun 
 type ExploreFormat = (typeof EXPLORE_FORMATS)[number];
 
 type ExplorePageProps = {
-  searchParams: Promise<{ format?: string; q?: string }>;
+  searchParams: Promise<{ format?: string; q?: string; subs?: string }>;
 };
 
 export default async function ExplorePage({ searchParams }: ExplorePageProps) {
@@ -43,11 +43,15 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   const rawQuery = (params.q ?? "").trim();
   const query = rawQuery.toLowerCase() === "teachers" || rawQuery.toLowerCase() === "teacher" ? "" : rawQuery;
   const activeFormat = getExploreFormat(params.format);
+  const filterSubs = params.subs === "1";
 
   // 🔧 Refactor: Tekil Supabase Instance
   const supabase = hasSupabaseEnv() ? await createClient() : null;
 
   const { posts, suggestedRail, creators } = await getExploreResults(supabase, query, activeFormat);
+  const renderedCreators = filterSubs
+    ? creators.filter((c) => Boolean((c as unknown as { creator_subscription_enabled?: boolean }).creator_subscription_enabled))
+    : creators;
   const filteredPosts = filterExploreTiles(posts, activeFormat);
   const tilesToRender = filteredPosts;
 
@@ -101,6 +105,33 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
             Kullanıcılar
           </Link>
         </div>
+
+        {/* Sub-filter pills for creators / teachers */}
+        {activeFormat === "teachers" ? (
+          <div className="flex items-center gap-2 pb-2.5 pt-2">
+            <Link
+              href={`/explore?format=teachers${rawQuery ? `&q=${encodeURIComponent(rawQuery)}` : ""}`}
+              className={`tap-scale rounded-full px-3 py-1 text-xs font-black transition ${
+                !filterSubs
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              Tüm Kullanıcılar
+            </Link>
+            <Link
+              href={`/explore?format=teachers&subs=1${rawQuery ? `&q=${encodeURIComponent(rawQuery)}` : ""}`}
+              className={`tap-scale flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black transition ${
+                filterSubs
+                  ? "bg-purple-600 text-white shadow-xs"
+                  : "bg-purple-50 text-purple-700 hover:bg-purple-100 ring-1 ring-purple-200"
+              }`}
+            >
+              <span>👑</span>
+              <span>Abonelik Sunanlar</span>
+            </Link>
+          </div>
+        ) : null}
       </section>
 
       {/* Suggested creators rail */}
@@ -139,9 +170,9 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
         </Link>
       </div>
       {/* Creator results for search query or teachers format */}
-      {(activeFormat === "teachers" || (activeFormat === "all" && query.trim().length > 0)) && creators.length > 0 ? (
+      {(activeFormat === "teachers" || (activeFormat === "all" && query.trim().length > 0)) && renderedCreators.length > 0 ? (
         <section className="-mx-4 bg-white">
-          {creators.map((creator, index) => (
+          {renderedCreators.map((creator, index) => (
             <Link
               className="tap-scale flex items-center gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50"
               href={`/profile/${creator.id}`}
@@ -153,17 +184,35 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
                 label={creator.full_name}
               />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <p className="truncate text-sm font-black text-night">{creator.full_name}</p>
                   {creator.is_verified ? <VerifiedBadge className="size-3.5 text-crystal" /> : null}
+                  {Boolean((creator as unknown as { creator_subscription_enabled?: boolean }).creator_subscription_enabled) ? (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-purple-100 px-1.5 py-0.5 text-[0.62rem] font-black text-purple-700 ring-1 ring-purple-300/60" title="Abonelik Seçeneği">
+                      👑 Abone Ol
+                    </span>
+                  ) : null}
                 </div>
-                <p className="text-xs font-bold text-slate-500">
-                  {creator.role === "teacher" ? e.teachers : creator.role === "student" ? "Öğrenci" : creator.role === "parent" ? "Veli" : creator.role}
-                </p>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <p className="text-xs font-bold text-slate-500">
+                    {creator.role === "teacher" ? e.teachers : creator.role === "student" ? "Öğrenci" : creator.role === "parent" ? "Veli" : creator.role}
+                  </p>
+                  {Boolean((creator as unknown as { creator_subscription_enabled?: boolean }).creator_subscription_enabled) && (creator as unknown as { creator_subscription_price?: number }).creator_subscription_price ? (
+                    <span className="text-[0.68rem] font-black text-purple-600">
+                      · ₺{(creator as unknown as { creator_subscription_price?: number }).creator_subscription_price}/ay
+                    </span>
+                  ) : null}
+                </div>
               </div>
-              <svg aria-hidden="true" className="size-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path d="m9 18 6-6-6-6" />
-              </svg>
+              {Boolean((creator as unknown as { creator_subscription_enabled?: boolean }).creator_subscription_enabled) ? (
+                <span className="shrink-0 flex items-center gap-1 rounded-xl bg-purple-50 text-purple-700 px-2.5 py-1 text-xs font-black ring-1 ring-purple-200">
+                  👑 Abone
+                </span>
+              ) : (
+                <svg aria-hidden="true" className="size-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              )}
             </Link>
           ))}
         </section>
@@ -174,9 +223,9 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
             </svg>
           </span>
-          <h2 className="mt-5 text-xl font-black text-slate-900">{e.noTeachers || "Kullanıcı Bulunamadı"}</h2>
+          <h2 className="mt-5 text-xl font-black text-slate-900">{filterSubs ? "Abonelik Sunan Kullanıcı Bulunamadı" : (e.noTeachers || "Kullanıcı Bulunamadı")}</h2>
           <p className="mx-auto mt-2 max-w-72 text-sm font-semibold leading-6 text-slate-500">
-            Aradığınız kriterlere uygun kullanıcı bulunamadı.
+            {filterSubs ? "Şu an kriterlerinize uygun abonelik sunan bir içerik üreticisi bulunamadı." : "Aradığınız kriterlere uygun kullanıcı bulunamadı."}
           </p>
         </div>
       ) : null}

@@ -1,3 +1,4 @@
+import { CreatorSubscriptionModal } from "@/components/creator-subscription-modal";
 import { DoubleTapLikeLink } from "@/components/double-tap-like-link";
 import { FollowButton } from "@/components/follow-button";
 import { SocialMediaFrame } from "@/components/social-media-frame";
@@ -28,6 +29,45 @@ export function FeedMediaViewer({
     } catch {
       console.warn("Failed to parse carousel mediaUrl", post.mediaUrl);
     }
+  }
+
+  if (post.isSubscribersOnlyLocked) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-purple-950/80 via-slate-950/90 to-purple-950/80 backdrop-blur-2xl p-6 text-center shadow-inner">
+        <div className="relative mb-3 flex size-20 items-center justify-center rounded-3xl bg-gradient-to-tr from-purple-600 via-fuchsia-600 to-amber-400 text-4xl shadow-xl ring-4 ring-white/10 animate-pulse">
+          👑
+        </div>
+        <span className="rounded-full bg-purple-500/20 border border-purple-400/30 px-3 py-1 text-[0.68rem] font-black uppercase tracking-wider text-purple-200">
+          Abonelere Özel İçerik
+        </span>
+        <p className="mt-3 text-base font-black text-white drop-shadow-md max-w-xs">
+          {post.teaserText ? post.teaserText : "Özel Ders & Soru Notları"}
+        </p>
+        <p className="mt-1.5 text-xs font-medium text-purple-200/90 max-w-[260px] leading-relaxed drop-shadow-sm">
+          Bu içeriğin tamamına erişmek ve @{post.authorName || "üreticiyi"} desteklemek için abone olun.
+        </p>
+        {post.authorId && (
+          <div className="mt-5">
+            <CreatorSubscriptionModal
+              creatorId={post.authorId}
+              creatorName={post.authorName || "Öğretmen"}
+              creatorAvatar={post.avatarUrl}
+              creatorRole={post.authorRole}
+              initialPrice={post.creatorSubscriptionPrice ?? 99}
+              triggerButton={
+                <button
+                  type="button"
+                  className="tap-scale flex items-center gap-2 rounded-2xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-amber-400 px-5 py-2.5 text-xs font-black text-white shadow-lg shadow-purple-500/30 hover:brightness-110 active:scale-95 transition"
+                >
+                  <span>👑</span>
+                  <span>Abone Ol · ₺{post.creatorSubscriptionPrice ?? 99}/ay</span>
+                </button>
+              }
+            />
+          </div>
+        )}
+      </div>
+    );
   }
 
   if (post.isFollowersOnlyLocked) {

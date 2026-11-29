@@ -23,6 +23,8 @@ type ReelActionRailProps = {
   initialSaved?: boolean;
   likes: string;
   postId?: string;
+  isCommentRestricted?: boolean;
+  restrictedMessage?: string;
 };
 
 const compactFormatter = new Intl.NumberFormat("en-US", {
@@ -38,6 +40,8 @@ export function ReelActionRail({
   initialSaved = false,
   likes,
   postId,
+  isCommentRestricted = false,
+  restrictedMessage = "Yorum yapmak için yazarın takipçisi veya abonesi olmalısın.",
 }: ReelActionRailProps) {
   const { actions: a, reelUi: r, zigo: z } = useMessages();
   const router = useRouter();
@@ -274,6 +278,8 @@ export function ReelActionRail({
         inputRef={commentInputRef}
         isCommentLoading={isCommentLoading}
         isCommentSaving={isCommentSaving}
+        isCommentRestricted={isCommentRestricted}
+        restrictedMessage={restrictedMessage}
         isOpen={isCommentSheetOpen}
         labels={{
           addComment: a.addComment,

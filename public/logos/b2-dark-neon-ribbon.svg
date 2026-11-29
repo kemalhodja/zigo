@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo Dark Glassmorphic Ribbon">
+  <defs>
+    <!-- Obsidian Dark Background with Violet Radial Glow -->
+    <radialGradient id="darkBgB2" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#140E2E"/>
+      <stop offset="60%" stop-color="#090617"/>
+      <stop offset="100%" stop-color="#03020A"/>
+    </radialGradient>
+
+    <!-- Vivid Neon Cyber Ribbon Gradients -->
+    <linearGradient id="neonTop" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00F0FF"/>
+      <stop offset="100%" stop-color="#0066FF"/>
+    </linearGradient>
+    <linearGradient id="neonDiag" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0066FF"/>
+      <stop offset="50%" stop-color="#7928CA"/>
+      <stop offset="100%" stop-color="#FF0080"/>
+    </linearGradient>
+    <linearGradient id="neonBottom" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF0080"/>
+      <stop offset="100%" stop-color="#FF5E00"/>
+    </linearGradient>
+
+    <!-- Glow & Shadow Filters -->
+    <filter id="neonDepth" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#7928CA" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="128" fill="url(#darkBgB2)"/>
+  <rect width="506" height="506" x="3" y="3" rx="125" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+
+  <!-- Ambient Light Behind Fold -->
+  <circle cx="260" cy="256" r="140" fill="#7928CA" fill-opacity="0.16" filter="url(#neonDepth)"/>
+
+  <!-- Layer 3: Bottom Bar -->
+  <polygon points="120,380 392,380 392,290 190,290" fill="url(#neonBottom)"/>
+
+  <!-- Layer 2: Diagonal Blade (casts shadow onto bottom) -->
+  <polygon points="392,132 332,222 120,380 180,290" fill="url(#neonDiag)" filter="url(#neonDepth)"/>
+
+  <!-- Layer 1: Top Bar (casts shadow onto diagonal) -->
+  <polygon points="120,132 392,132 332,222 120,222" fill="url(#neonTop)" filter="url(#neonDepth)"/>
+
+  <!-- Specular Reflection Flares -->
+  <line x1="124" y1="134" x2="388" y2="134" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+  <circle cx="392" cy="132" r="6" fill="#FFFFFF"/>
+</svg>

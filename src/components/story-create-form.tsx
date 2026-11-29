@@ -36,6 +36,7 @@ export function StoryCreateForm({ areas }: { areas: StoryArea[] }) {
   const [preview, setPreview] = useState<{ url: string; type: "image" | "video" } | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [videoDurationSeconds, setVideoDurationSeconds] = useState<number | undefined>(undefined);
+  const [subscribersOnly, setSubscribersOnly] = useState(false);
 
   useEffect(() => {
     try {
@@ -159,6 +160,7 @@ export function StoryCreateForm({ areas }: { areas: StoryArea[] }) {
           areaId: formData.get("areaId"),
           caption: formData.get("caption"),
           mediaUrl,
+          subscribersOnly,
         }),
       });
     } catch {
@@ -313,6 +315,33 @@ export function StoryCreateForm({ areas }: { areas: StoryArea[] }) {
             </option>
           ))}
         </select>
+
+        {/* Creator Subscribers Only Toggle */}
+        <label className="flex items-center justify-between rounded-xl border border-purple-200 bg-gradient-to-r from-purple-50/50 via-fuchsia-50/30 to-white p-3.5 shadow-xs transition hover:bg-purple-50/80 cursor-pointer">
+          <div className="flex flex-col gap-0.5 pr-4">
+            <span className="text-xs font-black text-purple-950 flex items-center gap-1.5">
+              👑 Sadece Abonelerime Özel Spark
+            </span>
+            <span className="text-[0.62rem] font-bold text-purple-600/80">
+              Bu hikayeyi sadece aylık aboneleriniz tam haliyle açabilir. Diğer kullanıcılar mor kilitli kapak görür.
+            </span>
+          </div>
+          <div
+            className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-300"
+            style={{ backgroundColor: subscribersOnly ? "#7c3aed" : "#e2e8f0" }}
+            onClick={(e) => {
+              e.preventDefault();
+              setSubscribersOnly((prev) => !prev);
+            }}
+          >
+            <span
+              className={`inline-block size-4 transform rounded-full bg-white transition-transform duration-300 ${
+                subscribersOnly ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </div>
+        </label>
+
         <StoryReadiness hasArea={Boolean(selectedAreaId)} hasCaption={caption.trim().length > 0} hasMedia={Boolean(preview || selectedFile)} labels={s} />
         <button
           className="tap-scale sticky bottom-20 z-10 w-full zigo-cta tap-scale rounded-lg px-4 py-3 text-sm font-black text-white disabled:opacity-60"

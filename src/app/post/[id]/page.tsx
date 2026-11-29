@@ -5,6 +5,7 @@ import { toDisplayPost } from "@/app/_components/home/data";
 import { FeedPostCard } from "@/app/_components/home/match-feed";
 import { ExploreFeedViewer } from "@/components/explore-feed-viewer";
 import { hasSupabaseEnv } from "@/lib/config";
+import { checkIsUserSubscribedToCreator } from "@/lib/domain/creator-subscription";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { isIndexablePost, NOINDEX } from "@/lib/domain/seo-indexing";
 import { getSocialPostById, isFollowing,searchSocialPosts } from "@/lib/domain/social";
@@ -39,8 +40,10 @@ export async function generateMetadata(
   const authorName = post.author?.full_name || "Zigo Öğretmeni";
   const caption = post.caption || `${authorName} tarafından paylaşıldı.`;
   
+  const isSubscribersOnly = Boolean((post as unknown as { subscribers_only?: boolean }).subscribers_only);
+
   let mediaUrl: string[] = [];
-  if (post.media_url && !post.followers_only) {
+  if (post.media_url && !post.followers_only && !isSubscribersOnly) {
     if (post.media_type === "carousel") {
       try {
         mediaUrl = JSON.parse(post.media_url);
@@ -63,12 +66,12 @@ export async function generateMetadata(
   
   return {
     title: `${authorName} | Zigo`,
-    description: caption,
+    description: isSubscribersOnly ? `👑 ${authorName} özel abone içeriği.` : caption,
     ...(isIndexablePost({
       followers_only: post.followers_only,
       is_discoverable: (post as { is_discoverable?: boolean | null }).is_discoverable,
       author: post.author,
-    })
+    }) && !isSubscribersOnly
       ? {}
       : { robots: NOINDEX }),
     alternates: {
@@ -134,18 +137,28 @@ export default async function PostDetailPage({ params, searchParams }: PostDetai
     combinedPosts.push(...suggestedPosts);
   }
 
-  const followingByPost = await Promise.all(
-    combinedPosts.map((p) =>
-      profile && p.author?.id && p.author.id !== profile.id
-        ? isFollowing(supabase, profile.id, p.author.id)
-        : Promise.resolve(false),
+  const [followingByPost, subscribedByPost] = await Promise.all([
+    Promise.all(
+      combinedPosts.map((p) =>
+        profile && p.author?.id && p.author.id !== profile.id
+          ? isFollowing(supabase, profile.id, p.author.id)
+          : Promise.resolve(false),
+      ),
     ),
-  );
+    Promise.all(
+      combinedPosts.map((p) =>
+        profile && p.author?.id && p.author.id !== profile.id
+          ? checkIsUserSubscribedToCreator(supabase, p.author.id, profile.id)
+          : Promise.resolve(false),
+      ),
+    ),
+  ]);
 
   const displayPosts = combinedPosts.map((p, index) => 
     toDisplayPost(p, index, {
       canFollowCreator: Boolean(profile && p.author?.id && p.author.id !== profile.id),
       isFollowingCreator: followingByPost[index] ?? false,
+      isCreatorSubscriber: subscribedByPost[index] ?? false,
       viewerRole: profile?.role ?? null,
       viewerId: profile?.id ?? null,
     })

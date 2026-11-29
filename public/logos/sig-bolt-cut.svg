@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo The Bolt-Cut Z">
+  <defs>
+    <linearGradient id="zigGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0055FF"/>
+      <stop offset="50%" stop-color="#7928CA"/>
+      <stop offset="100%" stop-color="#FF0080"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#7928CA" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="128" fill="#0A071B"/>
+
+  <!-- The Bolt Cut Z: Thick, powerful, with negative energy arrow pointing top-right -->
+  <path d="M110 130 H390 C406 130 416 148 406 162 L254 340 H390 C402 340 412 350 412 362 C412 374 402 384 390 384 H110 C94 384 84 366 94 352 L246 174 H110 C98 174 88 164 88 152 C88 140 98 130 110 130 Z" 
+        fill="url(#zigGrad)" filter="url(#soft)"/>
+  
+  <!-- The Signature Zigo Notch: Negative space arrow/dot in the center elbow -->
+  <circle cx="390" cy="130" r="22" fill="#00F5FF"/>
+</svg>

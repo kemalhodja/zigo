@@ -54,6 +54,8 @@ export interface PublishInput {
   externalUrl?: string;
   followersOnly?: boolean;
   followersOnlyComments?: boolean;
+  subscribersOnly?: boolean;
+  subscribersOnlyComments?: boolean;
   teaserText?: string;
 }
 
@@ -296,6 +298,8 @@ export function useUploadPipeline() {
       isReel: input.isReel,
       followersOnly: input.followersOnly,
       followersOnlyComments: input.followersOnlyComments,
+      subscribersOnly: input.subscribersOnly,
+      subscribersOnlyComments: input.subscribersOnlyComments,
       teaserText: input.teaserText?.trim() || undefined,
       externalUrl: input.externalUrl?.trim() || undefined,
       ...(input.teacherCreatorPlus && input.premiumPrepLabel && input.premiumPrepUrl

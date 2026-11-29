@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo Möbius Ribbon Logo">
+  <defs>
+    <!-- Pure Dark Space Canvas -->
+    <linearGradient id="voidBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#08071A"/>
+      <stop offset="100%" stop-color="#020008"/>
+    </linearGradient>
+
+    <!-- 3D Ribbon Ribbon Gradients with Photorealistic Shadow simulation -->
+    <linearGradient id="ribbonFront" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F5D4"/>
+      <stop offset="40%" stop-color="#00BBF9"/>
+      <stop offset="100%" stop-color="#4361EE"/>
+    </linearGradient>
+
+    <linearGradient id="ribbonTwist" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4361EE"/>
+      <stop offset="50%" stop-color="#7209B7"/>
+      <stop offset="100%" stop-color="#F72585"/>
+    </linearGradient>
+
+    <linearGradient id="ribbonUnder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B5179E"/>
+      <stop offset="60%" stop-color="#7209B7"/>
+      <stop offset="100%" stop-color="#3A0CA3"/>
+    </linearGradient>
+
+    <filter id="ultraDepth" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#7209B7" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- Deep Canvas -->
+  <rect width="512" height="512" rx="128" fill="url(#voidBg)"/>
+  <rect width="508" height="508" x="2" y="2" rx="126" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="4"/>
+
+  <!-- Ambient Glow Behind -->
+  <ellipse cx="256" cy="256" rx="140" ry="140" fill="#7209B7" fill-opacity="0.15" filter="url(#ultraDepth)"/>
+
+  <!-- Back Fold of the Ribbon (Dark Shadowed) -->
+  <path d="M168 184C180 148 220 120 274 120H372C394 120 404 136 394 154L270 340C260 354 246 364 230 368L168 184Z" 
+        fill="url(#ribbonUnder)"/>
+
+  <!-- Main Diagonal Twist (Isometric Fold from Top-Right to Bottom-Left) -->
+  <path d="M378 140L160 364C144 380 134 396 142 414C152 432 176 438 198 438H352C376 438 392 422 392 400C392 378 376 362 352 362H258L398 214C414 198 420 174 412 154C404 136 388 132 378 140Z" 
+        fill="url(#ribbonTwist)" filter="url(#ultraDepth)"/>
+
+  <!-- Upper Front Loop (Glossy Cyan to Blue) -->
+  <path d="M136 172C136 148 156 128 182 128H364C388 128 402 144 394 162L364 206C358 216 346 222 334 222H214C178 222 144 200 136 172Z" 
+        fill="url(#ribbonFront)"/>
+
+  <!-- The "Supernova Center" Core of Insight -->
+  <circle cx="276" cy="272" r="16" fill="#FFFFFF" filter="url(#ultraDepth)"/>
+  <circle cx="276" cy="272" r="8" fill="#00F5D4"/>
+
+  <!-- Specular Reflection Flares -->
+  <path d="M192 142H320C326 142 332 146 328 152L316 168C312 172 306 174 300 174H192C184 174 180 166 184 160L188 146C190 144 191 142 192 142Z" fill="#FFFFFF" opacity="0.4"/>
+</svg>

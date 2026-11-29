@@ -7,6 +7,7 @@ type LoadedComment = {
   content: string;
   moderation_status: string;
   author: { full_name: string | null; is_verified: boolean | null } | null;
+  is_subscriber?: boolean;
 };
 
 type CommentSheetProps = {
@@ -185,6 +186,12 @@ export function CommentSheet({
                     <p className="truncate text-sm font-black text-night">
                       {item.author?.full_name ?? labels.zigoUser}
                     </p>
+                    {item.is_subscriber ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-100 to-fuchsia-100 border border-purple-200/80 px-2 py-0.5 text-[0.62rem] font-black text-purple-900 shadow-2xs">
+                        <span>👑</span>
+                        <span>Abone</span>
+                      </span>
+                    ) : null}
                     {item.author?.is_verified ? (
                       <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[0.6rem] font-black text-night">
                         {labels.verified}

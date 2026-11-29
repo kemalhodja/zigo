@@ -538,6 +538,7 @@ export async function getActiveStories(supabase: SupabaseClient<Database>): Prom
       media_url,
       caption,
       created_at,
+      subscribers_only,
       author:author_id (
         id,
         full_name,
@@ -648,6 +649,27 @@ export async function getPostComments(
   postId: string,
 ): Promise<SocialComment[]> {
   const parsed = socialPostActionSchema.parse({ postId });
+
+  // Look up post author to check creator subscriptions
+  let postAuthorId: string | null = null;
+  try {
+    const { data: postInfo } = await (supabase
+      .from("social_posts") as unknown as {
+      select: (cols: string) => {
+        eq: (col: string, val: string) => {
+          maybeSingle: () => Promise<{ data: { author_id?: string | null } | null }>;
+        };
+      };
+    })
+      .select("author_id")
+      .eq("id", parsed.postId)
+      .maybeSingle();
+
+    postAuthorId = postInfo?.author_id ?? null;
+  } catch {
+    // Non-blocking
+  }
+
   const { data, error } = await supabase
     .from("post_comments")
     .select(
@@ -670,5 +692,42 @@ export async function getPostComments(
     .limit(50);
 
   if (error) throw error;
-  return (data ?? []) as SocialComment[];
+  const comments = (data ?? []) as SocialComment[];
+
+  if (postAuthorId && comments.length > 0) {
+    try {
+      const commenterIds = comments
+        .map((c) => c.author?.id)
+        .filter((id): id is string => Boolean(id));
+
+      if (commenterIds.length > 0) {
+        const { data: subRows } = await ((supabase as any).from("creator_subscriptions") as unknown as {
+          select: (cols: string) => {
+            eq: (col: string, val: string) => {
+              in: (col2: string, vals: string[]) => {
+                eq: (col3: string, val3: string) => Promise<{ data: Array<{ subscriber_id: string }> | null }>;
+              };
+            };
+          };
+        })
+          .select("subscriber_id")
+          .eq("creator_id", postAuthorId)
+          .in("subscriber_id", commenterIds)
+          .eq("status", "active");
+
+        if (subRows && subRows.length > 0) {
+          const subscriberSet = new Set(subRows.map((r) => r.subscriber_id));
+          for (const c of comments) {
+            if (c.author?.id && subscriberSet.has(c.author.id)) {
+              c.is_subscriber = true;
+            }
+          }
+        }
+      }
+    } catch {
+      // Non-blocking subscriber check
+    }
+  }
+
+  return comments;
 }

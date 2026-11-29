@@ -64,7 +64,7 @@ function allowDemoContent(): boolean {
 }
 
 export async function getProfileData(
-  activeTab: "posts" | "reels" | "saved" | "market" | "agenda",
+  activeTab: "posts" | "reels" | "saved" | "market" | "agenda" | "subscriptions",
 ): Promise<ProfileDataResult> {
   const signedOutMessages = await getServerMessages();
   const pf = signedOutMessages.profile;
@@ -136,7 +136,7 @@ export async function getProfileData(
       getProfileGridPosts(
         supabase,
         profile.id,
-        activeTab === "market" || activeTab === "agenda" ? "posts" : activeTab,
+        activeTab === "market" || activeTab === "agenda" || activeTab === "subscriptions" ? "posts" : activeTab,
       ),
       getProfileSuggestedCreators(supabase, profile.id),
       profile.role === "teacher" ? getUserInterestAreaNames(supabase, profile.id) : Promise.resolve([]),

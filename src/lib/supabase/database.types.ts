@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -4709,11 +4709,17 @@ export type Database = {
           comments_count: number
           content: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           external_url: string | null
           follower_conversion_count: number
           followers_only: boolean
           followers_only_comments: boolean
+          subscribers_only?: boolean
+          subscribers_only_comments?: boolean
           id: string
           is_discoverable: boolean
           is_reel: boolean
@@ -5105,6 +5111,7 @@ export type Database = {
           created_at: string
           expires_at: string
           followers_only: boolean
+          subscribers_only: boolean
           id: string
           media_url: string | null
         }
@@ -5115,6 +5122,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           followers_only?: boolean
+          subscribers_only?: boolean
           id?: string
           media_url?: string | null
         }
@@ -5125,6 +5133,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           followers_only?: boolean
+          subscribers_only?: boolean
           id?: string
           media_url?: string | null
         }
@@ -7034,6 +7043,42 @@ export type Database = {
           },
         ]
       }
+      creator_subscriptions: {
+        Row: {
+          id: string
+          creator_id: string
+          subscriber_id: string
+          status: string
+          price_paid: number
+          currency: string
+          created_at: string
+          updated_at: string
+          expires_at: string | null
+        }
+        Insert: {
+          id?: string
+          creator_id: string
+          subscriber_id: string
+          status?: string
+          price_paid?: number
+          currency?: string
+          created_at?: string
+          updated_at?: string
+          expires_at?: string | null
+        }
+        Update: {
+          id?: string
+          creator_id?: string
+          subscriber_id?: string
+          status?: string
+          price_paid?: number
+          currency?: string
+          created_at?: string
+          updated_at?: string
+          expires_at?: string | null
+        }
+        Relationships: []
+      }
       user_subscriptions: {
         Row: {
           current_period_end: string | null
@@ -7113,6 +7158,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -7942,6 +7991,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -8145,6 +8198,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -8766,6 +8823,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -9004,6 +9065,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -9286,6 +9351,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -9338,11 +9407,17 @@ export type Database = {
           comments_count: number
           content: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           external_url: string | null
           follower_conversion_count: number
           followers_only: boolean
           followers_only_comments: boolean
+          subscribers_only?: boolean
+          subscribers_only_comments?: boolean
           id: string
           is_discoverable: boolean
           is_reel: boolean
@@ -9457,6 +9532,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -9552,6 +9631,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -9611,6 +9694,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -9663,6 +9750,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -10060,6 +10151,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string
@@ -10112,6 +10207,10 @@ export type Database = {
           city: string | null
           classroom: string | null
           created_at: string
+          creator_subscription_enabled?: boolean | null
+          creator_subscription_price?: number | null
+          creator_subscription_perks?: string | null
+          creator_subscription_currency?: string | null
           district: string | null
           email: string
           full_name: string

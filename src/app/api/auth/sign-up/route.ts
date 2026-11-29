@@ -42,6 +42,11 @@ const authSchema = z.object({
     .trim()
     .min(2, "Ad soyad en az 2 karakter olmalı.")
     .max(100, "Ad soyad en fazla 100 karakter olabilir."),
+  city: z
+    .string({ message: "Lütfen bulunduğunuz ili seçin." })
+    .trim()
+    .min(2, "Lütfen bulunduğunuz ili seçin.")
+    .max(100, "İl adı en fazla 100 karakter olabilir."),
   password: registrationPasswordSchema,
   role: z.enum(["teacher", "parent", "student"]).optional(),
   accountKind: z.enum(REGISTRATION_ACCOUNT_KIND_VALUES).optional(),
@@ -84,6 +89,7 @@ export async function POST(request: Request) {
     const userMetadata = {
       full_name: body.fullName,
       role: account.role,
+      city: body.city,
       ...(account.organizationType ? { organization_type: account.organizationType } : {}),
       ...(body.accountKind ? { account_kind: body.accountKind } : {}),
     };
@@ -111,6 +117,10 @@ export async function POST(request: Request) {
           { error: getSignUpErrorMessage(createError.message, createError.status) },
           { status: getSignUpStatus(createError.message, createError.status) },
         );
+      }
+
+      if (created.user?.id) {
+        await admin.from("users").update({ city: body.city }).eq("id", created.user.id);
       }
 
       const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
@@ -147,6 +157,7 @@ export async function POST(request: Request) {
 
       void captureServerEvent(signInData.user?.id ?? body.email, "signed_up", {
         role: account.role,
+      city: body.city,
         account_kind: body.accountKind ?? null,
         has_invite: Boolean(body.inviteCode),
         is_minor: isMinor,
@@ -238,6 +249,10 @@ export async function POST(request: Request) {
       await persistRememberMePreference(true);
       if (data.user?.id) {
         await tryRedeemInvite(supabase, data.user.id, body.inviteCode);
+        const adminClient = createAdminClient();
+        if (adminClient) {
+          await adminClient.from("users").update({ city: body.city }).eq("id", data.user.id);
+        }
       }
     }
 
@@ -268,6 +283,9 @@ export async function POST(request: Request) {
 
 function getSignUpValidationMessage(error: z.ZodError) {
   for (const issue of error.issues) {
+    if (issue.path[0] === "city") {
+      return "Lütfen bulunduğunuz ili seçin.";
+    }
     if (issue.path[0] === "email") {
       return "Geçerli bir e-posta adresi gir.";
     }

@@ -52,7 +52,9 @@ function StoryTrayItem({
         ? "bg-slate-200"
         : story.status === "create"
           ? "bg-gradient-to-br from-crystal to-fuchsia-500"
-          : "bg-white story-ring-spin story-ring-unread";
+          : story.isSubscribersOnly
+            ? "bg-gradient-to-tr from-purple-600 via-fuchsia-500 to-indigo-600 shadow-md ring-2 ring-purple-400/50"
+            : "bg-white story-ring-spin story-ring-unread";
 
   return (
     <Link
@@ -75,6 +77,10 @@ function StoryTrayItem({
         {story.status === "create" ? (
           <span className="absolute bottom-0 right-1 flex size-5 items-center justify-center rounded-full border-2 border-white bg-crystal text-sm font-black leading-none text-white">
             +
+          </span>
+        ) : story.isSubscribersOnly ? (
+          <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full border-2 border-white bg-purple-900 text-[10px] font-black text-amber-300 shadow-sm" title="Abonelere Özel">
+            👑
           </span>
         ) : story.showLiveBadge ? (
           <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-white" style={{fontSize: '9px', fontWeight: 800, lineHeight: 1, letterSpacing: '0.04em'}}>

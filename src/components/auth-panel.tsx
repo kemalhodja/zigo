@@ -10,6 +10,7 @@ import { isCapacitorClient } from "@/lib/client/capacitor-runtime";
 import { markRegistrationCampaignAnnouncementPending } from "@/lib/client/registration-campaign-announcement";
 import { validateRegistrationPassword } from "@/lib/domain/password-policy";
 import { type RequiredSignupOptionId } from "@/lib/domain/registration-account";
+import { TURKEY_CITIES } from "@/lib/domain/turkey-locations";
 import { useRecaptcha } from "@/lib/hooks/use-recaptcha";
 import { useMessages } from "@/lib/i18n/locale-context";
 
@@ -46,6 +47,7 @@ export function AuthPanel() {
   const [rememberMe, setRememberMe] = useState(true);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
+  const [city, setCity] = useState("");
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState(searchParams.get("invite") ?? "");
   const [status, setStatus] = useState<Status>("idle");
@@ -111,6 +113,13 @@ export function AuthPanel() {
           return;
         }
 
+        if (!city.trim()) {
+          setStatus("error");
+          setMessage("Lütfen bulunduğunuz ili seçin.");
+          submittingRef.current = false;
+          return;
+        }
+
         if (!accountKind) {
           setStatus("error");
           setMessage("Lütfen bir hesap türü seçin.");
@@ -132,6 +141,7 @@ export function AuthPanel() {
           ? {
               email: trimmedEmail,
               fullName: trimmedFullName,
+              city: city.trim(),
               password,
               accountKind,
               inviteCode: inviteCode.trim() || undefined,
@@ -266,6 +276,42 @@ export function AuthPanel() {
           </div>
         ) : null}
 
+        {mode === "sign-up" ? (
+          <div>
+            <div className="flex items-center justify-between">
+              <label htmlFor="auth-city-select" className="text-xs font-black uppercase tracking-[0.2em] text-slate-500">
+                Bulunduğunuz İl
+              </label>
+              <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[0.62rem] font-black uppercase tracking-wide text-rose-700">
+                Zorunlu
+              </span>
+            </div>
+            <select
+              id="auth-city-select"
+              name="city"
+              required
+              data-testid="auth-signup-city"
+              value={city}
+              onChange={(event) => {
+                setCity(event.target.value);
+                if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+                  try {
+                    navigator.vibrate(20);
+                  } catch {}
+                }
+              }}
+              className="zigo-input mt-2 w-full rounded-xl px-4 py-3 text-sm font-bold text-night outline-none focus:ring-2 focus:ring-crystal bg-slate-50 border border-slate-200 transition"
+            >
+              <option value="">İl seçin (81 İl)...</option>
+              {TURKEY_CITIES.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+
         <div>
           <label className="text-xs font-black uppercase tracking-[0.2em] text-slate-500">{a.email}</label>
           <input
@@ -394,6 +440,7 @@ export function AuthPanel() {
           disabled={
             status === "loading" ||
             (mode === "sign-up" && !termsAccepted) ||
+            (mode === "sign-up" && !city.trim()) ||
             (mode === "sign-up" && password.length > 0 && !validateRegistrationPassword(password).ok)
           }
           type="submit"

@@ -20,6 +20,9 @@ export type StoryViewerItem = {
   scene?: SocialMediaSceneName;
   verified: boolean;
   isVideo: boolean;
+  isSubscribersOnly?: boolean;
+  isLocked?: boolean;
+  creatorAvatar?: string | null;
 };
 
 type StoryViewerProps = {
@@ -57,7 +60,7 @@ export function StoryViewer({ stories }: StoryViewerProps) {
   }, [activeIndex, stories.length]);
 
   useEffect(() => {
-    if (stories.length === 0 || isPaused) return;
+    if (stories.length === 0 || isPaused || story?.isLocked) return;
 
     const interval = window.setInterval(() => {
       setProgress((current) => {
@@ -157,6 +160,39 @@ export function StoryViewer({ stories }: StoryViewerProps) {
         {!storyMediaUrl ? <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,0.24),transparent_18rem)]" /> : null}
         <div className="absolute inset-0 bg-gradient-to-b from-black/72 via-black/8 to-black/78" />
 
+        {story.isLocked ? (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-gradient-to-b from-purple-950/95 via-black/90 to-purple-950/95 p-6 text-center backdrop-blur-md">
+            <span className="flex size-16 items-center justify-center rounded-3xl bg-gradient-to-br from-amber-400 to-amber-600 text-3xl shadow-xl ring-4 ring-amber-300/30">
+              👑
+            </span>
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-purple-900/80 px-3 py-1 text-[0.68rem] font-black uppercase tracking-wider text-amber-300 ring-1 ring-amber-400/30">
+              Abonelere Özel Spark
+            </span>
+            <h3 className="mt-3 text-lg font-black text-white">
+              @{story.creator} Özel İçeriği
+            </h3>
+            <p className="mt-2 max-w-xs text-xs font-semibold leading-relaxed text-purple-200">
+              Bu Spark yalnızca üreticinin aktif aboneleri tarafından görüntülenebilir.
+            </p>
+            {story.creatorId ? (
+              <Link
+                className="tap-scale mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-3 text-xs font-black text-slate-950 shadow-lg hover:from-amber-300 hover:to-amber-500 active:scale-95 transition-all"
+                href={`/profile/${story.creatorId}?tab=subscribers`}
+              >
+                <span>👑</span>
+                <span>Abone Ol & Kilidi Aç</span>
+              </Link>
+            ) : null}
+            <button
+              className="tap-scale mt-4 text-xs font-bold text-white/60 hover:text-white"
+              onClick={nextStory}
+              type="button"
+            >
+              Sonraki Hikayeye Geç →
+            </button>
+          </div>
+        ) : null}
+
         <div className="relative space-y-3">
           <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${stories.length}, 1fr)` }}>
             {stories.map((item, index) => (
@@ -185,6 +221,11 @@ export function StoryViewer({ stories }: StoryViewerProps) {
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-black">@{story.creator}</p>
                   {story.verified ? <VerifiedBadge className="size-4" /> : null}
+                  {story.isSubscribersOnly ? (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-purple-900/90 px-1.5 py-0.5 text-[0.62rem] font-black text-amber-300 ring-1 ring-amber-400/30 shadow-xs" title="Abonelere Özel Spark">
+                      👑 Abone
+                    </span>
+                  ) : null}
                   <span className="text-xs font-black text-white/70">now</span>
                 </div>
                 <p className="text-xs font-bold text-white/70">

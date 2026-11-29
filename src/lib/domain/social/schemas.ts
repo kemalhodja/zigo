@@ -22,6 +22,8 @@ export const createSocialPostSchema = z.object({
   isReel: z.coerce.boolean().default(false),
   followersOnly: z.coerce.boolean().default(false),
   followersOnlyComments: z.coerce.boolean().default(false),
+  subscribersOnly: z.coerce.boolean().default(false),
+  subscribersOnlyComments: z.coerce.boolean().default(false),
   teaserText: z.string().trim().max(150, "Kilit ekranı metni çok uzun").optional().nullable().or(z.literal("")),
   areaId: z.preprocess(
     (val) => {
@@ -119,6 +121,7 @@ export const createStorySchema = z.object({
   mediaUrl: mediaUrlSchema,
   areaId: z.coerce.number().int().positive(),
   followersOnly: z.coerce.boolean().default(false),
+  subscribersOnly: z.coerce.boolean().default(false).optional(),
 });
 
 export const storyReplySchema = z.object({

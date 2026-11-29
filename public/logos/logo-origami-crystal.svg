@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo Origami Quantum Crystal Logo">
+  <defs>
+    <!-- Titanium Dark Background -->
+    <linearGradient id="crystalBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A101D"/>
+      <stop offset="50%" stop-color="#060911"/>
+      <stop offset="100%" stop-color="#020307"/>
+    </linearGradient>
+
+    <!-- Facet 1: Electric Azure (Top Roof) -->
+    <linearGradient id="facetTop" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0052FF"/>
+      <stop offset="100%" stop-color="#00D2FF"/>
+    </linearGradient>
+
+    <!-- Facet 2: Emerald Laser (Diagonal Bridge) -->
+    <linearGradient id="facetDiag" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00F5A0"/>
+      <stop offset="100%" stop-color="#00D9E9"/>
+    </linearGradient>
+
+    <!-- Facet 3: Deep Royal Prism (Lower Foundation) -->
+    <linearGradient id="facetBottom" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7928CA"/>
+      <stop offset="100%" stop-color="#FF0080"/>
+    </linearGradient>
+
+    <!-- Facet 4: Core Shard -->
+    <linearGradient id="facetCore" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00F5A0"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+
+    <filter id="prismGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#00F5A0" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="512" height="512" rx="128" fill="url(#crystalBg)"/>
+  <rect width="508" height="508" x="2" y="2" rx="126" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+
+  <!-- Facet 1: Top Horizontal Diamond Bar (Target/Vision) -->
+  <polygon points="120,150 360,110 410,180 180,210" fill="url(#facetTop)"/>
+
+  <!-- Facet 2: High Reflection Bevel (Top Edge Highlight) -->
+  <polygon points="120,150 360,110 390,135 150,170" fill="#FFFFFF" opacity="0.35"/>
+
+  <!-- Facet 3: Central Diagonal Blade (The Kinetic Energy of Learning) -->
+  <polygon points="410,180 240,320 140,380 270,250" fill="url(#facetDiag)" filter="url(#prismGlow)"/>
+
+  <!-- Facet 4: Inverse Crystal Shard (Gives 3D Origami Illusion) -->
+  <polygon points="270,250 240,320 340,300 370,230" fill="url(#facetCore)" opacity="0.85"/>
+
+  <!-- Facet 5: Bottom Heavy Foundation Bar (Discipline/Groundwork) -->
+  <polygon points="102,332 332,302 392,372 152,412" fill="url(#facetBottom)"/>
+
+  <!-- Facet 6: Bottom Refraction Highlight -->
+  <polygon points="102,332 332,302 362,327 132,357" fill="#FFFFFF" opacity="0.2"/>
+
+  <!-- Pulsing Quantum Node at the Apex -->
+  <circle cx="410" cy="180" r="14" fill="#00F5A0"/>
+  <circle cx="410" cy="180" r="7" fill="#FFFFFF"/>
+</svg>

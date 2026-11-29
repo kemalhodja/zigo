@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo The Spark Fox Logo">
+  <defs>
+    <!-- Premium Obsidian Background -->
+    <radialGradient id="foxBg" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#140D2B"/>
+      <stop offset="50%" stop-color="#080514"/>
+      <stop offset="100%" stop-color="#020108"/>
+    </radialGradient>
+
+    <!-- Electric Amber to Neon Violet Gradients -->
+    <linearGradient id="foxEars" x1="0%" y1="0%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#FF512F"/>
+      <stop offset="60%" stop-color="#DD2476"/>
+      <stop offset="100%" stop-color="#9B51E0"/>
+    </linearGradient>
+
+    <linearGradient id="foxTail" x1="0%" y1="50%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7928CA"/>
+      <stop offset="50%" stop-color="#4A00E0"/>
+      <stop offset="100%" stop-color="#00D2FF"/>
+    </linearGradient>
+
+    <linearGradient id="goldIris" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF066"/>
+      <stop offset="100%" stop-color="#FF9900"/>
+    </linearGradient>
+
+    <filter id="foxGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="512" height="512" rx="136" fill="url(#foxBg)"/>
+  <rect width="506" height="506" x="3" y="3" rx="133" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+
+  <!-- Top Bar of Z: Sleek Fox Forehead & Alert Origami Ears -->
+  <!-- Left Ear -->
+  <polygon points="130,170 175,90 220,165" fill="#FF512F"/>
+  <!-- Right Ear with Energy Cut -->
+  <polygon points="300,165 355,80 395,165" fill="#DD2476"/>
+  
+  <!-- Sleek Top Brow Bar connecting ears into the top of 'Z' -->
+  <path d="M140 170H380C396 170 406 186 396 200L356 250H230L130 186C124 182 128 170 140 170Z" 
+        fill="url(#foxEars)" filter="url(#foxGlow)"/>
+
+  <!-- The Cunning Wise Eye (Centered right on the brow fold) -->
+  <path d="M260 175 C275 160, 310 160, 325 175 C310 190, 275 190, 260 175 Z" fill="#080514"/>
+  <ellipse cx="292" cy="175" rx="10" ry="10" fill="url(#goldIris)"/>
+  <ellipse cx="295" cy="173" rx="3.5" ry="3.5" fill="#FFFFFF"/>
+
+  <!-- Diagonal Blade of Z: The Body & Kinetic Pounce -->
+  <path d="M366 236L182 376C168 386 150 376 156 358L198 254C204 242 216 236 228 236H352L366 236Z" 
+        fill="url(#foxTail)" filter="url(#foxGlow)"/>
+
+  <!-- Bottom Bar of Z: The Sweeping Electric Fox Tail -->
+  <path d="M148 376H330C366 376 396 400 392 432C388 456 364 472 338 472H168C148 472 136 454 144 436L166 396L148 376Z" 
+        fill="url(#foxTail)"/>
+
+  <!-- Flame Tip on Tail (Pure Cyan Spark) -->
+  <path d="M338 472C374 472 414 448 410 408C408 386 392 376 376 376L350 420C344 432 334 446 320 454L338 472Z" 
+        fill="#00F5D4"/>
+
+  <!-- Light Beam Slice through center -->
+  <line x1="390" y1="140" x2="136" y2="450" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="14 10" opacity="0.4"/>
+</svg>

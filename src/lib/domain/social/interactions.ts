@@ -108,6 +108,8 @@ export async function createSocialPost(
           co_author_id: parsed.coAuthorId ?? null,
           followers_only: parsed.followersOnly,
           followers_only_comments: parsed.followersOnlyComments,
+          subscribers_only: parsed.subscribersOnly,
+          subscribers_only_comments: parsed.subscribersOnlyComments,
           teaser_text: parsed.teaserText ?? null,
         } as Database["public"]["Tables"]["social_posts"]["Insert"])
         .select("*")
@@ -236,7 +238,7 @@ export async function updateSocialPost(
 
 export async function createStory(
   supabase: SupabaseClient<Database>,
-  input: { areaId: number; authorId: string; caption?: string; mediaUrl?: string },
+  input: { areaId: number; authorId: string; caption?: string; mediaUrl?: string; subscribersOnly?: boolean },
 ) {
   const parsed = createStorySchema.parse(input);
 
@@ -256,6 +258,7 @@ export async function createStory(
           caption: safeCaption,
           media_url: parsed.mediaUrl || null,
           followers_only: parsed.followersOnly,
+          subscribers_only: parsed.subscribersOnly ?? false,
         });
 
       if (error) throw error;
@@ -438,18 +441,56 @@ export async function createComment(
 ) {
   const parsed = commentSchema.parse(input);
 
-  // Check followers_only_comments restriction
-  const { data: postData } = await supabase
-    .from("social_posts")
-    .select("author_id, followers_only_comments")
+  // Check followers_only_comments and subscribers_only_comments restrictions
+  const { data: postData } = await (supabase
+    .from("social_posts") as unknown as {
+    select: (cols: string) => {
+      eq: (col: string, val: string) => {
+        single: () => Promise<{
+          data: {
+            author_id: string;
+            followers_only_comments?: boolean | null;
+            subscribers_only_comments?: boolean | null;
+          } | null;
+        }>;
+      };
+    };
+  })
+    .select("author_id, followers_only_comments, subscribers_only_comments")
     .eq("id", parsed.postId)
     .single();
 
-  const pd = postData as { author_id: string; followers_only_comments: boolean | null } | null;
+  const pd = postData;
   if (pd?.followers_only_comments && pd.author_id !== input.userId) {
     const isFollowing = await hasFollow(supabase, input.userId, pd.author_id);
     if (!isFollowing) {
       throw new Error("Bu gönderiye sadece yazarın takipçileri yorum yapabilir.");
+    }
+  }
+
+  if (pd?.subscribers_only_comments && pd.author_id !== input.userId) {
+    const { data: subData } = await ((supabase as any).from("creator_subscriptions") as unknown as {
+      select: (cols: string) => {
+        eq: (col: string, val: string) => {
+          eq: (col2: string, val2: string) => {
+            eq: (col3: string, val3: string) => {
+              maybeSingle: () => Promise<{ data: { id: string; expires_at: string | null } | null }>;
+            };
+          };
+        };
+      };
+    })
+      .select("id, expires_at")
+      .eq("creator_id", pd.author_id)
+      .eq("subscriber_id", input.userId)
+      .eq("status", "active")
+      .maybeSingle();
+
+    const isSubscribed = Boolean(
+      subData && (!subData.expires_at || new Date(subData.expires_at).getTime() > Date.now()),
+    );
+    if (!isSubscribed) {
+      throw new Error("Bu gönderiye yalnızca yazarın aboneleri yorum yapabilir. Yorum yapabilmek için abone olun.");
     }
   }
 

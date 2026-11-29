@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- The Infinity Loop Z: One continuous mono-weight ribbon forming Z and infinity in a single line -->
+  <path d="M120 160 C120 120, 160 120, 200 120 H340 C380 120, 400 150, 380 185 L180 327 C160 362, 180 392, 220 392 H360 C400 392, 440 392, 440 352" 
+        fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Focus core dot in negative space -->
+  <circle cx="376" cy="190" r="24" fill="#0047FF"/>
+</svg>

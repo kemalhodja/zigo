@@ -232,6 +232,15 @@ export function ProfileHeader({
                 Profili Düzenle
               </Link>
             ) : null}
+            {!profile.isSignedOut && (profile.role === "teacher" || profile.role === "publisher" || profile.role === "education_platform" || profile.role === "education_institution" || profile.organization_type) ? (
+              <Link
+                className="zigo-action-chip tap-scale rounded-lg border border-purple-200 bg-purple-50 text-purple-900 font-black shadow-xs hover:bg-purple-100 inline-flex items-center gap-1.5"
+                href="/profile/edit"
+              >
+                <span>👑</span>
+                <span>Abonelik Yönetimi</span>
+              </Link>
+            ) : null}
             {!profile.isSignedOut ? (
               <a
                 className="zigo-action-chip tap-scale rounded-lg border border-red-200 bg-red-50/80 text-red-800 font-black inline-flex items-center justify-center gap-1.5 shadow-xs transition hover:bg-red-100 hover:border-red-300"

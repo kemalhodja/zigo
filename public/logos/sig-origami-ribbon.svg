@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo The Origami Monolith Z">
+  <defs>
+    <!-- Fold Shading for realistic 3D Ribbon illusion -->
+    <linearGradient id="foldTop" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0055FF"/>
+      <stop offset="100%" stop-color="#00A6FF"/>
+    </linearGradient>
+    <linearGradient id="foldDiag" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6B11FF"/>
+      <stop offset="50%" stop-color="#0055FF"/>
+      <stop offset="100%" stop-color="#00E5FF"/>
+    </linearGradient>
+    <linearGradient id="foldBottom" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF007A"/>
+      <stop offset="100%" stop-color="#7928CA"/>
+    </linearGradient>
+    <filter id="depth3d" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="128" fill="#FFFFFF"/>
+  <rect width="506" height="506" x="3" y="3" rx="125" fill="none" stroke="#F1F5F9" stroke-width="6"/>
+
+  <!-- Fold 1: Top Bar with 45-degree clean miter cut -->
+  <polygon points="120,130 392,130 332,220 120,220" fill="url(#foldTop)" filter="url(#depth3d)"/>
+
+  <!-- Fold 2: Diagonal Ribbon (Passes over and folds down) -->
+  <polygon points="392,130 332,220 180,382 240,292" fill="url(#foldDiag)" filter="url(#depth3d)"/>
+  <!-- The Main Diagonal Body -->
+  <polygon points="352,190 392,130 180,382 120,382" fill="url(#foldDiag)"/>
+
+  <!-- Fold 3: Bottom Bar with 45-degree clean cut -->
+  <polygon points="180,292 392,292 392,382 120,382" fill="url(#foldBottom)" filter="url(#depth3d)"/>
+</svg>

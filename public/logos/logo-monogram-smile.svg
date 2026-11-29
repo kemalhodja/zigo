@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zigo Monogram Smile Logo">
+  <defs>
+    <!-- Warm Luxury Night Canvas -->
+    <linearGradient id="monoBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080812"/>
+      <stop offset="50%" stop-color="#0F0C24"/>
+      <stop offset="100%" stop-color="#05050C"/>
+    </linearGradient>
+
+    <!-- Master Electric Blue to Sunset Orange Gradient -->
+    <linearGradient id="zStrokeGrad" x1="0%" y1="0%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#0066FF"/>
+      <stop offset="50%" stop-color="#7000FF"/>
+      <stop offset="100%" stop-color="#FF3366"/>
+    </linearGradient>
+
+    <linearGradient id="smileGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF9900"/>
+      <stop offset="50%" stop-color="#FF5E00"/>
+      <stop offset="100%" stop-color="#FF0066"/>
+    </linearGradient>
+
+    <filter id="cleanDrop" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#7000FF" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="512" height="512" rx="136" fill="url(#monoBg)"/>
+  <rect width="506" height="506" x="3" y="3" rx="133" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+
+  <!-- The Bold, Confident 'Z' Structure -->
+  <!-- Top Roof -->
+  <path d="M136 150 C136 138 146 128 158 128 H354 C372 128 382 148 370 162 L228 326 H354 C366 326 376 336 376 348 C376 360 366 370 354 370 H158 C140 370 130 350 142 336 L284 172 H158 C146 172 136 162 136 150 Z"
+        fill="url(#zStrokeGrad)" filter="url(#cleanDrop)"/>
+
+  <!-- Hidden Delight: The 'G' Curve / Confident Student Smile at the Bottom Base -->
+  <path d="M190 388 C230 428, 300 428, 340 388" 
+        stroke="url(#smileGrad)" stroke-width="20" stroke-linecap="round" fill="none"/>
+
+  <!-- The "O" Orbit / Halo of Achievement (Floating Above the Z) -->
+  <circle cx="364" cy="116" r="28" fill="none" stroke="url(#smileGrad)" stroke-width="12"/>
+  <circle cx="364" cy="116" r="10" fill="#FFFFFF"/>
+
+  <!-- Left Accent Sparkle -->
+  <polygon points="112,180 118,194 132,200 118,206 112,220 106,206 92,200 106,194" fill="#00E5FF"/>
+</svg>

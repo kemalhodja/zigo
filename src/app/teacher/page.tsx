@@ -17,6 +17,12 @@ import { TeacherTrustBadges } from "@/components/teacher-trust-badges";
 import { TeacherTrustModal } from "@/components/teacher-trust-modal";
 import { WhatsAppSupportCard } from "@/components/whatsapp-support-card";
 import { ZigoPlusPlansSection } from "@/components/zigo-plus-plans-section";
+import { CreatorSubscriptionStudioCard } from "@/components/creator-subscription-studio-card";
+import {
+  getCreatorSubscriptionSettings,
+  getCreatorSubscriptionStats,
+  isEligibleCreator,
+} from "@/lib/domain/creator-subscription";
 import { hasSupabaseEnv, withSupabaseFallback } from "@/lib/config";
 import { canUseDevBillingBypass } from "@/lib/domain/billing";
 import { displayEducationAreaName } from "@/lib/domain/education-catalog";
@@ -71,7 +77,7 @@ export default async function TeacherPage({
     return <TeacherPreview mode="role-preview" viewerRole={profile.role} />;
   }
 
-  const [allAreas, areaIds, subscription, activation, leaderboardResult] = await Promise.all([
+  const [allAreas, areaIds, subscription, activation, leaderboardResult, creatorSubSettings, creatorSubStats] = await Promise.all([
     getEducationAreas(supabase),
     getUserInterestAreaIds(supabase, profile.id),
     getUserSubscription(supabase, profile.id),
@@ -86,6 +92,8 @@ export default async function TeacherPage({
       .eq("role", "teacher")
       .order("total_points", { ascending: false })
       .limit(10),
+    getCreatorSubscriptionSettings(supabase, profile.id).catch(() => null),
+    getCreatorSubscriptionStats(supabase, profile.id).catch(() => ({ totalSubscribers: 0, price: 99, estimatedMonthlyRevenue: 0 })),
   ]);
   const organizationType = parseOrganizationType(profile.organization_type);
   const orgDashboard = organizationType
@@ -213,6 +221,19 @@ export default async function TeacherPage({
         }
         contentStudioNode={
           <div className="space-y-5">
+            {/* Üretici Abonelik Merkezi Kartı */}
+            {isEligibleCreator(profile.role, profile.organization_type) ? (
+              <CreatorSubscriptionStudioCard
+                creatorId={profile.id}
+                currency={creatorSubSettings?.currency ?? "TRY"}
+                enabled={Boolean(creatorSubSettings?.enabled)}
+                estimatedMonthlyRevenue={creatorSubStats.estimatedMonthlyRevenue}
+                perks={creatorSubSettings?.perks}
+                price={creatorSubSettings?.price ?? 99}
+                totalSubscribers={creatorSubStats.totalSubscribers}
+              />
+            ) : null}
+
             {/* Quick Content Studio Actions */}
             <section className="space-y-2">
               <div className="flex items-center justify-between">

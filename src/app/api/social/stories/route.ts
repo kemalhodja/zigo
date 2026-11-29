@@ -45,6 +45,7 @@ export async function POST(request: Request) {
       authorId: profile.id,
       caption: body.caption,
       mediaUrl: body.mediaUrl ?? undefined,
+      subscribersOnly: body.subscribersOnly,
     });
 
     return NextResponse.json({ data: story }, { status: 201 });

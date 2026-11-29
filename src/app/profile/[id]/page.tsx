@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { PublicAgendaViewer } from "@/components/agenda/public-agenda-viewer";
 import { BackButton } from "@/components/back-button";
+import { CreatorSubscriptionModal } from "@/components/creator-subscription-modal";
 import { FollowButton } from "@/components/follow-button";
 import { ProfileCover } from "@/components/profile-cover";
 import { ProfileHighlights } from "@/components/profile-highlights";
@@ -18,6 +19,11 @@ import { TeacherTrustBadges } from "@/components/teacher-trust-badges";
 import { TeacherTrustModal } from "@/components/teacher-trust-modal";
 import { CreatorProfileJsonLd } from "@/components/seo/json-ld";
 import { hasSupabaseEnv } from "@/lib/config";
+import {
+  checkIsUserSubscribedToCreator,
+  getCreatorSubscriptionSettings,
+  isEligibleCreator,
+} from "@/lib/domain/creator-subscription";
 import { getCurrentProfile, getUserInterestAreaNames } from "@/lib/domain/profiles";
 import { isIndexableProfile, NOINDEX, SITE_URL } from "@/lib/domain/seo-indexing";
 import {
@@ -35,7 +41,7 @@ import { createClient } from "@/lib/supabase/server";
 
 type PublicProfilePageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; subscribe?: string; action?: string; abone?: string }>;
 };
 
 export async function generateMetadata(
@@ -93,12 +99,15 @@ export async function generateMetadata(
 export default async function PublicProfilePage({ params, searchParams }: PublicProfilePageProps) {
   const { id } = await params;
   const query = await searchParams;
+  const autoOpenSubscribe = Boolean(query.subscribe === "1" || query.action === "subscribe" || query.abone === "1");
   const activeTab =
     query.tab === "agenda"
       ? "agenda"
       : query.tab === "micro" || query.tab === "reels"
         ? "reels"
-        : "posts";
+        : query.tab === "subscribers"
+          ? "subscribers"
+          : "posts";
 
   const m = await getServerMessages();
 
@@ -122,7 +131,8 @@ export default async function PublicProfilePage({ params, searchParams }: Public
 
   const isTeacher = profile.role === "teacher";
   const indexableProfile = isIndexableProfile(profile);
-  const [stats, posts, following, followRequested, reviewSummary, teacherReviews] = await Promise.all([
+  const isEligibleForSubscription = isEligibleCreator(profile.role, profile.organization_type);
+  const [stats, posts, following, followRequested, reviewSummary, teacherReviews, creatorSubscriptionSettings, isViewerSubscribed] = await Promise.all([
     getProfileSocialStats(dbClient, profile.id),
     activeTab === "reels"
       ? getUserSocialReels(dbClient, profile.id)
@@ -131,12 +141,18 @@ export default async function PublicProfilePage({ params, searchParams }: Public
     viewer ? isFollowRequested(supabase, viewer.id, profile.id) : Promise.resolve(false),
     isTeacher ? getTeacherReviewSummary(dbClient, profile.id) : Promise.resolve({ total_reviews: 0, avg_rating: 5, avg_clarity: 5, avg_communication: 5, avg_pedagogy: 5, recommendation_rate: 100 }),
     isTeacher ? getTeacherReviews(dbClient, profile.id, 5) : Promise.resolve([]),
+    isEligibleForSubscription ? getCreatorSubscriptionSettings(supabase, profile.id) : Promise.resolve(null),
+    viewer && isEligibleForSubscription ? checkIsUserSubscribedToCreator(supabase, profile.id, viewer.id) : Promise.resolve(false),
   ]);
   const isOwnProfile = viewer?.id === profile.id;
   const isPrivateAccount = Boolean((profile as unknown as { is_private?: boolean }).is_private);
   const isLockedPrivate = isPrivateAccount && !following && !isOwnProfile;
   const handle = profile.full_name.toLowerCase().replaceAll(" ", "");
   const canReview = Boolean(viewer && viewer.role === "parent" && !isOwnProfile);
+  const isCreatorActive = Boolean(isEligibleForSubscription && creatorSubscriptionSettings?.enabled);
+  const displayPosts = activeTab === "subscribers"
+    ? posts.filter((post) => Boolean(post.subscribers_only ?? (post as unknown as { subscribers_only?: boolean }).subscribers_only))
+    : posts;
 
   return (
     <div className="space-y-0 pb-3">
@@ -189,7 +205,7 @@ export default async function PublicProfilePage({ params, searchParams }: Public
           </div>
 
           {/* Action buttons row */}
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             {isOwnProfile ? (
               <Link className="tap-scale flex h-9.5 items-center justify-center rounded-xl bg-slate-100 px-3 text-xs font-black text-night hover:bg-slate-200 transition whitespace-nowrap" href="/profile">
                 Kendi profilin
@@ -203,19 +219,33 @@ export default async function PublicProfilePage({ params, searchParams }: Public
                 showCount={false}
               />
             )}
+            {!isOwnProfile && isEligibleForSubscription && creatorSubscriptionSettings?.enabled ? (
+              <CreatorSubscriptionModal
+                creatorId={profile.id}
+                creatorName={profile.full_name}
+                creatorAvatar={profile.avatar_url}
+                creatorRole={profile.role}
+                creatorOrganizationType={profile.organization_type}
+                isVerified={profile.is_verified}
+                initialPrice={creatorSubscriptionSettings.price}
+                initialIsSubscribed={isViewerSubscribed}
+                initialPerks={creatorSubscriptionSettings.perks}
+                defaultOpen={autoOpenSubscribe && !isViewerSubscribed}
+              />
+            ) : null}
             {!isOwnProfile && viewer?.role !== "student" ? (
               <Link
-                className="tap-scale flex h-9.5 items-center justify-center rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 px-2 text-xs font-black text-slate-950 shadow-xs hover:brightness-105 transition whitespace-nowrap"
+                className="tap-scale flex h-9.5 items-center justify-center rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 px-3 text-xs font-black text-slate-950 shadow-xs hover:brightness-105 transition whitespace-nowrap"
                 href={`/teacher/lessons?user=${profile.id}`}
               >
                 💬 Ders Talebi
               </Link>
             ) : null}
-            <Link className="tap-scale flex h-9.5 items-center justify-center rounded-xl bg-slate-100 px-2 text-xs font-black text-night hover:bg-slate-200 transition whitespace-nowrap" href="/questions">
+            <Link className="tap-scale flex h-9.5 items-center justify-center rounded-xl bg-slate-100 px-3 text-xs font-black text-night hover:bg-slate-200 transition whitespace-nowrap" href="/questions">
               ❓ Soru sor
             </Link>
             {profile.role === "student" || profile.role === "parent" ? (
-              <Link className="tap-scale flex h-9.5 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-200 px-2 text-xs font-black text-indigo-900 hover:bg-indigo-100 transition whitespace-nowrap" href={`/profile/${profile.id}?tab=agenda`}>
+              <Link className="tap-scale flex h-9.5 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-200 px-3 text-xs font-black text-indigo-900 hover:bg-indigo-100 transition whitespace-nowrap" href={`/profile/${profile.id}?tab=agenda`}>
                 🗓️ Ders Programı
               </Link>
             ) : null}
@@ -321,7 +351,13 @@ export default async function PublicProfilePage({ params, searchParams }: Public
 
       <ProfileHighlights />
 
-      <section className={`-mx-4 mt-2 grid ${profile.role === "student" || profile.role === "parent" ? "grid-cols-3" : "grid-cols-2"} border-y border-slate-100 bg-white`}>
+      <section className={`-mx-4 mt-2 grid ${
+        profile.role === "student" || profile.role === "parent"
+          ? "grid-cols-3"
+          : isCreatorActive
+            ? "grid-cols-3"
+            : "grid-cols-2"
+      } border-y border-slate-100 bg-white`}>
               <Link
                 className={`tap-scale active:scale-95 border-b-[3px] px-3 py-3 text-center text-xs font-black transition-all duration-300 ${
                   activeTab === "posts" ? "zigo-tab-active-underline" : "zigo-tab-inactive-underline"
@@ -347,6 +383,17 @@ export default async function PublicProfilePage({ params, searchParams }: Public
                   <path d="M11 12l4 2.5-4 2.5z" />
                 </svg>
               </Link>
+              {isCreatorActive ? (
+                <Link
+                  className={`tap-scale active:scale-95 border-b-[3px] px-3 py-3 text-center text-xs font-black transition-all duration-300 flex items-center justify-center gap-1.5 ${
+                    activeTab === "subscribers" ? "border-purple-600 text-purple-700 bg-purple-50/50" : "zigo-tab-inactive-underline"
+                  }`}
+                  href={`/profile/${profile.id}?tab=subscribers`}
+                >
+                  <span className="text-sm">👑</span>
+                  <span className="text-[0.68rem] font-bold">Özel</span>
+                </Link>
+              ) : null}
               {profile.role === "student" || profile.role === "parent" ? (
                 <Link
                   className={`tap-scale active:scale-95 border-b-[3px] px-3 py-3 text-center text-xs font-black transition-all duration-300 flex flex-col items-center justify-center gap-0.5 ${
@@ -388,25 +435,67 @@ export default async function PublicProfilePage({ params, searchParams }: Public
         </section>
       ) : (
         <section className="-mx-4 grid grid-cols-3 gap-0.5 bg-white">
-        {posts.length === 0 ? (
+        {activeTab === "subscribers" && !isViewerSubscribed && !isOwnProfile && creatorSubscriptionSettings?.enabled ? (
+          <div className="col-span-3 m-3 rounded-2xl bg-gradient-to-r from-purple-950 via-purple-900 to-indigo-950 p-4 text-white shadow-md ring-1 ring-purple-500/30">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-800/90 px-2.5 py-0.5 text-[0.65rem] font-black uppercase tracking-wider text-amber-300 ring-1 ring-amber-400/30">
+                  👑 Sadece Abonelere Özel
+                </span>
+                <p className="mt-1.5 text-xs font-semibold leading-relaxed text-purple-100">
+                  @{handle} tarafından paylaşılan tüm özel soru çözümleri, ders notları ve vip içeriklere erişin.
+                </p>
+              </div>
+              <CreatorSubscriptionModal
+                creatorAvatar={profile.avatar_url}
+                creatorId={profile.id}
+                creatorName={profile.full_name}
+                creatorOrganizationType={profile.organization_type}
+                creatorRole={profile.role}
+                initialIsSubscribed={isViewerSubscribed}
+                initialPerks={creatorSubscriptionSettings.perks}
+                initialPrice={creatorSubscriptionSettings.price}
+                isVerified={profile.is_verified}
+                triggerButton={
+                  <button className="tap-scale shrink-0 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2 text-xs font-black text-night shadow-md hover:from-amber-300 hover:to-amber-400 active:scale-95 transition-all text-center" type="button">
+                    👑 Abone Ol (₺{creatorSubscriptionSettings.price}/ay)
+                  </button>
+                }
+              />
+            </div>
+          </div>
+        ) : null}
+        {displayPosts.length === 0 ? (
           <div className="col-span-3 bg-white px-6 py-14 text-center">
             <span className="mx-auto flex size-16 items-center justify-center rounded-lg border-2 border-night text-night">
-              <svg aria-hidden="true" className="size-7" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path d="M4 4h16v16H4z" />
-                <path d="M4 12h16" />
-                <path d="M12 4v16" />
-              </svg>
+              {activeTab === "subscribers" ? (
+                <span className="text-3xl">👑</span>
+              ) : (
+                <svg aria-hidden="true" className="size-7" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path d="M4 4h16v16H4z" />
+                  <path d="M4 12h16" />
+                  <path d="M12 4v16" />
+                </svg>
+              )}
             </span>
             <h2 className="mt-4 text-lg font-black text-night">
-              {activeTab === "reels" ? m.profileGrid.noMicroYet : m.profileGrid.noPostsYet}
+              {activeTab === "subscribers"
+                ? "Henüz Abonelere Özel İçerik Yok"
+                : activeTab === "reels"
+                  ? m.profileGrid.noMicroYet
+                  : m.profileGrid.noPostsYet}
             </h2>
             <p className="mt-2 text-sm font-bold leading-6 text-slate-500">
-              Bu yaratıcının yeni gönderileri yayınlandıktan sonra burada görünecek.
+              {activeTab === "subscribers"
+                ? "Bu üretici henüz sadece abonelerine özel bir gönderi paylaşmadı."
+                : "Bu yaratıcının yeni gönderileri yayınlandıktan sonra burada görünecek."}
             </p>
           </div>
         ) : (
-          posts.map((post, index) => {
-            const isLocked = post.followers_only && !following && !isOwnProfile;
+          displayPosts.map((post, index) => {
+            const isSubscribersOnly = Boolean(post.subscribers_only ?? (post as unknown as { subscribers_only?: boolean }).subscribers_only);
+            const isSubLocked = isSubscribersOnly && !isViewerSubscribed && !isOwnProfile;
+            const isLocked = isSubLocked || (post.followers_only && !following && !isOwnProfile);
 
             return (
               <Link
@@ -428,7 +517,11 @@ export default async function PublicProfilePage({ params, searchParams }: Public
                   scene={index % 4 === 0 ? "math" : index % 4 === 1 ? "science" : index % 4 === 2 ? "coding" : "english"}
                 >
                   <div className="flex items-start justify-between">
-                    {isLocked ? (
+                    {isSubscribersOnly ? (
+                      <span className="flex size-6 items-center justify-center rounded-md bg-purple-900/80 backdrop-blur text-xs ring-1 ring-white/30 shadow-xs" title="Abonelere Özel İçerik">
+                        👑
+                      </span>
+                    ) : isLocked ? (
                       <span className="flex size-6 items-center justify-center rounded-md bg-black/40 backdrop-blur">
                         🔒
                       </span>
