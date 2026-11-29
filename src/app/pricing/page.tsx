@@ -4,8 +4,8 @@ import { BookOpen, Building2, CheckCircle2, Crown, GraduationCap, MonitorPlay, S
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { GooglePlaySubscriptionModal } from "@/components/google-play-subscription-modal";
 import { GooglePlayBadge, GooglePlayIcon } from "@/components/google-play-badge";
+import { GooglePlaySubscriptionModal } from "@/components/google-play-subscription-modal";
 import { isCapacitorAndroidClient } from "@/lib/client/capacitor-runtime";
 import {
   isGooglePlayBillingAvailable,
@@ -15,6 +15,7 @@ import {
 import {
   B2B_ENTERPRISE_TIERS,
   formatTryPrice,
+  IS_B2B_ENTERPRISE_LICENSES_ACTIVE,
   SUBSCRIPTION_LIST_PRICES,
 } from "@/lib/domain/subscription-plans";
 import { buildWhatsAppSupportUrl } from "@/lib/domain/support-contact";
@@ -24,7 +25,7 @@ const ROLE_PLANS = {
   student: {
     title: "Öğrenci",
     icon: GraduationCap,
-    gradient: "from-crystal to-berry",
+    gradient: "from-violet-600 to-fuchsia-600",
     monthly: SUBSCRIPTION_LIST_PRICES.student.monthly,
     yearly: SUBSCRIPTION_LIST_PRICES.student.yearly,
     features: [
@@ -40,7 +41,7 @@ const ROLE_PLANS = {
   parent: {
     title: "Veli",
     icon: Users,
-    gradient: "from-aqua to-mint",
+    gradient: "from-cyan-500 to-teal-600",
     monthly: SUBSCRIPTION_LIST_PRICES.parent.monthly,
     yearly: SUBSCRIPTION_LIST_PRICES.parent.yearly,
     features: [
@@ -54,7 +55,7 @@ const ROLE_PLANS = {
   teacher: {
     title: "Öğretmen",
     icon: Sparkles,
-    gradient: "from-sun to-peach",
+    gradient: "from-amber-500 to-orange-600",
     monthly: SUBSCRIPTION_LIST_PRICES.teacher.monthly,
     yearly: SUBSCRIPTION_LIST_PRICES.teacher.yearly,
     features: [
@@ -123,8 +124,8 @@ function getPlanId(role: RoleKey, interval: "monthly" | "yearly"): string {
 
 function PlanCard({
   role,
-  isCurrentRole: _isCurrentRole,
-  isSelected: _isSelected,
+  isCurrentRole,
+  isSelected,
   onSelect,
   onOpenModal,
 }: {
@@ -147,13 +148,17 @@ function PlanCard({
   }, []);
 
   const currentPrice = interval === "yearly" ? yearly : monthly;
+  const isHighlighted = isSelected || isCurrentRole;
 
   return (
     <div
       onClick={() => onSelect(role)}
-      className="linear-card relative flex flex-col h-full rounded-3xl p-6 md:p-8 transition-all hover:border-slate-300 shadow-xl border border-white/40 bg-white/80 backdrop-blur-xl"
+      className={`linear-card relative flex flex-col h-full rounded-3xl bg-white p-6 md:p-8 transition-all ${
+        isHighlighted
+          ? "border-violet-500 ring-2 ring-violet-500/20 shadow-2xl"
+          : "border-slate-200 hover:border-slate-300 shadow-lg"
+      }`}
     >
-      <div className="aurora-glow" />
 
       {/* Üst Başlık ve Rol İkonu */}
       <div className="relative flex items-center justify-between gap-3 mb-5">
@@ -198,8 +203,8 @@ function PlanCard({
             setInterval("yearly");
           }}
           className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${interval === "yearly"
-              ? "bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md font-black"
-              : "text-slate-500 hover:text-night"
+              ? "bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 text-slate-950 shadow-md font-black"
+              : "text-slate-600 hover:text-night"
             }`}
         >
           <span>Yıllık Ödeme</span>
@@ -275,7 +280,7 @@ function PlanCard({
           <>
             <Link
               href={`/billing/havale?planId=${getPlanId(role, interval)}`}
-              className="tap-scale w-full py-3.5 px-5 rounded-2xl text-slate-950 font-black text-sm shadow-lg shadow-amber-500/20 hover:brightness-105 transition flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600"
+              className="tap-scale w-full py-3.5 px-5 rounded-2xl text-slate-950 font-black text-sm shadow-lg shadow-amber-500/20 hover:brightness-105 transition flex items-center justify-center gap-2 bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400"
             >
               <span>🏦 EFT / Havale / FAST ile Abone Ol</span>
               <span>↗</span>
@@ -897,94 +902,96 @@ export default function PricingPage() {
         </section>
 
         {/* Kurumsal B2B Koltuk & Yıllık Lisans Katmanları */}
-        <section className="mt-12 rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-violet-50/60 p-6 sm:p-8 shadow-sm">
-          <div className="text-center max-w-2xl mx-auto">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-indigo-800">
-              🏫 Okul, Kurs &amp; Kurumsal B2B Lisanslar
-            </span>
-            <h2 className="mt-2.5 text-xl sm:text-2xl font-black text-night">
-              Kurumunuzun Öğrenci Sayısına Göre Ölçeklenen Paketler
-            </h2>
-            <p className="mt-1.5 text-xs sm:text-sm font-semibold text-slate-600">
-              Özel okullar, dershaneler, kurs merkezleri ve yayınevleri için koltuk bazlı kurumsal lisanslama ve yıllık fatura avantajı.
-            </p>
-          </div>
+        {IS_B2B_ENTERPRISE_LICENSES_ACTIVE ? (
+          <section className="mt-12 rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-violet-50/60 p-6 sm:p-8 shadow-sm">
+            <div className="text-center max-w-2xl mx-auto">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-indigo-800">
+                🏫 Okul, Kurs &amp; Kurumsal B2B Lisanslar
+              </span>
+              <h2 className="mt-2.5 text-xl sm:text-2xl font-black text-night">
+                Kurumunuzun Öğrenci Sayısına Göre Ölçeklenen Paketler
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm font-semibold text-slate-600">
+                Özel okullar, dershaneler, kurs merkezleri ve yayınevleri için koltuk bazlı kurumsal lisanslama ve yıllık fatura avantajı.
+              </p>
+            </div>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {B2B_ENTERPRISE_TIERS.map((tier) => {
-              const quoteUrl =
-                buildWhatsAppSupportUrl(
-                  `Merhaba, Zigo ${tier.name} (${tier.seatRange}) kurumsal paketi için teklif almak istiyorum.`,
-                ) ?? "mailto:destek@zigo.com.tr";
+            <div className="mt-6 grid gap-4 md:grid-cols-3">
+              {B2B_ENTERPRISE_TIERS.map((tier) => {
+                const quoteUrl =
+                  buildWhatsAppSupportUrl(
+                    `Merhaba, Zigo ${tier.name} (${tier.seatRange}) kurumsal paketi için teklif almak istiyorum.`,
+                  ) ?? "mailto:destek@zigo.com.tr";
 
-              return (
-                <div
-                  key={tier.id}
-                  className={`flex flex-col justify-between rounded-2xl border p-5 transition ${
-                    tier.highlight
-                      ? "border-violet-400 bg-white shadow-md ring-2 ring-violet-200"
-                      : "border-slate-200 bg-white/90 shadow-xs"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-base font-black text-night">{tier.name}</h3>
-                      {tier.highlight && (
-                        <span className="rounded-full bg-violet-600 px-2.5 py-0.5 text-[10px] font-black text-white">
-                          En Popüler
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs font-black text-indigo-700">{tier.seatRange}</p>
-
-                    <div className="mt-4 border-y border-slate-100 py-3">
-                      {tier.monthlyTry !== null && tier.yearlyTry !== null ? (
-                        <>
-                          <p className="text-2xl font-black text-night">
-                            {formatTryPrice(tier.monthlyTry)}
-                            <span className="text-xs font-bold text-slate-400"> / ay</span>
-                          </p>
-                          <p className="mt-0.5 text-xs font-bold text-emerald-700">
-                            Yıllık lisans: {formatTryPrice(tier.yearlyTry)} (2 ay avantajlı)
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-2xl font-black text-night">Özel Teklif</p>
-                          <p className="mt-0.5 text-xs font-bold text-slate-500">
-                            Öğrenci sayısına göre yıllık kurumsal sözleşme
-                          </p>
-                        </>
-                      )}
-                    </div>
-
-                    <ul className="mt-4 space-y-2 text-xs font-semibold text-slate-700">
-                      {tier.features.map((feat) => (
-                        <li key={feat} className="flex items-start gap-2">
-                          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <a
-                    href={quoteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`mt-5 tap-scale flex w-full items-center justify-center rounded-xl py-2.5 text-xs font-black transition ${
+                return (
+                  <div
+                    key={tier.id}
+                    className={`flex flex-col justify-between rounded-2xl border p-5 transition ${
                       tier.highlight
-                        ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm hover:brightness-105"
-                        : "bg-slate-900 text-white hover:bg-slate-800"
+                        ? "border-violet-400 bg-white shadow-md ring-2 ring-violet-200"
+                        : "border-slate-200 bg-white/90 shadow-xs"
                     }`}
                   >
-                    Kurumsal Teklif &amp; Demo Al
-                  </a>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-base font-black text-night">{tier.name}</h3>
+                        {tier.highlight && (
+                          <span className="rounded-full bg-violet-600 px-2.5 py-0.5 text-[10px] font-black text-white">
+                            En Popüler
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs font-black text-indigo-700">{tier.seatRange}</p>
+
+                      <div className="mt-4 border-y border-slate-100 py-3">
+                        {tier.monthlyTry !== null && tier.yearlyTry !== null ? (
+                          <>
+                            <p className="text-2xl font-black text-night">
+                              {formatTryPrice(tier.monthlyTry)}
+                              <span className="text-xs font-bold text-slate-400"> / ay</span>
+                            </p>
+                            <p className="mt-0.5 text-xs font-bold text-emerald-700">
+                              Yıllık lisans: {formatTryPrice(tier.yearlyTry)} (2 ay avantajlı)
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-2xl font-black text-night">Özel Teklif</p>
+                            <p className="mt-0.5 text-xs font-bold text-slate-500">
+                              Öğrenci sayısına göre yıllık kurumsal sözleşme
+                            </p>
+                          </>
+                        )}
+                      </div>
+
+                      <ul className="mt-4 space-y-2 text-xs font-semibold text-slate-700">
+                        {tier.features.map((feat) => (
+                          <li key={feat} className="flex items-start gap-2">
+                            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <a
+                      href={quoteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`mt-5 tap-scale flex w-full items-center justify-center rounded-xl py-2.5 text-xs font-black transition ${
+                        tier.highlight
+                          ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm hover:brightness-105"
+                          : "bg-slate-900 text-white hover:bg-slate-800"
+                      }`}
+                    >
+                      Kurumsal Teklif &amp; Demo Al
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
 
         {/* Google Play Güvenli Mobil Ödeme Kartı (Web Ziyaretçileri İçin) */}
         {!isNativeClient && (
@@ -1014,11 +1021,14 @@ export default function PricingPage() {
             Reklam yok. Veri satılmaz. Güvenli öğrenme.
           </p>
           <p className="text-xs font-bold text-slate-400">
-            Tüm fiyatlar KDV dahildir. Kurumsal toplu lisanslar için{" "}
+            Tüm fiyatlar KDV dahildir.{" "}
+            {IS_B2B_ENTERPRISE_LICENSES_ACTIVE ? "Kurumsal toplu lisanslar için " : "Destek için "}
             <a
               href={
                 buildWhatsAppSupportUrl(
-                  "Merhaba, Zigo kurumsal toplu lisans paketleri hakkında bilgi almak istiyorum.",
+                  IS_B2B_ENTERPRISE_LICENSES_ACTIVE
+                    ? "Merhaba, Zigo kurumsal toplu lisans paketleri hakkında bilgi almak istiyorum."
+                    : "Merhaba, Zigo abonelik ve destek hakkında bilgi almak istiyorum.",
                 ) ?? "mailto:destek@zigo.com.tr"
               }
               target="_blank"

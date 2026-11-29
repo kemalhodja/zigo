@@ -60,7 +60,10 @@ import {
   getNightCurfewViolations,
   getXpFarmSuspects,
 } from '@/lib/domain/admin-games';
-import { getPendingBankTransferQueue } from '@/lib/domain/bank-transfer';
+import {
+  getPendingBankTransferQueue,
+  isBankTransferReadyForReview,
+} from '@/lib/domain/bank-transfer';
 import { evaluateExpansionReadiness } from '@/lib/domain/expansion-readiness';
 import {
   type DensityBand,
@@ -200,9 +203,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     getAdminStoreProducts(supabase).catch(() => []),
     getAdminStoreRedemptions(supabase).catch(() => []),
     getEducationAreas(supabase).catch(() => []),
-    getStudentDocumentQueue(supabase).catch(() => []),
+    getStudentDocumentQueue(metricsClient).catch(() => []),
     getUserFeedbackQueue(supabase).catch(() => []),
-    getPendingBankTransferQueue(supabase).catch(() => []),
+    getPendingBankTransferQueue(metricsClient).catch(() => []),
     getAreaFeedDensityMetrics(metricsClient, { ageGroups: densityAgeGroups, sinceDays: 7 }).catch(() => emptyDensityReport),
     getVerifiedInactiveTeachers(metricsClient, { sinceDays: 7 }).catch(() => []),
     getTeacherActivationFunnel(metricsClient).catch(() => emptyFunnel),
@@ -243,6 +246,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     learningCohortSize: learningRetention.cohortSize,
   });
 
+  const readyBankTransfers = bankTransfers.filter(isBankTransferReadyForReview);
+
   const auditItems = [
     { label: a.queuePendingTeachers, value: activationFunnel.pendingVerification },
     { label: a.queueVerifiedNoAreas, value: activationFunnel.verifiedMissingAreas },
@@ -268,7 +273,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     { label: a.queueInactiveTeachers, value: inactiveTeachers.length },
     { label: a.queueStudentDocs, value: studentDocuments.length },
     { label: a.queueFeedback, value: feedbackQueue.length },
-    { label: a.queueBankTransfers, value: bankTransfers.length },
+    { label: a.queueBankTransfers, value: readyBankTransfers.length },
     { label: a.queueStoreOrders, value: redemptions.length },
     { label: a.queueStock, value: products.length },
   ];
@@ -294,7 +299,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const totalPendingApprovals =
     pendingUsers.length +
     studentDocuments.length +
-    bankTransfers.filter((t) => t.status === "pending").length;
+    readyBankTransfers.length;
 
   const tabs = [
     { id: "overview", label: "📊 Genel Bakış" },
@@ -345,7 +350,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           <AdminLivePulse
             aiConfigured={isAiModerationConfigured()}
             initialModerationBreaches={moderationSla.breachedReports + moderationSla.breachedSafety}
-            initialPendingBankTransfers={bankTransfers.length}
+            initialPendingBankTransfers={readyBankTransfers.length}
             initialPendingUsers={pendingUsers.length}
           />
 
@@ -483,7 +488,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
       {currentTab === 'approvals' && (
         <AdminApprovalHub
-          bankTransfers={bankTransfers}
+          bankTransfers={readyBankTransfers}
           pendingUsers={pendingUsers}
           studentDocuments={studentDocuments}
         />
@@ -508,7 +513,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
           <AdminUserDirectory
             areas={areas}
-            pendingBankTransferUserIds={bankTransfers
+            pendingBankTransferUserIds={readyBankTransfers
               .map(b => b.user_id)
               .filter((id): id is string => Boolean(id))}
             studentDocumentUserIds={studentDocuments.map(s => s.id)}
@@ -592,7 +597,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 {a.bankTransferSectionDesc}
               </p>
             </div>
-            {bankTransfers.length === 0 ? (
+            {readyBankTransfers.length === 0 ? (
               <div className="px-4 py-8 text-center">
                 <p className="text-sm font-black text-night">{a.noBankTransfersTitle}</p>
                 <p className="mx-auto mt-1 max-w-64 text-sm font-bold leading-6 text-slate-500">
@@ -600,29 +605,17 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 </p>
               </div>
             ) : (
-              bankTransfers.map(transfer => {
-                const transferUser = transfer.user as { full_name?: string; email?: string } | null;
-                return (
-                  <div className="space-y-3 border-b border-slate-100 px-4 py-4" key={transfer.id}>
-                    <div>
-                      <p className="font-black text-night">
-                        {transferUser?.full_name ?? c.unknownUser}
-                      </p>
-                      <p className="text-xs font-bold text-slate-500">{transferUser?.email}</p>
-                      <p className="mt-1 text-xs font-black text-crystal">
-                        {transfer.reference_code}
-                      </p>
-                    </div>
-                    <AdminBankTransferActions
-                      request={
-                        transfer as unknown as Parameters<
-                          typeof AdminBankTransferActions
-                        >[0]['request']
-                      }
-                    />
-                  </div>
-                );
-              })
+              readyBankTransfers.map(transfer => (
+                <div className="border-b border-slate-100 px-4 py-4" key={transfer.id}>
+                  <AdminBankTransferActions
+                    request={
+                      transfer as unknown as Parameters<
+                        typeof AdminBankTransferActions
+                      >[0]['request']
+                    }
+                  />
+                </div>
+              ))
             )}
           </section>
 

@@ -316,7 +316,7 @@ export function GooglePlaySubscriptionModal({
                 if (onFallbackHavale) onFallbackHavale();
                 onClose();
               }}
-              className="w-full rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 py-3.5 px-4 text-center text-base font-black text-slate-950 shadow-md transition hover:brightness-105 flex items-center justify-center gap-2"
+              className="w-full rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 py-3.5 px-4 text-center text-base font-black text-slate-950 shadow-md transition hover:brightness-105 flex items-center justify-center gap-2"
             >
               <span>🏦 EFT / Havale / FAST ile {formatTryPrice(basePriceTry)} / Abone Ol</span>
             </Link>

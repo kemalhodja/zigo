@@ -176,7 +176,7 @@ export const opsTr = {
     bankTransferSectionTitle: "Havale / EFT abonelik talepleri",
     bankTransferSectionDesc: "PWA kullanıcılarının banka havalesi taleplerini onaylayın. Onay sonrası Zigo Plus otomatik açılır.",
     noBankTransfersTitle: "Bekleyen havale talebi yok",
-    noBankTransfersDesc: "Kullanıcılar /billing/havale üzerinden talep oluşturduğunda burada listelenir.",
+    noBankTransfersDesc: "Kullanıcılar ödemeyi yapıp dekont yüklediğinde burada listelenir.",
     bankTransferNoteLabel: "İnceleme notu",
     bankTransferNotePlaceholder: "Dekont ref / red gerekçesi…",
     bankTransferApprove: "Onayla",

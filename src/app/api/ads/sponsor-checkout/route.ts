@@ -163,7 +163,7 @@ export async function POST(request: Request) {
         packageLabel: selectedOption.label,
         banks,
         existingReceipt: transferRequest.receipt_storage_path,
-        message: "Havale/EFT talebiniz oluşturuldu. Lütfen aşağıdaki hesap bilgilerine transferi yapınız.",
+        message: "Havale/EFT bilgileri hazırlandı. Ödemeyi yaptıktan sonra onay için dekont yükleyiniz.",
       },
     });
   } catch (error) {

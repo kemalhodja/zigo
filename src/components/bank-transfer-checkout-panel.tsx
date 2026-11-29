@@ -261,7 +261,9 @@ export function BankTransferCheckoutPanel({
 
   const statusLabel = useMemo(() => {
     if (!request) return null;
-    if (request.status === "pending") return h.statusPending;
+    if (request.status === "pending") {
+      return request.receipt_storage_path ? h.statusPending : h.statusAwaitingReceipt;
+    }
     if (request.status === "approved") return h.statusApproved;
     if (request.status === "rejected") return h.statusRejected;
     return h.statusCancelled;

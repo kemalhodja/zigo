@@ -176,7 +176,7 @@ export const opsEn = {
     bankTransferSectionTitle: "Bank transfer subscription requests",
     bankTransferSectionDesc: "Approve PWA user EFT/wire requests. Zigo Plus activates automatically after approval.",
     noBankTransfersTitle: "No pending bank transfer requests",
-    noBankTransfersDesc: "Requests created at /billing/havale appear here.",
+    noBankTransfersDesc: "Requests appear here once users complete payment and upload a receipt.",
     bankTransferNoteLabel: "Review note",
     bankTransferNotePlaceholder: "Receipt ref / rejection reason…",
     bankTransferApprove: "Approve",

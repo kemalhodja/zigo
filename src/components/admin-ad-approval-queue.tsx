@@ -2,11 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { AdminSubmitterProfileCard } from "@/components/admin-submitter-profile-card";
 import { SocialMediaFrame } from "@/components/social-media-frame";
 
 type PendingAd = {
   id: string;
+  author_id?: string | null;
   author_name: string;
+  author_email?: string | null;
+  author_role?: string | null;
+  author_avatar_url?: string | null;
+  author_city?: string | null;
+  author_is_verified?: boolean;
+  author_is_premium?: boolean;
   title: string | null;
   caption: string;
   media_url: string | null;
@@ -94,13 +102,26 @@ export function AdminAdApprovalQueue() {
         <div className="space-y-3">
           {ads.map((ad) => (
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs" key={ad.id}>
-              <div className="p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-night">👤 {ad.author_name}</span>
-                  <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[0.62rem] font-black text-amber-800">
-                    Onay Bekliyor
-                  </span>
-                </div>
+              <div className="p-4 space-y-3">
+                {ad.author_id ? (
+                  <AdminSubmitterProfileCard
+                    avatarUrl={ad.author_avatar_url}
+                    city={ad.author_city}
+                    email={ad.author_email}
+                    fullName={ad.author_name}
+                    isPremium={ad.author_is_premium}
+                    isVerified={ad.author_is_verified}
+                    role={ad.author_role}
+                    userId={ad.author_id}
+                  />
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-night">👤 {ad.author_name}</span>
+                    <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[0.62rem] font-black text-amber-800">
+                      Onay Bekliyor
+                    </span>
+                  </div>
+                )}
 
                 <p className="text-sm font-black text-night">{ad.title || "Sponsorlu Paylaşım"}</p>
                 <p className="text-xs text-slate-600 leading-4">{ad.caption}</p>

@@ -44,6 +44,9 @@ export type B2bEnterpriseTier = {
   features: readonly string[];
 };
 
+/** Kurumsal toplu B2B lisans paketleri geçici olarak askıya alınmıştır. */
+export const IS_B2B_ENTERPRISE_LICENSES_ACTIVE = false;
+
 export const B2B_ENTERPRISE_TIERS: readonly B2bEnterpriseTier[] = [
   {
     id: "starter-campus",

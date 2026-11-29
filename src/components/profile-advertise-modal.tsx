@@ -379,9 +379,9 @@ export function ProfileAdvertiseModal({ profile, isOwner, triggerClassName }: Pr
                 <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h5 className="text-xs font-bold text-white">📎 Dekont Yükleyin (Hızlı Onay)</h5>
+                      <h5 className="text-xs font-bold text-white">📎 Ödeme Dekontunu Yükleyin (Onay için gerekli)</h5>
                       <p className="text-[0.7rem] text-slate-400">
-                        Dekontunuzu yüklediğinizde moderasyon ekibimiz transferi hızla kontrol edip reklamınızı yayına alır.
+                        Ödemeyi yaptıktan sonra dekontunuzu yükleyin; dekont gönderildiğinde moderasyon onay merkezine iletilir.
                       </p>
                     </div>
                   </div>

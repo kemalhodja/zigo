@@ -80,7 +80,9 @@ export async function getRevenueOpsSnapshot(
     supabase
       .from("bank_transfer_requests")
       .select("id", { count: "exact", head: true })
-      .eq("status", "pending"),
+      .eq("status", "pending")
+      .not("receipt_storage_path", "is", null)
+      .neq("receipt_storage_path", ""),
   ]);
 
   if (subsResult.error) throw subsResult.error;

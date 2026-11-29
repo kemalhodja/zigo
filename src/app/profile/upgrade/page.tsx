@@ -15,7 +15,7 @@ const ROLE_OPTIONS = [
     id: "student",
     title: "Öğrenci",
     icon: GraduationCap,
-    gradient: "from-crystal to-berry",
+    gradient: "from-violet-600 to-fuchsia-600",
     baseBenefits: [
       "Quiz çöz ve puan kazan",
       "Micro dersleri izle",
@@ -36,7 +36,7 @@ const ROLE_OPTIONS = [
     id: "parent",
     title: "Veli",
     icon: Users,
-    gradient: "from-aqua to-mint",
+    gradient: "from-cyan-500 to-teal-600",
     baseBenefits: [
       "Çocuk profilleri oluştur ve yönet",
       "Çocuk gelişimini takip et",
@@ -54,7 +54,7 @@ const ROLE_OPTIONS = [
     id: "teacher",
     title: "Öğretmen / İçerik Üretici",
     icon: Sparkles,
-    gradient: "from-sun to-peach",
+    gradient: "from-amber-500 to-orange-600",
     baseBenefits: [
       "İçerik paylaş (ders, quiz, video)",
       "Öğrenci sorularını yanıtla",

@@ -4,6 +4,7 @@ import { AlertCircle, Check, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 
+import { AdminSubmitterProfileCard } from "@/components/admin-submitter-profile-card";
 import { createClient } from "@/lib/supabase/client";
 
 type RoleRequest = {
@@ -16,8 +17,14 @@ type RoleRequest = {
   status: "pending" | "paid" | "approved" | "rejected";
   created_at: string;
   users: {
+    id?: string;
     full_name: string;
     email: string;
+    role?: string;
+    avatar_url?: string | null;
+    city?: string | null;
+    is_verified?: boolean | null;
+    is_premium?: boolean | null;
   };
 };
 
@@ -39,7 +46,7 @@ export function AdminRoleRequests() {
       };
     })
       .from("role_change_requests")
-      .select("*, users(full_name, email)")
+      .select("*, users(id, full_name, email, role, avatar_url, city, is_verified, is_premium)")
       .order("created_at", { ascending: false })
       .limit(20);
 
@@ -94,46 +101,55 @@ export function AdminRoleRequests() {
   return (
     <div className="space-y-4">
       {requests.map((req) => (
-        <div className="flex flex-col gap-4 rounded-xl border border-slate-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between" key={req.id}>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-black text-night">{req.users?.full_name}</span>
-              <span className="text-xs text-slate-500">({req.users?.email})</span>
+        <div className="space-y-3 rounded-xl border border-slate-100 bg-white p-4 shadow-sm" key={req.id}>
+          <AdminSubmitterProfileCard
+            avatarUrl={req.users?.avatar_url}
+            city={req.users?.city}
+            email={req.users?.email}
+            fullName={req.users?.full_name ?? "Kullanıcı"}
+            isPremium={req.users?.is_premium}
+            isVerified={req.users?.is_verified}
+            role={req.users?.role ?? req.old_role}
+            userId={req.user_id}
+          />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2 text-sm">
+                <span className="rounded bg-slate-100 px-2 py-0.5 font-bold text-slate-600">
+                  {req.old_role}
+                </span>
+                <span className="text-slate-400">→</span>
+                <span className="rounded bg-violet-100 px-2 py-0.5 font-bold text-violet-700">
+                  {req.requested_role} {req.requested_organization_type ? `(${req.requested_organization_type})` : ""}
+                </span>
+              </div>
+              <p className="mt-2 text-xs font-bold text-slate-400">
+                Ücret: {req.fee_amount} TL • Durum: {req.status.toUpperCase()}
+              </p>
             </div>
-            <div className="mt-1 flex items-center gap-2 text-sm">
-              <span className="rounded bg-slate-100 px-2 py-0.5 font-bold text-slate-600">
-                {req.old_role}
-              </span>
-              <span className="text-slate-400">→</span>
-              <span className="rounded bg-violet-100 px-2 py-0.5 font-bold text-violet-700">
-                {req.requested_role} {req.requested_organization_type ? `(${req.requested_organization_type})` : ""}
-              </span>
+            
+            <div className="flex items-center justify-end">
+              {(req.status === "pending" || req.status === "paid") && (
+                <button
+                  className="flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-black text-white hover:bg-emerald-600 disabled:opacity-50"
+                  disabled={actionLoading === req.id}
+                  onClick={() => handleApprove(req.id)}
+                  type="button"
+                >
+                  {actionLoading === req.id ? (
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                  Onayla
+                </button>
+              )}
+              {req.status === "approved" && (
+                <span className="flex items-center gap-1 text-sm font-bold text-emerald-600">
+                  <Check className="h-4 w-4" /> Onaylandı
+                </span>
+              )}
             </div>
-            <p className="mt-2 text-xs font-bold text-slate-400">
-              Ücret: {req.fee_amount} TL • Durum: {req.status.toUpperCase()}
-            </p>
-          </div>
-          
-          <div className="flex items-center justify-end">
-            {(req.status === "pending" || req.status === "paid") && (
-              <button
-                className="flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-black text-white hover:bg-emerald-600 disabled:opacity-50"
-                disabled={actionLoading === req.id}
-                onClick={() => handleApprove(req.id)}
-              >
-                {actionLoading === req.id ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Check className="h-4 w-4" />
-                )}
-                Onayla
-              </button>
-            )}
-            {req.status === "approved" && (
-              <span className="flex items-center gap-1 text-sm font-bold text-emerald-600">
-                <Check className="h-4 w-4" /> Onaylandı
-              </span>
-            )}
           </div>
         </div>
       ))}

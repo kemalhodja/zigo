@@ -10,6 +10,7 @@ import { AdminRoleRequests } from "@/components/admin-role-requests";
 import { AdminStudentDocumentActions } from "@/components/admin-student-document-actions";
 import { AdminUserActions } from "@/components/admin-user-actions";
 import type { AdminEditableUser } from "@/components/admin-user-edit-modal";
+import { isBankTransferReadyForReview } from "@/lib/domain/bank-transfer";
 import type { AccountStatus } from "@/lib/supabase/database.types";
 
 type ApprovalHubProps = {
@@ -31,6 +32,13 @@ type ApprovalHubProps = {
     full_name: string;
     grade_level: string | null;
     student_document_url: string | null;
+    email?: string | null;
+    avatar_url?: string | null;
+    city?: string | null;
+    school_name?: string | null;
+    role?: string | null;
+    is_verified?: boolean | null;
+    is_premium?: boolean | null;
   }[];
   bankTransfers: {
     id: string;
@@ -56,7 +64,7 @@ export function AdminApprovalHub({
 }: ApprovalHubProps) {
   const [activeTab, setActiveTab] = useState<HubTab>("verification");
 
-  const pendingTransfers = bankTransfers.filter((t) => t.status === "pending");
+  const pendingTransfers = bankTransfers.filter(isBankTransferReadyForReview);
 
   const tabs: { id: HubTab; label: string; count: number; icon: string }[] = [
     { id: "verification", label: "Hesap Doğrulama", count: pendingUsers.length, icon: "🎓" },
@@ -149,8 +157,13 @@ export function AdminApprovalHub({
                 {pendingUsers.map((u) => (
                   <div key={u.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/50 transition">
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-black text-sm text-night">{u.full_name}</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          className="font-black text-sm text-night hover:text-crystal hover:underline"
+                          href={`/profile/${u.id}`}
+                        >
+                          {u.full_name}
+                        </Link>
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[0.65rem] font-black uppercase text-crystal">
                           {u.role}
                         </span>
@@ -164,7 +177,13 @@ export function AdminApprovalHub({
                       <p className="text-[0.65rem] text-slate-400">Kayıt: {new Date(u.created_at).toLocaleDateString("tr-TR")}</p>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/profile/${u.id}`}
+                        className="tap-scale rounded-xl bg-sky-50 px-3 py-1.5 text-xs font-black text-sky-700 hover:bg-sky-100 transition border border-sky-200"
+                      >
+                        Profili Gör ↗
+                      </Link>
                       <Link
                         href={`/admin/users/${u.id}`}
                         className="tap-scale rounded-xl bg-violet-50 px-3 py-1.5 text-xs font-black text-violet-700 hover:bg-violet-100 transition border border-violet-200"
@@ -231,9 +250,16 @@ export function AdminApprovalHub({
                 {studentDocuments.map((doc) => (
                   <div key={doc.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                     <AdminStudentDocumentActions
+                      avatarUrl={doc.avatar_url}
+                      city={doc.city}
                       documentUrl={doc.student_document_url}
+                      email={doc.email}
                       fullName={doc.full_name}
                       gradeLevel={doc.grade_level}
+                      isPremium={doc.is_premium}
+                      isVerified={doc.is_verified}
+                      role={doc.role}
+                      schoolName={doc.school_name}
                       studentId={doc.id}
                     />
                   </div>

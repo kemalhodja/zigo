@@ -1,13 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { activateSponsorBoost } from "@/lib/domain/sponsor-activation";
+import type { SponsorPackageDuration } from "@/lib/domain/sponsored-pricing";
 import {
   findPlanById,
   findPlanGroup,
   resolveSubscriptionPeriodEnd,
 } from "@/lib/domain/subscription-plans";
-import { activateSponsorBoost } from "@/lib/domain/sponsor-activation";
-import type { SponsorPackageDuration } from "@/lib/domain/sponsored-pricing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   BankTransferRequestStatus,
@@ -232,16 +232,28 @@ export async function getBankTransferRequestById(
   return data;
 }
 
+export function isBankTransferReadyForReview(
+  transfer: { status?: string | null; receipt_storage_path?: string | null } | null | undefined,
+): boolean {
+  return (
+    transfer?.status === "pending" &&
+    typeof transfer.receipt_storage_path === "string" &&
+    transfer.receipt_storage_path.trim().length > 0
+  );
+}
+
 export async function getPendingBankTransferQueue(supabase: SupabaseClient<Database>) {
   const { data, error } = await supabase
     .from("bank_transfer_requests")
     .select(
       `
       id, user_id, plan_id, amount_try, status, created_at, reviewed_at, reference_code, receipt_storage_path,
-      user:user_id ( full_name, email, role )
-      `
+      user:user_id ( id, full_name, email, role, avatar_url, city, school_name, grade_level, organization_type, is_verified, is_premium )
+      `,
     )
     .eq("status", "pending")
+    .not("receipt_storage_path", "is", null)
+    .neq("receipt_storage_path", "")
     .order("created_at", { ascending: true });
 
   if (error) throw error;

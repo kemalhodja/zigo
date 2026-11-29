@@ -7,6 +7,7 @@ import { applyPromoCode, calculateDynamicPrice, resolveSubscriptionPlanPricing }
 import {
   areSubscriptionProductsCompatible,
   formatTryPrice,
+  IS_B2B_ENTERPRISE_LICENSES_ACTIVE,
   isZigoSubscriptionProduct,
   resolveProfilePlanGroups,
 } from "@/lib/domain/subscription-plans";
@@ -522,6 +523,10 @@ describe("Uçtan Uca Abonelik Senaryosu (End-to-End Subscription Journey)", () =
       const cta = resolveSuccessCta("education_institution");
       expect(cta.href).toBe("/teacher");
       expect(cta.label).toBe("Kurumsal Yönetim Paneli");
+    });
+
+    it("Kurumsal toplu B2B lisans paketleri geçici olarak askıda tutulur", () => {
+      expect(IS_B2B_ENTERPRISE_LICENSES_ACTIVE).toBe(false);
     });
   });
 });

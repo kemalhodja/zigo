@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { AdminSubmitterProfileCard } from "@/components/admin-submitter-profile-card";
 import { useMessages } from "@/lib/i18n/locale-context";
 
 type AdminStudentDocumentActionsProps = {
@@ -11,6 +12,13 @@ type AdminStudentDocumentActionsProps = {
   documentUrl: string | null;
   fullName: string;
   gradeLevel: string | null;
+  email?: string | null;
+  avatarUrl?: string | null;
+  city?: string | null;
+  schoolName?: string | null;
+  role?: string | null;
+  isVerified?: boolean | null;
+  isPremium?: boolean | null;
 };
 
 export function AdminStudentDocumentActions({
@@ -18,6 +26,13 @@ export function AdminStudentDocumentActions({
   documentUrl,
   fullName,
   gradeLevel,
+  email,
+  avatarUrl,
+  city,
+  schoolName,
+  role = "student",
+  isVerified,
+  isPremium,
 }: AdminStudentDocumentActionsProps) {
   const {
     ops: { admin: a, common: c },
@@ -55,15 +70,19 @@ export function AdminStudentDocumentActions({
   }
 
   return (
-    <div className="space-y-2">
-      <div>
-        <p className="font-black text-night">{fullName}</p>
-        {gradeLevel ? (
-          <p className="text-xs font-bold text-crystal">{gradeLevel}</p>
-        ) : (
-          <p className="text-xs font-bold text-slate-400">{a.studentDocNoGrade}</p>
-        )}
-      </div>
+    <div className="space-y-3">
+      <AdminSubmitterProfileCard
+        avatarUrl={avatarUrl}
+        city={city}
+        email={email}
+        fullName={fullName}
+        gradeLevel={gradeLevel || a.studentDocNoGrade}
+        isPremium={isPremium}
+        isVerified={isVerified}
+        role={role}
+        schoolName={schoolName}
+        userId={studentId}
+      />
 
       {documentUrl ? (
         <Link

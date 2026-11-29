@@ -171,8 +171,7 @@ function PlanGroupCard({
     : null;
 
   return (
-    <article className="linear-card relative overflow-hidden rounded-2xl bg-white/[0.04] p-5 backdrop-blur-md transition-all hover:border-white/20">
-      <div className="aurora-glow" />
+    <article className="relative overflow-hidden rounded-2xl border border-white/15 bg-slate-900/95 p-5 shadow-xl backdrop-blur-md transition-all hover:border-amber-400/40">
       <div className="relative">
         <h3 className="text-xl font-black text-white tracking-tight">{group.title}</h3>
         <p className="mt-1 text-sm font-semibold text-white/70">{group.subtitle}</p>
@@ -219,10 +218,10 @@ function PlanGroupCard({
       ) : (
         <div className="mt-4">
           {group.plans.length > 1 && (
-            <div className="mb-4 flex w-full rounded-xl bg-white/10 p-1">
+            <div className="mb-4 flex w-full rounded-xl border border-white/10 bg-slate-800/90 p-1">
               <button
-                className={`flex-1 rounded-lg py-2.5 text-sm font-bold transition-all ${
-                  selectedInterval === "monthly" ? "bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md" : "text-white/80 hover:bg-white/5 hover:text-white"
+                className={`flex-1 rounded-lg py-2.5 text-sm font-black transition-all ${
+                  selectedInterval === "monthly" ? "bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 text-slate-950 shadow-md" : "text-white/80 hover:bg-white/10 hover:text-white"
                 }`}
                 onClick={() => setSelectedInterval("monthly")}
                 type="button"
@@ -230,8 +229,8 @@ function PlanGroupCard({
                 Aylık Plan
               </button>
               <button
-                className={`flex-1 rounded-lg py-2.5 text-sm font-bold transition-all ${
-                  selectedInterval === "yearly" ? "bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md" : "text-white/80 hover:bg-white/5 hover:text-white"
+                className={`flex-1 rounded-lg py-2.5 text-sm font-black transition-all ${
+                  selectedInterval === "yearly" ? "bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 text-slate-950 shadow-md" : "text-white/80 hover:bg-white/10 hover:text-white"
                 }`}
                 onClick={() => setSelectedInterval("yearly")}
                 type="button"
@@ -381,13 +380,13 @@ function PlanPriceRow({
   }
 
   return (
-    <div className="rounded-lg bg-white/10 px-3 py-3">
+    <div className="rounded-xl border border-white/10 bg-slate-800/80 px-3.5 py-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-black text-white">{intervalLabel}</p>
             {campaignActive ? (
-              <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[0.62rem] font-black uppercase tracking-wide text-night">
+              <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[0.62rem] font-black uppercase tracking-wide text-slate-950">
                 {SUBSCRIPTION_CAMPAIGN.badgeLabel}
               </span>
             ) : null}
@@ -414,7 +413,7 @@ function PlanPriceRow({
             </button>
           ) : (
             <Link
-              className="tap-scale flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-xs font-black text-slate-950 shadow-md transition hover:from-amber-600 hover:to-orange-600"
+              className="tap-scale flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 px-4 py-2.5 text-xs font-black text-slate-950 shadow-md transition hover:brightness-105"
               href={`/billing/havale?planId=${encodeURIComponent(planId)}`}
             >
               <span>🏦 EFT / Havale / FAST ile Abone Ol ↗</span>

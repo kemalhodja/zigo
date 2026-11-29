@@ -3,12 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { AdminSubmitterProfileCard } from "@/components/admin-submitter-profile-card";
 import { findPlanById, formatTryPrice } from "@/lib/domain/subscription-plans";
 import { useMessages } from "@/lib/i18n/locale-context";
 import type { BankTransferRequestStatus } from "@/lib/supabase/database.types";
 
 type AdminBankTransferRow = {
   id: string;
+  user_id?: string;
   plan_id: string;
   amount_try: number;
   reference_code: string;
@@ -16,9 +18,17 @@ type AdminBankTransferRow = {
   receipt_storage_path: string | null;
   created_at: string;
   user: {
+    id?: string;
     full_name: string;
     email: string;
     role: string;
+    avatar_url?: string | null;
+    city?: string | null;
+    school_name?: string | null;
+    grade_level?: string | null;
+    organization_type?: string | null;
+    is_verified?: boolean | null;
+    is_premium?: boolean | null;
   } | null;
 };
 
@@ -78,8 +88,26 @@ export function AdminBankTransferActions({ request }: { request: AdminBankTransf
     }
   }
 
+  const submitterId = request.user?.id ?? request.user_id;
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      {submitterId ? (
+        <AdminSubmitterProfileCard
+          avatarUrl={request.user?.avatar_url}
+          city={request.user?.city}
+          email={request.user?.email}
+          fullName={request.user?.full_name ?? c.unknownUser}
+          gradeLevel={request.user?.grade_level}
+          isPremium={request.user?.is_premium}
+          isVerified={request.user?.is_verified}
+          organizationType={request.user?.organization_type}
+          role={request.user?.role}
+          schoolName={request.user?.school_name}
+          userId={submitterId}
+        />
+      ) : null}
+
       <label className="block">
         <span className="sr-only">{a.bankTransferNoteLabel}</span>
         <input
