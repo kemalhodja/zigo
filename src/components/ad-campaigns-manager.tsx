@@ -53,11 +53,11 @@ export function AdCampaignsManager() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/30 bg-gradient-to-r from-amber-500/10 via-slate-900 to-slate-900 p-4 shadow-sm">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xl">📢</span>
-            <h3 className="text-sm font-black text-white">Sponsorlu Reklam & Kampanya Yöneticisi</h3>
+            <span className="text-xl">🚀</span>
+            <h3 className="text-sm font-black text-white">Sponsorlu Eğitim Tanıtımı Yöneticisi</h3>
           </div>
           <p className="mt-0.5 text-xs text-slate-400">
-            Reklamlarınızı oluşturun, hedef kitlenizi seçin ve canlı tıklama analitiğini takip edin.
+            Kurumsal ve ders tanıtımlarınızı oluşturun, hedef kitlenizi seçin ve canlı etkileşim analitiğini takip edin.
           </p>
         </div>
         <CreateAdCampaignModal onSuccess={fetchCampaigns} />
@@ -66,17 +66,17 @@ export function AdCampaignsManager() {
       {/* Campaign List / Analytics Cards */}
       {loading ? (
         <div className="rounded-2xl bg-slate-900 p-8 text-center text-xs font-bold text-slate-400 animate-pulse">
-          Reklam kampanyalarınız yükleniyor...
+          Tanıtım kampanyalarınız yükleniyor...
         </div>
       ) : campaigns.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 p-8 text-center space-y-3">
           <span className="text-4xl">🎯</span>
-          <h4 className="text-sm font-black text-white">Henüz Bir Reklam Kampanyanız Bulunmuyor</h4>
+          <h4 className="text-sm font-black text-white">Henüz Bir Sponsorlu Tanıtımınız Bulunmuyor</h4>
           <p className="mx-auto max-w-sm text-xs text-slate-400 leading-relaxed">
-            Zigo'daki binlerce öğrenci ve veliye ulaşmak için hemen ilk sponsorlu reklamınızı oluşturun.
+            Zigo&apos;daki binlerce öğrenci ve veliye ulaşmak için hemen ilk sponsorlu eğitim tanıtımınızı oluşturun.
           </p>
           <div className="pt-2">
-            <CreateAdCampaignModal onSuccess={fetchCampaigns} triggerLabel="🚀 İlk Reklamını Oluştur" />
+            <CreateAdCampaignModal onSuccess={fetchCampaigns} triggerLabel="🚀 İlk Tanıtımını Oluştur" />
           </div>
         </div>
       ) : (

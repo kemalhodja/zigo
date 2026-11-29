@@ -135,8 +135,8 @@ export default async function PublicProfilePage({ params, searchParams }: Public
   const [stats, posts, following, followRequested, reviewSummary, teacherReviews, creatorSubscriptionSettings, isViewerSubscribed] = await Promise.all([
     getProfileSocialStats(dbClient, profile.id),
     activeTab === "reels"
-      ? getUserSocialReels(dbClient, profile.id)
-      : getUserSocialPosts(dbClient, profile.id),
+      ? getUserSocialReels(dbClient, profile.id, viewer?.id)
+      : getUserSocialPosts(dbClient, profile.id, viewer?.id),
     viewer ? isFollowing(supabase, viewer.id, profile.id) : Promise.resolve(false),
     viewer ? isFollowRequested(supabase, viewer.id, profile.id) : Promise.resolve(false),
     isTeacher ? getTeacherReviewSummary(dbClient, profile.id) : Promise.resolve({ total_reviews: 0, avg_rating: 5, avg_clarity: 5, avg_communication: 5, avg_pedagogy: 5, recommendation_rate: 100 }),

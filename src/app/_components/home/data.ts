@@ -488,6 +488,7 @@ export function toDisplayPost(
 
   if (isSubscribersOnlyLocked) {
     displayPost.mediaUrl = null;
+    displayPost.externalUrl = null;
     displayPost.caption = (post as unknown as { teaser_text?: string | null }).teaser_text || "👑 Bu içerik yalnızca abonelere özeldir.";
     displayPost.isSubscribersOnlyLocked = true;
   }
@@ -501,6 +502,7 @@ export function toDisplayPost(
 
   if (isFollowersOnlyLocked) {
     displayPost.mediaUrl = null;
+    displayPost.externalUrl = null;
     displayPost.caption = "Bu içerik sadece takipçilere özeldir.";
     displayPost.isFollowersOnlyLocked = true;
   }

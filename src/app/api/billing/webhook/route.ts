@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 
 import { activateZigoPlus, deactivateZigoPlus } from "@/lib/domain/billing";
 import {
+  activateCreatorSubscriptionAfterPayment,
+  cancelCreatorSubscriptionByStripeId,
+} from "@/lib/domain/creator-subscription";
+import {
   activateSponsorBoost,
 } from "@/lib/domain/sponsor-activation";
 import type { SponsorPackageDuration } from "@/lib/domain/sponsored-pricing";
@@ -76,6 +80,24 @@ export async function POST(request: Request) {
           .from("role_change_requests")
           .update({ fee_paid: true, status: "paid" })
           .eq("id", object.metadata?.roleChangeRequestId);
+      } else if (kind === "creator_subscription") {
+        const creatorId = object.metadata?.creator_id?.trim();
+        const subscriberId = object.metadata?.subscriber_id?.trim() || object.client_reference_id;
+        const parsedPrice = Number(object.metadata?.creator_price ?? "99");
+        if (!creatorId || !subscriberId) {
+          throw new Error("Creator subscription checkout missing creator_id or subscriber_id.");
+        }
+        await activateCreatorSubscriptionAfterPayment(admin, {
+          creatorId,
+          subscriberId,
+          pricePaid: Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : 99,
+          stripeCustomerId: typeof object.customer === "string" ? object.customer : undefined,
+          stripeSubscriptionId:
+            typeof object.subscription === "string" ? object.subscription : undefined,
+          currentPeriodEnd: object.current_period_end
+            ? new Date(object.current_period_end * 1000).toISOString()
+            : undefined,
+        });
       } else if (kind === "sponsor_boost") {
         const packageDays = parseSponsorPackageDays(object.metadata?.package_days);
         if (!packageDays) {
@@ -112,6 +134,10 @@ export async function POST(request: Request) {
       const userId =
         (subscriptionId ? await resolveUserIdByStripeSubscription(admin, subscriptionId) : null) ??
         (customerId ? await resolveUserIdByStripeCustomer(admin, customerId) : null);
+
+      if (subscriptionId) {
+        await cancelCreatorSubscriptionByStripeId(admin, subscriptionId);
+      }
 
       if (userId) {
         await deactivateZigoPlus(admin, userId);

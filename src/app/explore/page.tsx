@@ -330,6 +330,8 @@ async function getExploreResults(
                 is_verified: true,
                 is_following: teacher.is_following,
                 avatar_url: teacher.avatar_url ?? null,
+                creator_subscription_enabled: teacher.creator_subscription_enabled ?? false,
+                creator_subscription_price: teacher.creator_subscription_price ?? null,
               })))
           : Promise.resolve([]),
       searchSocialPosts(supabase, query, profile?.id),

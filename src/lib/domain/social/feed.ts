@@ -209,14 +209,26 @@ export async function searchCreators(
   const trimmed = query.trim();
   if (!trimmed) return [];
 
-  const { data, error } = await supabase
+  const fullResult = await (supabase
     .from("users")
-    .select("id, full_name, role, is_verified, avatar_url")
+    .select("id, full_name, role, is_verified, avatar_url, creator_subscription_enabled, creator_subscription_price" as unknown as "id, full_name, role, is_verified, avatar_url")
     .ilike("full_name", `%${trimmed}%`)
-    .limit(20);
+    .limit(20) as unknown as Promise<{ data: CreatorSearchResult[] | null; error: { code?: string; message?: string } | null }>);
 
-  if (error) throw error;
-  return data ?? [];
+  if (fullResult.error) {
+    if (fullResult.error.code === "42703" || fullResult.error.message?.includes("creator_subscription_enabled")) {
+      const legacy = await supabase
+        .from("users")
+        .select("id, full_name, role, is_verified, avatar_url")
+        .ilike("full_name", `%${trimmed}%`)
+        .limit(20);
+      if (legacy.error) throw legacy.error;
+      return (legacy.data ?? []) as CreatorSearchResult[];
+    }
+    throw fullResult.error;
+  }
+
+  return fullResult.data ?? [];
 }
 
 export async function getMatchedTeachers(
@@ -246,7 +258,19 @@ export async function getPublicProfile(
     .eq("id", userId)
     .maybeSingle();
 
-  if (error) throw error;
+  if (error) {
+    const errObj = error as { code?: string; message?: string };
+    if (errObj.code === "42703" || errObj.message?.includes("cover_url") || errObj.message?.includes("is_private")) {
+      const legacy = await supabase
+        .from("users")
+        .select("id, full_name, bio, avatar_url, role, is_verified, total_points, avatar_assets, created_at, organization_type, website_url, youtube_url, instagram_url" as unknown as "id")
+        .eq("id", userId)
+        .maybeSingle();
+      if (legacy.error) throw legacy.error;
+      return legacy.data as unknown as Database["public"]["Tables"]["users"]["Row"] & { is_private?: boolean; cover_url?: string | null };
+    }
+    throw error;
+  }
   return data as unknown as Database["public"]["Tables"]["users"]["Row"] & { is_private?: boolean; cover_url?: string | null };
 }
 
@@ -376,48 +400,58 @@ export async function getFollowingFeed(
   return rankSocialPosts(hydrated);
 }
 
-export async function getUserSocialPosts(
+async function mapUserSocialPosts(
   supabase: SupabaseClient<Database>,
   userId: string,
+  rows: SocialPostRow[],
+  viewerId?: string,
 ): Promise<SocialFeedPost[]> {
-  const { data, error } = await supabase
-    .from("social_posts")
-    .select("*")
-    .eq("author_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(30);
+  if (rows.length === 0) return [];
 
-  if (error) {
-    // Fallback: if the aggregation isn't available, return without counts
-    const { data: plain, error: plainErr } = await supabase
-      .from("social_posts")
-      .select("*")
-      .eq("author_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(30);
-    if (plainErr) throw plainErr;
-    return (plain ?? []).map((p) => ({
-      ...p,
-      author: null,
-      area: null,
-      likes_count: 0,
-      comments_count: 0,
-      saves_count: 0,
-      shares_count: 0,
-      ranking_score: 0,
-      is_liked: false,
-      is_saved: false,
-      has_premium_prep: Boolean(p.premium_prep_label),
-      has_sponsored: Boolean(p.sponsored_label),
-      is_sponsored_active: p.sponsored_status === "active",
-      can_open_premium_prep: false,
-      can_open_sponsored: false,
-    })) as SocialFeedPost[];
+  let isViewerSubscriber = viewerId === userId;
+  const hasLockedSubscribersPost =
+    !isViewerSubscriber &&
+    rows.some((p) => Boolean((p as unknown as { subscribers_only?: boolean }).subscribers_only));
+
+  if (hasLockedSubscribersPost && viewerId) {
+    try {
+      const { data: subRow } = await ((supabase as unknown as {
+        from: (t: string) => {
+          select: (c: string) => {
+            eq: (k1: string, v1: string) => {
+              eq: (k2: string, v2: string) => {
+                eq: (k3: string, v3: string) => {
+                  maybeSingle: () => Promise<{ data: { expires_at?: string | null } | null }>;
+                };
+              };
+            };
+          };
+        };
+      }).from("creator_subscriptions"))
+        .select("expires_at")
+        .eq("creator_id", userId)
+        .eq("subscriber_id", viewerId)
+        .eq("status", "active")
+        .maybeSingle();
+
+      isViewerSubscriber = Boolean(
+        subRow && (!subRow.expires_at || new Date(subRow.expires_at).getTime() > Date.now()),
+      );
+    } catch {
+      isViewerSubscriber = false;
+    }
   }
 
-  return (data ?? []).map((p) => {
+  return rows.map((p) => {
+    const isSubsOnly = Boolean((p as unknown as { subscribers_only?: boolean }).subscribers_only);
+    const isLocked = isSubsOnly && !isViewerSubscriber;
     return {
       ...p,
+      caption: isLocked
+        ? ((p as unknown as { teaser_text?: string | null }).teaser_text || "👑 Bu içerik yalnızca abonelere özeldir.")
+        : p.caption,
+      media_url: isLocked ? null : p.media_url,
+      external_url: isLocked ? null : (p as { external_url?: string | null }).external_url ?? null,
       author: null,
       area: null,
       likes_count: (p as { likes_count?: number }).likes_count ?? 0,
@@ -436,9 +470,26 @@ export async function getUserSocialPosts(
   });
 }
 
+export async function getUserSocialPosts(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  viewerId?: string,
+): Promise<SocialFeedPost[]> {
+  const { data, error } = await supabase
+    .from("social_posts")
+    .select("*")
+    .eq("author_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  if (error) throw error;
+  return mapUserSocialPosts(supabase, userId, (data ?? []) as SocialPostRow[], viewerId);
+}
+
 export async function getUserSocialReels(
   supabase: SupabaseClient<Database>,
   userId: string,
+  viewerId?: string,
 ): Promise<SocialFeedPost[]> {
   const { data, error } = await supabase
     .from("social_posts")
@@ -448,53 +499,8 @@ export async function getUserSocialReels(
     .order("created_at", { ascending: false })
     .limit(30);
 
-  if (error) {
-    const { data: plain, error: plainErr } = await supabase
-      .from("social_posts")
-      .select("*")
-      .eq("author_id", userId)
-      .or("is_reel.eq.true,media_type.eq.video")
-      .order("created_at", { ascending: false })
-      .limit(30);
-    if (plainErr) throw plainErr;
-    return (plain ?? []).map((p) => ({
-      ...p,
-      author: null,
-      area: null,
-      likes_count: 0,
-      comments_count: 0,
-      saves_count: 0,
-      shares_count: 0,
-      ranking_score: 0,
-      is_liked: false,
-      is_saved: false,
-      has_premium_prep: Boolean(p.premium_prep_label),
-      has_sponsored: Boolean(p.sponsored_label),
-      is_sponsored_active: p.sponsored_status === "active",
-      can_open_premium_prep: false,
-      can_open_sponsored: false,
-    })) as SocialFeedPost[];
-  }
-
-  return (data ?? []).map((p) => {
-    return {
-      ...p,
-      author: null,
-      area: null,
-      likes_count: (p as { likes_count?: number }).likes_count ?? 0,
-      comments_count: (p as { comments_count?: number }).comments_count ?? 0,
-      saves_count: 0,
-      shares_count: (p as { shares_count?: number }).shares_count ?? 0,
-      ranking_score: 0,
-      is_liked: false,
-      is_saved: false,
-      has_premium_prep: Boolean(p.premium_prep_label),
-      has_sponsored: Boolean(p.sponsored_label),
-      is_sponsored_active: p.sponsored_status === "active",
-      can_open_premium_prep: false,
-      can_open_sponsored: false,
-    } as SocialFeedPost;
-  });
+  if (error) throw error;
+  return mapUserSocialPosts(supabase, userId, (data ?? []) as SocialPostRow[], viewerId);
 }
 
 export async function getSavedSocialPosts(
@@ -529,6 +535,7 @@ export async function getSavedSocialPosts(
 }
 
 export async function getActiveStories(supabase: SupabaseClient<Database>): Promise<ActiveStory[]> {
+  const nowIso = new Date().toISOString();
   const { data, error } = await supabase
     .from("stories")
     .select(
@@ -549,11 +556,42 @@ export async function getActiveStories(supabase: SupabaseClient<Database>): Prom
       )
     `,
     )
-    .gt("expires_at", new Date().toISOString())
+    .gt("expires_at", nowIso)
     .order("created_at", { ascending: false })
     .limit(20);
 
-  if (error) throw error;
+  if (error) {
+    const errObj = error as { code?: string; message?: string };
+    if (errObj.code === "42703" || errObj.message?.includes("subscribers_only")) {
+      const legacy = await supabase
+        .from("stories")
+        .select(
+          `
+          id,
+          area_id,
+          media_url,
+          caption,
+          created_at,
+          author:author_id (
+            id,
+            full_name,
+            role,
+            is_verified,
+            organization_type,
+            avatar_url
+          )
+        `,
+        )
+        .gt("expires_at", nowIso)
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      if (legacy.error) throw legacy.error;
+      return (legacy.data ?? []) as ActiveStory[];
+    }
+    throw error;
+  }
+
   return (data ?? []) as ActiveStory[];
 }
 

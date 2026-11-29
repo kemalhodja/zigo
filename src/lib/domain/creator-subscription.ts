@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { canUseDevBillingBypass } from "@/lib/domain/billing";
+import { getSiteUrl } from "@/lib/domain/deploy-config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -260,14 +262,118 @@ export async function checkIsUserSubscribedToCreator(
   }
 }
 
+async function notifyCreatorOfNewSubscriber(
+  supabase: SupabaseClient<Database>,
+  creatorId: string,
+  subscriberId: string,
+) {
+  try {
+    const db = createAdminClient() ?? supabase;
+    await db.from("notifications").insert({
+      user_id: creatorId,
+      actor_id: subscriberId,
+      kind: "system",
+      message: "özel içeriklerinize abone oldu 👑",
+    });
+    const { sendSocialNotification } = await import("@/lib/server/onesignal");
+    await sendSocialNotification(supabase, creatorId, subscriberId, "follow");
+  } catch {
+    // Best effort notification
+  }
+}
+
+export async function activateCreatorSubscriptionAfterPayment(
+  supabase: SupabaseClient<Database>,
+  input: {
+    creatorId: string;
+    subscriberId: string;
+    pricePaid: number;
+    currency?: string;
+    stripeCustomerId?: string;
+    stripeSubscriptionId?: string;
+    currentPeriodEnd?: string;
+  },
+): Promise<{ success: boolean; error?: string; subscriptionId?: string }> {
+  if (!input.creatorId || !input.subscriberId || input.creatorId === input.subscriberId) {
+    return { success: false, error: "Geçersiz abonelik bilgileri." };
+  }
+
+  const db = createAdminClient() ?? supabase;
+  const expiresAt =
+    input.currentPeriodEnd ??
+    new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+  const { data: upsertData, error: upsertErr } = await ((db as any).from("creator_subscriptions") as unknown as {
+    upsert: (
+      vals: Record<string, unknown>,
+      opts: { onConflict: string },
+    ) => {
+      select: (cols: string) => {
+        single: () => Promise<{ data: { id: string } | null; error: unknown }>;
+      };
+    };
+  })
+    .upsert(
+      {
+        creator_id: input.creatorId,
+        subscriber_id: input.subscriberId,
+        status: "active",
+        price_paid: input.pricePaid,
+        currency: input.currency ?? "TRY",
+        stripe_customer_id: input.stripeCustomerId ?? null,
+        stripe_subscription_id: input.stripeSubscriptionId ?? null,
+        updated_at: new Date().toISOString(),
+        expires_at: expiresAt,
+      },
+      { onConflict: "creator_id,subscriber_id" },
+    )
+    .select("id")
+    .single();
+
+  if (upsertErr) {
+    return { success: false, error: "Abonelik kaydı oluşturulamadı." };
+  }
+
+  await notifyCreatorOfNewSubscriber(supabase, input.creatorId, input.subscriberId);
+  return { success: true, subscriptionId: upsertData?.id };
+}
+
+export async function cancelCreatorSubscriptionByStripeId(
+  supabase: SupabaseClient<Database>,
+  stripeSubscriptionId: string,
+): Promise<void> {
+  if (!stripeSubscriptionId) return;
+  const db = createAdminClient() ?? supabase;
+  try {
+    await ((db as any).from("creator_subscriptions") as unknown as {
+      update: (vals: Record<string, unknown>) => {
+        eq: (col: string, val: string) => Promise<{ error: unknown }>;
+      };
+    })
+      .update({
+        status: "cancelled",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("stripe_subscription_id", stripeSubscriptionId);
+  } catch {
+    // Best effort cancellation sync
+  }
+}
+
 /**
- * Subscribes user to creator.
+ * Subscribes user to creator using authoritative server-side pricing.
+ * Paid subscriptions require Stripe Checkout in production unless local dev bypass is enabled.
  */
 export async function subscribeToCreator(
   supabase: SupabaseClient<Database>,
   creatorId: string,
-  customPrice?: number,
-): Promise<{ success: boolean; error?: string; subscriptionId?: string }> {
+): Promise<{
+  success: boolean;
+  error?: string;
+  subscriptionId?: string;
+  requiresCheckout?: boolean;
+  checkoutUrl?: string;
+}> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -281,72 +387,87 @@ export async function subscribeToCreator(
   }
 
   try {
-    const { data, error } = await (supabase.rpc as unknown as (
-      name: string,
-      args: Record<string, unknown>,
-    ) => Promise<{ data: { success: boolean; subscription_id?: string; error?: string } | null; error: unknown }>)(
-      "subscribe_to_creator",
-      {
-        p_creator_id: creatorId,
-        p_price: customPrice ?? null,
-      },
-    );
+    const db = createAdminClient() ?? supabase;
+    const { data: creatorRow } = await db
+      .from("users")
+      .select("id, full_name, role, organization_type")
+      .eq("id", creatorId)
+      .maybeSingle();
 
-    let subId = data?.subscription_id;
+    if (!creatorRow || !isEligibleCreator(creatorRow.role, creatorRow.organization_type)) {
+      return { success: false, error: "Geçerli bir içerik üreticisi bulunamadı." };
+    }
 
-    if (!subId) {
-      // Direct insert fallback with admin client
-      const db = createAdminClient() ?? supabase;
-      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-      const settings = await getCreatorSubscriptionSettings(supabase, creatorId);
+    const settings = await getCreatorSubscriptionSettings(supabase, creatorId);
+    if (!settings.enabled) {
+      return { success: false, error: "Bu üretici henüz abonelikleri aktif etmemiştir." };
+    }
 
-      const { data: upsertData, error: upsertErr } = await ((db as any).from("creator_subscriptions") as unknown as {
-        upsert: (
-          vals: Record<string, unknown>,
-          opts: { onConflict: string },
-        ) => {
-          select: (cols: string) => {
-            single: () => Promise<{ data: { id: string } | null; error: unknown }>;
-          };
+    const authoritativePrice = settings.price;
+
+    if (authoritativePrice > 0 && !canUseDevBillingBypass()) {
+      const secret = process.env.STRIPE_SECRET_KEY?.trim();
+      if (!secret) {
+        return {
+          success: false,
+          error: "Ödeme altyapısı yapılandırılmadığı için ücretli abonelik başlatılamıyor.",
         };
-      })
-        .upsert(
-          {
-            creator_id: creatorId,
-            subscriber_id: user.id,
-            status: "active",
-            price_paid: customPrice ?? settings.price,
-            currency: settings.currency,
-            updated_at: new Date().toISOString(),
-            expires_at: expiresAt,
-          },
-          { onConflict: "creator_id,subscriber_id" },
-        )
-        .select("id")
-        .single();
-
-      if (upsertErr) {
-        return { success: false, error: "Abonelik başlatılamadı." };
       }
-      subId = upsertData?.id;
-    }
 
-    // Send in-app notification to creator (best effort)
-    try {
-      const db = createAdminClient() ?? supabase;
-      await db.from("notifications").insert({
-        user_id: creatorId,
-        actor_id: user.id,
-        kind: "system",
-        message: "özel içeriklerinize abone oldu 👑",
+      const siteUrl = getSiteUrl();
+      const body = new URLSearchParams({
+        mode: "subscription",
+        success_url: `${siteUrl}/profile/${creatorId}?subscribed=1`,
+        cancel_url: `${siteUrl}/profile/${creatorId}`,
+        "line_items[0][price_data][currency]": (settings.currency || "TRY").toLowerCase(),
+        "line_items[0][price_data][unit_amount]": String(Math.round(authoritativePrice * 100)),
+        "line_items[0][price_data][recurring][interval]": "month",
+        "line_items[0][price_data][product_data][name]": `${creatorRow.full_name} · Zigo Abonelik`,
+        "line_items[0][quantity]": "1",
+        client_reference_id: user.id,
+        "metadata[kind]": "creator_subscription",
+        "metadata[creator_id]": creatorId,
+        "metadata[subscriber_id]": user.id,
+        "metadata[creator_price]": String(authoritativePrice),
       });
-      const { sendSocialNotification } = await import("@/lib/server/onesignal");
-      await sendSocialNotification(supabase, creatorId, user.id, "follow");
-    } catch {
-      // Best effort notification
+      if (user.email) {
+        body.set("customer_email", user.email);
+      }
+
+      const stripeResponse = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body,
+      });
+
+      const sessionPayload = (await stripeResponse.json()) as {
+        url?: string;
+        error?: { message?: string };
+      };
+      if (!stripeResponse.ok || !sessionPayload.url) {
+        return {
+          success: false,
+          error: sessionPayload.error?.message || "Ödeme oturumu başlatılamadı.",
+        };
+      }
+
+      return {
+        success: true,
+        requiresCheckout: true,
+        checkoutUrl: sessionPayload.url,
+      };
     }
 
-    return { success: true, subscriptionId: subId };
+    // Free creator tier (0 TL) or local dev bypass
+    return await activateCreatorSubscriptionAfterPayment(supabase, {
+      creatorId,
+      subscriberId: user.id,
+      pricePaid: authoritativePrice,
+      currency: settings.currency,
+    });
   } catch (err) {
     return {
       success: false,

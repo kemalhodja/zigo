@@ -24,12 +24,18 @@ create table if not exists public.creator_subscriptions (
   status varchar(20) not null default 'active' check (status in ('active', 'cancelled', 'expired')),
   price_paid numeric(10, 2) not null default 0.00,
   currency varchar(10) not null default 'TRY',
+  stripe_customer_id text null,
+  stripe_subscription_id text null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '30 days'),
   constraint creator_subscriptions_unique unique (creator_id, subscriber_id),
   constraint creator_subscriber_different check (creator_id <> subscriber_id)
 );
+
+alter table public.creator_subscriptions
+  add column if not exists stripe_customer_id text null,
+  add column if not exists stripe_subscription_id text null;
 
 create index if not exists idx_creator_subs_creator_status
   on public.creator_subscriptions (creator_id, status);
@@ -116,7 +122,12 @@ begin
     return jsonb_build_object('success', false, 'error', 'Bu üretici henüz abonelikleri aktif etmemiştir.');
   end if;
 
-  v_final_price := coalesce(p_price, v_creator.creator_subscription_price, 99.00);
+  -- Ignore client-provided price; always resolve authoritative creator price from DB
+  v_final_price := coalesce(v_creator.creator_subscription_price, 99.00);
+  if v_final_price > 0 then
+    return jsonb_build_object('success', false, 'error', 'Ücretli abonelikler yalnızca doğrulanmış ödeme sonrasında aktif edilir.');
+  end if;
+
   v_expires_at := now() + interval '30 days';
 
   insert into public.creator_subscriptions (
@@ -202,10 +213,23 @@ as $$
 declare
   v_user_id uuid;
   v_role text;
+  v_org_type text;
 begin
   v_user_id := auth.uid();
   if v_user_id is null then
     return jsonb_build_object('success', false, 'error', 'Giriş yapmanız gerekmektedir.');
+  end if;
+
+  select lower(coalesce(role::text, '')), lower(coalesce(organization_type::text, ''))
+  into v_role, v_org_type
+  from public.users
+  where id = v_user_id;
+
+  if not (
+    v_role in ('teacher', 'publisher', 'education_platform', 'education_institution')
+    or v_org_type in ('kurs', 'okul', 'egitim_kurumu', 'egitim_platformu', 'yayinevi')
+  ) then
+    return jsonb_build_object('success', false, 'error', 'Yalnızca öğretmenler, yayınevleri ve eğitim kurumları abonelik başlatabilir.');
   end if;
 
   if p_price < 0 or p_price > 10000 then

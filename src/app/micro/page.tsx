@@ -534,8 +534,12 @@ function toReelItem(
     creator: creatorName.toLowerCase().replaceAll(" ", ""),
     creatorId: reel.author?.id,
     creatorAvatar: reel.author?.avatar_url,
-    title: reel.caption.split(".")[0] || newReelFallback,
-    caption: reel.caption,
+    title: isSubscribersOnlyLocked
+      ? (reel.teaser_text || "👑 Abonelere Özel Kısa Ders")
+      : (reel.caption.split(".")[0] || newReelFallback),
+    caption: isSubscribersOnlyLocked
+      ? (reel.teaser_text || "👑 Bu kısa ders yalnızca abonelere özeldir.")
+      : reel.caption,
     color:
       index % 3 === 0
         ? "from-violet-600 via-fuchsia-500 to-rose-400"
@@ -551,7 +555,7 @@ function toReelItem(
     isOwnCreator,
     mediaUrl: isSubscribersOnlyLocked ? null : reel.media_url,
     mediaType: reel.media_type,
-    externalUrl: reel.external_url ?? null,
+    externalUrl: isSubscribersOnlyLocked ? null : (reel.external_url ?? null),
     areaId: reel.area_id,
     quizId: reel.quiz_id,
     scene: index % 3 === 0 ? "math" : index % 3 === 1 ? "science" : "coding",

@@ -34,7 +34,7 @@ export function CreatorSubscriptionModal({
 }: CreatorSubscriptionModalProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isSubscribed, setIsSubscribed] = useState(initialIsSubscribed);
-  const [price, setPrice] = useState(initialPrice);
+  const price = initialPrice;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -82,14 +82,26 @@ export function CreatorSubscriptionModal({
         body: JSON.stringify({
           action,
           creatorId,
-          price: !isSubscribed ? price : undefined,
         }),
       });
 
-      const json = await response.json().catch(() => null);
+      const json = (await response.json().catch(() => null)) as {
+        error?: string;
+        data?: {
+          success?: boolean;
+          requiresCheckout?: boolean;
+          checkoutUrl?: string | null;
+        };
+      } | null;
 
       if (!response.ok || !json?.data?.success) {
         throw new Error(json?.error || "İşlem gerçekleştirilemedi. Lütfen tekrar deneyin.");
+      }
+
+      if (json.data.requiresCheckout && json.data.checkoutUrl) {
+        setSuccessMessage("Güvenli ödeme sayfasına yönlendiriliyorsunuz...");
+        window.location.href = json.data.checkoutUrl;
+        return;
       }
 
       const nextSubState = !isSubscribed;

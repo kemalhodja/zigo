@@ -67,7 +67,10 @@ export type ProfileSocialStats = {
   following: number;
 };
 
-export type CreatorSearchResult = Pick<UserRow, "id" | "full_name" | "role" | "is_verified" | "avatar_url">;
+export type CreatorSearchResult = Pick<UserRow, "id" | "full_name" | "role" | "is_verified" | "avatar_url"> & {
+  creator_subscription_enabled?: boolean | null;
+  creator_subscription_price?: number | null;
+};
 
 export type SuggestedCreator = {
   id: string;
@@ -75,6 +78,8 @@ export type SuggestedCreator = {
   area_name: string;
   is_following: boolean;
   avatar_url?: string | null;
+  creator_subscription_enabled?: boolean | null;
+  creator_subscription_price?: number | null;
 };
 
 export type UserContentReport = ContentReportRow & {

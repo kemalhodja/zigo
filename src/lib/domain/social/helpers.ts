@@ -96,14 +96,24 @@ export async function hydrateSocialPosts(
 
   if (allowedPosts.length === 0) return [];
 
+  const hasSubscribersOnlyPosts = allowedPosts.some((p) =>
+    Boolean((p as unknown as { subscribers_only?: boolean }).subscribers_only),
+  );
+  const subAuthorIds = hasSubscribersOnlyPosts
+    ? [...new Set(allowedPosts.filter((p) => Boolean((p as unknown as { subscribers_only?: boolean }).subscribers_only) && p.author_id !== viewerId).map((p) => p.author_id).filter(Boolean))]
+    : [];
+
   const postIds = allowedPosts.map((post) => post.id);
-  const [likesByPost, commentsByPost, savesByPost, sharesByPost, likedPostIds, savedPostIds] = await Promise.all([
+  const [likesByPost, commentsByPost, savesByPost, sharesByPost, likedPostIds, savedPostIds, subscribedCreatorIds] = await Promise.all([
     batchCountRowsByPostId(supabase, "post_likes", postIds),
     batchCountApprovedCommentsByPostId(supabase, postIds),
     batchCountRowsByPostId(supabase, "saved_posts", postIds),
     batchCountRowsByPostId(supabase, "post_shares", postIds),
     viewerId ? batchViewerPostIds(supabase, "post_likes", postIds, viewerId) : Promise.resolve(new Set<string>()),
     viewerId ? batchViewerPostIds(supabase, "saved_posts", postIds, viewerId) : Promise.resolve(new Set<string>()),
+    viewerId && subAuthorIds.length > 0
+      ? batchViewerSubscribedCreators(supabase, subAuthorIds, viewerId)
+      : Promise.resolve(new Set<string>()),
   ]);
 
   return allowedPosts.map((post) => {
@@ -114,11 +124,19 @@ export async function hydrateSocialPosts(
     const hasPremiumPrep = Boolean(post.premium_prep_label && post.premium_prep_url);
     const hasSponsored = isSponsoredAdConfigured(post);
     const sponsoredActive = isSponsoredAdActive(post);
+    const isSubscribersOnly = Boolean((post as unknown as { subscribers_only?: boolean }).subscribers_only);
+    const isOwner = Boolean(viewerId && post.author_id === viewerId);
+    const isLockedForViewer = isSubscribersOnly && !isOwner && !subscribedCreatorIds.has(post.author_id);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- strip hidden URLs before serializing feed posts
     const { premium_prep_url, sponsored_target_url, ...visiblePost } = post;
 
     return {
       ...visiblePost,
+      caption: isLockedForViewer
+        ? ((post as unknown as { teaser_text?: string | null }).teaser_text || "👑 Bu içerik yalnızca abonelere özeldir.")
+        : visiblePost.caption,
+      media_url: isLockedForViewer ? null : visiblePost.media_url,
+      external_url: isLockedForViewer ? null : (visiblePost as { external_url?: string | null }).external_url ?? null,
       co_author: post.co_author,
       premium_prep_label: post.premium_prep_label,
       sponsored_label: post.sponsored_label,
@@ -126,7 +144,7 @@ export async function hydrateSocialPosts(
       has_premium_prep: hasPremiumPrep,
       has_sponsored: hasSponsored,
       is_sponsored_active: sponsoredActive,
-      can_open_premium_prep: hasPremiumPrep && canOpenPremiumPrep,
+      can_open_premium_prep: !isLockedForViewer && hasPremiumPrep && canOpenPremiumPrep,
       can_open_sponsored: sponsoredActive && canOpenSponsored,
       likes_count: likes,
       comments_count: comments,
@@ -138,6 +156,45 @@ export async function hydrateSocialPosts(
       isFollowersOnly: post.target_audience === "followers",
     };
   });
+}
+
+async function batchViewerSubscribedCreators(
+  supabase: SupabaseClient<Database>,
+  creatorIds: string[],
+  subscriberId: string,
+): Promise<Set<string>> {
+  if (creatorIds.length === 0) return new Set();
+  try {
+    const { data, error } = await ((supabase as unknown as {
+      from: (table: string) => {
+        select: (cols: string) => {
+          eq: (c1: string, v1: string) => {
+            in: (c2: string, v2: string[]) => {
+              eq: (c3: string, v3: string) => Promise<{
+                data: Array<{ creator_id: string; expires_at?: string | null }> | null;
+                error: unknown;
+              }>;
+            };
+          };
+        };
+      };
+    }).from("creator_subscriptions"))
+      .select("creator_id, expires_at")
+      .eq("subscriber_id", subscriberId)
+      .in("creator_id", creatorIds)
+      .eq("status", "active");
+
+    if (error || !data) return new Set();
+    const now = Date.now();
+    return new Set(
+      data
+        .filter((row) => !row.expires_at || new Date(row.expires_at).getTime() > now)
+        .map((row) => row.creator_id)
+        .filter(Boolean),
+    );
+  } catch {
+    return new Set();
+  }
 }
 
 async function batchCountRowsByPostId(
@@ -247,28 +304,57 @@ export async function listAreaMatchedTeachers(
   const teacherIds = [...areaByTeacher.keys()].filter((id) => id !== viewerId);
   if (teacherIds.length === 0) return [];
 
-  const { data: teachers, error: teachersError } = await supabase
+  type MatchedTeacherRow = {
+    id: string;
+    full_name: string;
+    role: string;
+    is_verified: boolean;
+    avatar_url: string | null;
+    creator_subscription_enabled?: boolean | null;
+    creator_subscription_price?: number | null;
+  };
+
+  let teachersData: MatchedTeacherRow[] = [];
+  const fullResult = await (supabase
     .from("users")
-    .select("id, full_name, role, is_verified, avatar_url")
+    .select("id, full_name, role, is_verified, avatar_url, creator_subscription_enabled, creator_subscription_price" as unknown as "id, full_name, role, is_verified, avatar_url")
     .in("id", teacherIds)
     .eq("role", "teacher")
     .eq("is_verified", true)
-    .limit(limit);
+    .limit(limit) as unknown as Promise<{ data: MatchedTeacherRow[] | null; error: { code?: string; message?: string } | null }>);
 
-  if (teachersError) throw teachersError;
+  if (fullResult.error) {
+    if (fullResult.error.code === "42703" || fullResult.error.message?.includes("creator_subscription_enabled")) {
+      const legacyResult = await supabase
+        .from("users")
+        .select("id, full_name, role, is_verified, avatar_url")
+        .in("id", teacherIds)
+        .eq("role", "teacher")
+        .eq("is_verified", true)
+        .limit(limit);
+      if (legacyResult.error) throw legacyResult.error;
+      teachersData = (legacyResult.data ?? []) as MatchedTeacherRow[];
+    } else {
+      throw fullResult.error;
+    }
+  } else {
+    teachersData = fullResult.data ?? [];
+  }
 
   const followingChecks = viewerId
     ? await Promise.all(
-        (teachers ?? []).map((teacher) => hasFollow(supabase, viewerId, teacher.id)),
+        teachersData.map((teacher) => hasFollow(supabase, viewerId, teacher.id)),
       )
-    : (teachers ?? []).map(() => false);
+    : teachersData.map(() => false);
 
-  return (teachers ?? []).map((teacher, index) => ({
+  return teachersData.map((teacher, index) => ({
     id: teacher.id,
     full_name: teacher.full_name,
     area_name: areaByTeacher.get(teacher.id) ?? "Education",
     is_following: followingChecks[index] ?? false,
     avatar_url: teacher.avatar_url ?? null,
+    creator_subscription_enabled: Boolean(teacher.creator_subscription_enabled),
+    creator_subscription_price: teacher.creator_subscription_price ?? null,
   }));
 }
 

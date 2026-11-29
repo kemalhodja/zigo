@@ -238,7 +238,7 @@ export default async function TeacherPage({
             <section className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">İçerik Stüdyosu Eylemleri</p>
-                <CreateAdCampaignModal triggerLabel="📢 Reklam / Afiş Oluştur" />
+                <CreateAdCampaignModal triggerLabel="🚀 Öne Çıkan Tanıtım Oluştur" />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <Link

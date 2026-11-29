@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_CREATOR_PERKS,
   isEligibleCreator,
+  subscribeToCreator,
   updateCreatorSubscriptionSettingsSchema,
 } from "@/lib/domain/creator-subscription";
 
@@ -63,6 +64,60 @@ describe("Creator Subscription Domain", () => {
           price: 15000,
         }),
       ).toThrow();
+    });
+  });
+
+  describe("subscribeToCreator security & billing guards", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("blocks self-subscription", async () => {
+      const fakeSupabase = {
+        auth: {
+          getUser: async () => ({ data: { user: { id: "creator-1" } } }),
+        },
+      } as never;
+
+      const res = await subscribeToCreator(fakeSupabase, "creator-1");
+      expect(res.success).toBe(false);
+      expect(res.error).toContain("Kendi kendinize");
+    });
+
+    it("refuses silent free activation in production for paid creator when Stripe is missing", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+      vi.stubEnv("STRIPE_SECRET_KEY", "");
+      vi.stubEnv("ZIGO_BILLING_DEV_BYPASS", "false");
+
+      const fakeSupabase = {
+        auth: {
+          getUser: async () => ({ data: { user: { id: "student-1", email: "s@zigo.app" } } }),
+        },
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: {
+                  id: "creator-1",
+                  full_name: "Ayşe Öğretmen",
+                  role: "teacher",
+                  organization_type: null,
+                  creator_subscription_enabled: true,
+                  creator_subscription_price: 99,
+                  creator_subscription_perks: null,
+                  creator_subscription_currency: "TRY",
+                },
+                error: null,
+              }),
+            }),
+          }),
+        }),
+      } as never;
+
+      const res = await subscribeToCreator(fakeSupabase, "creator-1");
+      expect(res.success).toBe(false);
+      expect(res.error).toContain("Ödeme altyapısı");
     });
   });
 });

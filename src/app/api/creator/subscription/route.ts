@@ -66,7 +66,6 @@ const subscriptionActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("subscribe"),
     creatorId: z.string().uuid(),
-    price: z.number().min(0).max(10000).optional(),
   }),
   z.object({
     action: z.literal("cancel"),
@@ -93,15 +92,19 @@ export async function POST(request: Request) {
     const body = subscriptionActionSchema.parse(rawBody);
 
     if (body.action === "subscribe") {
-      const res = await subscribeToCreator(supabase, body.creatorId, body.price);
+      const res = await subscribeToCreator(supabase, body.creatorId);
       if (!res.success) {
         return NextResponse.json({ error: res.error || "Abonelik başlatılamadı." }, { status: 400 });
       }
       return NextResponse.json({
         data: {
           success: true,
+          requiresCheckout: Boolean(res.requiresCheckout),
+          checkoutUrl: res.checkoutUrl ?? null,
           subscriptionId: res.subscriptionId,
-          message: "Aboneliğiniz başarıyla başlatıldı!",
+          message: res.requiresCheckout
+            ? "Ödeme sayfasına yönlendiriliyorsunuz..."
+            : "Aboneliğiniz başarıyla başlatıldı!",
         },
       });
     }

@@ -241,6 +241,13 @@ export async function POST(request: Request) {
       }
     }
 
+    if (data.user?.id) {
+      const adminClient = createAdminClient();
+      if (adminClient) {
+        await adminClient.from("users").update({ city: body.city }).eq("id", data.user.id);
+      }
+    }
+
     const needsEmailConfirmation = !data.session || Boolean(data.user && requiresEmailConfirmation(data.user));
 
     if (data.session && data.user && requiresEmailConfirmation(data.user)) {
@@ -249,10 +256,6 @@ export async function POST(request: Request) {
       await persistRememberMePreference(true);
       if (data.user?.id) {
         await tryRedeemInvite(supabase, data.user.id, body.inviteCode);
-        const adminClient = createAdminClient();
-        if (adminClient) {
-          await adminClient.from("users").update({ city: body.city }).eq("id", data.user.id);
-        }
       }
     }
 
