@@ -1,13 +1,12 @@
-/* global console, process, fetch */
+/* global console, process, fetch, performance */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
   calculateLgsScore,
   calculateYksScore,
-  DEFAULT_LGS_STATE,
   DEFAULT_YKS_STATE,
 } from "../src/lib/domain/exam-score-calculator.ts";
 
@@ -193,11 +192,13 @@ async function main() {
 
   // Resmi Portallar Kontrolü
   const profilePageCode = readFileSync(join(root, "src/app/profile/page.tsx"), "utf8");
+  const profileHeaderCode = readFileSync(join(root, "src/app/profile/components/profile-header.tsx"), "utf8");
+  const profileSurfaceCode = `${profilePageCode}\n${profileHeaderCode}`;
   const modalPageCode = readFileSync(join(root, "src/components/exam-score-calculator-modal.tsx"), "utf8");
 
-  const hasEOkul = profilePageCode.includes("e-okul.meb.gov.tr");
-  const hasYokAtlas = profilePageCode.includes("yokatlas.yok.gov.tr") && modalPageCode.includes("yokatlas.yok.gov.tr");
-  const hasOgm = profilePageCode.includes("ogmmateryal.eba.gov.tr") && modalPageCode.includes("ogmmateryal.eba.gov.tr");
+  const hasEOkul = profileSurfaceCode.includes("e-okul.meb.gov.tr");
+  const hasYokAtlas = profileSurfaceCode.includes("yokatlas.yok.gov.tr") && modalPageCode.includes("yokatlas.yok.gov.tr");
+  const hasOgm = profileSurfaceCode.includes("ogmmateryal.eba.gov.tr") && modalPageCode.includes("ogmmateryal.eba.gov.tr");
 
   record("Resmi Portallar", "e-Okul Bağlantısı Entegrasyonu", hasEOkul, "https://e-okul.meb.gov.tr/");
   record("Resmi Portallar", "YÖK Atlas Bağlantısı Entegrasyonu", hasYokAtlas, "https://yokatlas.yok.gov.tr/");
@@ -365,18 +366,18 @@ async function main() {
   );
 
   // =========================================================================
-  // 5. KATEGORİ: REKLAMSIZLIK VE AD-FREE İLKESİ DENETİMİ
+  // 5. KATEGORİ: AD-FREE İLKESİ & 3. PARTİ REKLAM AĞI YOKLUĞU DENETİMİ
   // =========================================================================
-  console.log(`\n--- [5/7] 'Reklamsız' İfadeleri ve Reklam Politikası Denetimi ---`);
+  console.log(`\n--- [5/7] Ad-Free Politikası & Reklam Ağı Yokluğu Denetimi ---`);
 
-  const gitGrepRes = runShellCommand("git grep -in reklamsız src/");
-  const hasNoReklamsiz = gitGrepRes.stdout.trim().length === 0;
+  const thirdPartyAdMatch = runShellCommand("git grep -inE \"pagead2\\.googlesyndication\\.com|adsbygoogle|doubleclick\\.net|react-native-google-mobile-ads\" src/");
+  const hasZeroAdNetworks = thirdPartyAdMatch.stdout.trim().length === 0;
 
   record(
     "Ad-Free Politikası",
-    "Kaynak Kodda 'reklamsız' İfadesi Sıfır (0 Bulgu)",
-    hasNoReklamsiz,
-    hasNoReklamsiz ? "Temizlendi (0 occurrence)" : "Hala mevcut!",
+    "Kaynak Kodda 3. Parti Reklam SDK/Ağı Yokluğu (0 Bulgu)",
+    hasZeroAdNetworks,
+    hasZeroAdNetworks ? "Temiz (0 3. parti reklam ağı)" : "3. parti reklam ağı referansı bulundu!",
   );
 
   const appShellCode = readFileSync(join(root, "src/components/app-shell.tsx"), "utf8");
@@ -440,7 +441,8 @@ async function main() {
   );
 
   const vitestCheck = runShellCommand("npx vitest run");
-  const vitestClean = (vitestCheck.stdout || "").replace(/\u001b\[[0-9;]*m/g, "");
+  const ansiEscapeRegex = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+  const vitestClean = (vitestCheck.stdout || "").replace(ansiEscapeRegex, "");
   const vitestPassedMatch = vitestClean.match(/Tests\s+(\d+)\s+passed/);
   const vitestFilesMatch = vitestClean.match(/Test Files\s+(\d+)\s+passed/);
   const vitestPassedCount = vitestPassedMatch ? vitestPassedMatch[1] : "0";

@@ -6,11 +6,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { ProfileFeedbackBox } from "@/components/profile-feedback-box";
 import { RegistrationAccountPicker } from "@/components/registration-account-picker";
+import { SignOutButton } from "@/components/sign-out-button";
 import { SocialAvatar } from "@/components/social-primitives";
 import { isCapacitorClient } from "@/lib/client/capacitor-runtime";
 import { compressImage } from "@/lib/client/compress-image";
 import { pickProfilePhoto } from "@/lib/client/pick-profile-photo";
 import { type RegistrationAccountKind, type RequiredSignupOptionId } from "@/lib/domain/registration-account";
+import { TURKEY_CITIES } from "@/lib/domain/turkey-locations";
 import { useMessages } from "@/lib/i18n/locale-context";
 import type { UserRole } from "@/lib/supabase/database.types";
 
@@ -18,6 +20,7 @@ type ProfileEditFormProps = {
   initialProfile: {
     fullName: string;
     bio: string;
+    city?: string | null;
     websiteUrl: string | null;
     youtubeUrl: string | null;
     instagramUrl: string | null;
@@ -37,6 +40,17 @@ function toRequiredId(kind: RegistrationAccountKind): RequiredSignupOptionId {
   return kind as RequiredSignupOptionId;
 }
 
+function resolveInitialCity(raw: string | null | undefined) {
+  const trimmed = raw?.trim() || "";
+  if (!trimmed) return "";
+  const exact = TURKEY_CITIES.find((item) => item.name === trimmed);
+  if (exact) return exact.name;
+  const matched = TURKEY_CITIES.find(
+    (item) => item.name.toLocaleLowerCase("tr-TR") === trimmed.toLocaleLowerCase("tr-TR"),
+  );
+  return matched ? matched.name : "";
+}
+
 export function ProfileEditForm({ initialProfile }: ProfileEditFormProps) {
   const m = useMessages();
   const pe = m.profileEdit;
@@ -47,6 +61,7 @@ export function ProfileEditForm({ initialProfile }: ProfileEditFormProps) {
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const [fullName, setFullName] = useState(initialProfile.fullName);
+  const [city, setCity] = useState(() => resolveInitialCity(initialProfile.city));
   const [bio, setBio] = useState(initialProfile.bio);
   const [websiteUrl, setWebsiteUrl] = useState(initialProfile.websiteUrl || "");
   const [youtubeUrl, setYoutubeUrl] = useState(initialProfile.youtubeUrl || "");
@@ -153,12 +168,20 @@ export function ProfileEditForm({ initialProfile }: ProfileEditFormProps) {
       }
     }
 
+    if (!city.trim()) {
+      setStatus("error");
+      setMessage("Lütfen bulunduğunuz ili seçin.");
+      setIsSaving(false);
+      return;
+    }
+
     try {
       const response = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName: fullName.trim(),
+          city: city.trim(),
           bio: bio.trim(),
           websiteUrl: websiteUrl.trim(),
           youtubeUrl: youtubeUrl.trim(),
@@ -322,6 +345,31 @@ export function ProfileEditForm({ initialProfile }: ProfileEditFormProps) {
             placeholder={pe.fullNamePlaceholder}
             className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-crystal focus:ring-2 focus:ring-crystal focus:ring-offset-2"
           />
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="profile-city" className="text-xs font-black uppercase tracking-[0.2em] text-slate-500">
+            Bulunduğunuz İl *
+          </label>
+          <select
+            id="profile-city"
+            data-testid="profile-edit-city"
+            required
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            disabled={isSaving}
+            className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-night outline-none transition focus:border-crystal focus:ring-2 focus:ring-crystal focus:ring-offset-2"
+          >
+            <option value="">İl seçin (81 İl)...</option>
+            {TURKEY_CITIES.map((item) => (
+              <option key={item.name} value={item.name}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <p className="text-[0.7rem] font-semibold text-slate-500">
+            İl bilgisi özel ders eşleştirme ve yerel keşif önerilerinde kullanılır.
+          </p>
         </div>
 
         <div className="space-y-2">
@@ -500,6 +548,21 @@ export function ProfileEditForm({ initialProfile }: ProfileEditFormProps) {
           {message}
         </p>
       ) : null}
+
+      <section className="-mx-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-4">
+        <div>
+          <p className="text-xs font-black uppercase tracking-[0.16em] text-slate-500">Oturum</p>
+          <h3 className="mt-1 text-base font-black text-night">Hesaptan Çıkış Yap</h3>
+          <p className="mt-1 text-xs font-semibold leading-5 text-slate-600">
+            Çıkış yapmadığın sürece hesabın bu cihazda açık kalır. İstediğin zaman buradan güvenle çıkış yapabilirsin.
+          </p>
+        </div>
+        <SignOutButton
+          className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-black text-night shadow-xs hover:bg-slate-100"
+          dataTestId="profile-edit-sign-out"
+          showIcon
+        />
+      </section>
 
       <section className="-mx-4 space-y-3 rounded-xl border border-red-100 bg-red-50/70 px-4 py-4 mt-6">
         <div>

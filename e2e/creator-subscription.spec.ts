@@ -64,6 +64,8 @@ test.describe("creator subscriptions & registration guards", () => {
 
     await demoLogin(page, "teacher");
     await page.goto("/profile/edit");
+    await expect(page.getByTestId("profile-edit-city")).toBeVisible();
+    await expect(page.getByTestId("profile-edit-sign-out")).toBeVisible();
     await expect(page.getByText(/İçerik Üretici Aboneliği/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /Abonelik Ayarlarını Kaydet/i })).toBeVisible();
 

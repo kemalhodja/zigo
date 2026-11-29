@@ -68,6 +68,7 @@ export async function PATCH(request: Request) {
     const profile = await updateUserProfile(supabase, {
       fullName: body.fullName,
       bio: body.bio,
+      city: typeof body.city === "string" ? body.city : undefined,
       websiteUrl: body.websiteUrl,
       youtubeUrl: body.youtubeUrl,
       instagramUrl: body.instagramUrl,
@@ -80,7 +81,11 @@ export async function PATCH(request: Request) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Name must be 2-100 characters, bio under 500 characters, and avatar URL must be valid." },
+        {
+          error:
+            error.issues[0]?.message ||
+            "Name must be 2-100 characters, bio under 500 characters, and avatar URL must be valid.",
+        },
         { status: 400 },
       );
     }

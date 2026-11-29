@@ -14,11 +14,31 @@ export function readRememberMePreference(cookieValue: string | undefined) {
   return cookieValue !== "0";
 }
 
+export function readBrowserRememberMePreference(cookieHeader?: string) {
+  const source =
+    cookieHeader ?? (typeof document !== "undefined" ? document.cookie : undefined);
+  if (!source) return true;
+
+  const match = source
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${ZIGO_REMEMBER_ME_COOKIE}=`));
+  if (!match) return true;
+
+  return readRememberMePreference(match.slice(ZIGO_REMEMBER_ME_COOKIE.length + 1));
+}
+
 export function withAuthPersistence<T extends Record<string, unknown>>(
   options: T,
   rememberMe: boolean,
+  value?: string,
 ): T {
-  const maxAge = getAuthCookieMaxAge(rememberMe);
+  const isDeletion =
+    value === "" ||
+    options.maxAge === 0 ||
+    (options.expires instanceof Date && options.expires.getTime() <= 0);
+
+  const maxAge = isDeletion ? 0 : getAuthCookieMaxAge(rememberMe);
   const nextOptions: Record<string, unknown> = { ...options };
 
   if (maxAge !== undefined) {

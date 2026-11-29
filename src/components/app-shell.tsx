@@ -7,13 +7,16 @@ import { type ReactNode,useEffect, useState } from "react";
 import { BackButton } from "@/components/back-button";
 import { BottomNav } from "@/components/bottom-nav";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
+import { DesktopSidebar } from "@/components/desktop-sidebar";
+import { DesktopTopBar } from "@/components/desktop-top-bar";
 import { FirstLaunchWelcome } from "@/components/first-launch-welcome";
+import { PipPomodoroWidget } from "@/components/focus/pip-pomodoro-widget";
 import { LegalFooter } from "@/components/legal-footer";
-import { SeoFooter } from "@/components/seo-footer";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { RegistrationCampaignAnnouncement } from "@/components/registration-campaign-announcement";
 import { RoleNextActionBar } from "@/components/role-next-action-bar";
 import { ScrollToTopOnLogoTap } from "@/components/scroll-to-top-on-logo-tap";
+import { SeoFooter } from "@/components/seo-footer";
 import { useStreakTracker } from "@/hooks/use-streak-tracker";
 import { clearAppBadgeCount, setAppBadgeCount } from "@/lib/client/app-badge";
 import {
@@ -24,9 +27,6 @@ import {
 } from "@/lib/domain/role-navigation";
 import { getRoleThemeClass, type ViewerRole } from "@/lib/domain/role-theme";
 import { useMessages } from "@/lib/i18n/locale-context";
-import { DesktopSidebar } from "@/components/desktop-sidebar";
-import { DesktopTopBar } from "@/components/desktop-top-bar";
-import { PipPomodoroWidget } from "@/components/focus/pip-pomodoro-widget";
 
 type AppShellProps = {
   canCreateSocialPost: boolean;
@@ -402,6 +402,8 @@ function Header({
   const pathname = usePathname();
   const _router = useRouter();
   const primaryAction = getHeaderPrimaryAction(viewerRole, canCreateSocialPost, { isPlatformAdmin });
+  const showLessonRequestsShortcut =
+    isPlatformAdmin || isTeacherStudioRole(viewerRole) || isParentSupervisionRole(viewerRole);
   const isHomePage = pathname === "/";
   const isDarkPage = pathname.startsWith("/sparks") || pathname.startsWith("/micro");
 
@@ -418,18 +420,20 @@ function Header({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <Link
-            aria-label="Ders Talepleri"
-            className={`tap-scale flex size-9 items-center justify-center transition hover:text-crystal ${
-              isDarkPage ? "text-slate-100" : "text-night"
-            }`}
-            href="/teacher/lessons"
-            title="Ders Talepleri"
-          >
-            <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
-          </Link>
+          {showLessonRequestsShortcut ? (
+            <Link
+              aria-label="Ders Talepleri"
+              className={`tap-scale flex size-9 items-center justify-center transition hover:text-crystal ${
+                isDarkPage ? "text-slate-100" : "text-night"
+              }`}
+              href="/teacher/lessons"
+              title="Ders Talepleri"
+            >
+              <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </Link>
+          ) : null}
 
           <Link
             aria-label={primaryAction.isAdmin ? "Yönetici Paneli" : primaryAction.isCreate ? h.create : h.askQuestion}

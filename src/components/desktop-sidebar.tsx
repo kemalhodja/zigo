@@ -10,6 +10,8 @@ import {
   GraduationCap,
   HelpCircle,
   Home,
+  LogIn,
+  LogOut,
   MessageSquare,
   Plus,
   Shield,
@@ -22,10 +24,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { APP_VERSION, GOOGLE_PLAY_STORE_URL } from "@/lib/app-links";
+import { performSignOut } from "@/lib/client/sign-out";
 import type { ViewerRole } from "@/lib/domain/role-theme";
 import { useMessages } from "@/lib/i18n/locale-context";
 import { ZIGO_PATHS } from "@/lib/zigo-vocabulary";
-import { APP_VERSION, GOOGLE_PLAY_STORE_URL } from "@/lib/app-links";
+
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
 
 type DesktopSidebarProps = {
   canCreateSocialPost?: boolean;
@@ -46,8 +54,10 @@ export function DesktopSidebar({
 }: DesktopSidebarProps) {
   const pathname = usePathname();
   const m = useMessages();
-  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -57,7 +67,7 @@ export function DesktopSidebar({
 
       const handleBeforeInstallPrompt = (e: Event) => {
         e.preventDefault();
-        setInstallPrompt(e);
+        setInstallPrompt(e as BeforeInstallPromptEvent);
       };
 
       const handleAppInstalled = () => {
@@ -313,6 +323,42 @@ export function DesktopSidebar({
               {accountNavItems.map((item) => (
                 <NavLink key={item.href} {...item} />
               ))}
+              {viewerRole !== "guest" || isPlatformAdmin ? (
+                <div>
+                  <button
+                    aria-busy={isSigningOut}
+                    className="tap-scale group flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm font-bold text-rose-600 transition-all hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60"
+                    data-testid="sidebar-sign-out"
+                    disabled={isSigningOut}
+                    onClick={async () => {
+                      if (isSigningOut) return;
+                      setIsSigningOut(true);
+                      setSignOutError("");
+                      const result = await performSignOut();
+                      if (!result.ok) {
+                        setSignOutError(
+                          result.reason === "connection" ? m.signOut.connectionFailed : m.signOut.failed,
+                        );
+                        setIsSigningOut(false);
+                      }
+                    }}
+                    type="button"
+                  >
+                    <LogOut className="h-4.5 w-4.5 text-rose-500 transition-transform group-hover:scale-110" />
+                    <span className="truncate">{isSigningOut ? m.signOut.signingOut : m.signOut.label}</span>
+                  </button>
+                  {signOutError ? (
+                    <p className="px-3.5 pt-1 text-xs font-bold text-rose-600">{signOutError}</p>
+                  ) : null}
+                </div>
+              ) : (
+                <NavLink
+                  href="/auth"
+                  icon={LogIn}
+                  isActive={pathname.startsWith("/auth")}
+                  name={m.common.signIn}
+                />
+              )}
             </div>
           </nav>
         </div>

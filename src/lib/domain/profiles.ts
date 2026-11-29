@@ -43,6 +43,7 @@ export const updateUserProfileSchema = z
   .object({
     fullName: z.string().trim().min(2).max(100).optional(),
     bio: z.string().trim().max(500).optional(),
+    city: z.string().trim().min(2, "Lütfen bulunduğunuz ili seçin.").max(100).optional(),
     websiteUrl: z.union([z.string().trim().url(), z.literal(""), z.null()]).optional(),
     youtubeUrl: z.union([z.string().trim().url(), z.literal(""), z.null()]).optional(),
     instagramUrl: z.union([z.string().trim().url(), z.literal(""), z.null()]).optional(),
@@ -54,6 +55,7 @@ export const updateUserProfileSchema = z
     (value) =>
       value.fullName !== undefined ||
       value.bio !== undefined ||
+      value.city !== undefined ||
       value.websiteUrl !== undefined ||
       value.youtubeUrl !== undefined ||
       value.instagramUrl !== undefined ||
@@ -61,7 +63,7 @@ export const updateUserProfileSchema = z
       value.coverUrl !== undefined ||
       value.isPrivate !== undefined,
     {
-      message: "Provide fullName, bio, websiteUrl, youtubeUrl, instagramUrl, avatarUrl, coverUrl or isPrivate to update.",
+      message: "Provide fullName, bio, city, websiteUrl, youtubeUrl, instagramUrl, avatarUrl, coverUrl or isPrivate to update.",
     },
   );
 
@@ -247,7 +249,7 @@ export async function updateUserProfile(
 
   if (error) throw error;
 
-  if (parsed.coverUrl !== undefined || parsed.isPrivate !== undefined) {
+  if (parsed.coverUrl !== undefined || parsed.isPrivate !== undefined || parsed.city !== undefined) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -255,7 +257,16 @@ export async function updateUserProfile(
       const updatePayload: Record<string, unknown> = {};
       if (parsed.coverUrl !== undefined) updatePayload.cover_url = parsed.coverUrl;
       if (parsed.isPrivate !== undefined) updatePayload.is_private = parsed.isPrivate;
+      if (parsed.city !== undefined) updatePayload.city = parsed.city;
       await supabase.from("users").update(updatePayload as unknown as Partial<Database["public"]["Tables"]["users"]["Update"]>).eq("id", user.id);
+
+      if (parsed.city !== undefined) {
+        try {
+          await supabase.auth.updateUser({ data: { city: parsed.city } });
+        } catch {
+          // Best-effort auth metadata sync alongside users table update.
+        }
+      }
     }
   }
 

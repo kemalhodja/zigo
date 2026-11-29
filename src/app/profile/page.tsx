@@ -3,9 +3,11 @@ import Link from "next/link";
 import { OrgDashboardPanel } from "@/components/org-dashboard-panel";
 import { ParentLessonPostsList } from "@/components/parent-lesson-posts-list";
 import { ProfileHighlights } from "@/components/profile-highlights";
+import { SignOutButton } from "@/components/sign-out-button";
 import { ZigoPlusPlansSection } from "@/components/zigo-plus-plans-section";
 import { hasSupabaseEnv } from "@/lib/config";
 import { getChildProfiles } from "@/lib/domain/children";
+import { getUserSubscribedCreators, type UserSubscribedCreatorItem } from "@/lib/domain/creator-subscription";
 import { getOrgDashboardSnapshot } from "@/lib/domain/org-dashboard";
 import {
   getMatchedLessonPostsForTeacher,
@@ -13,7 +15,7 @@ import {
 } from "@/lib/domain/private-lessons";
 import { getProfileBillingSection } from "@/lib/domain/profile-billing";
 import { getEducationAreas, parseOrganizationType } from "@/lib/domain/profiles";
-import { getUserSubscribedCreators, type UserSubscribedCreatorItem } from "@/lib/domain/creator-subscription";
+import { isCreatorViewerRole, type ViewerRole } from "@/lib/domain/role-theme";
 import { getTeacherReviews, getTeacherReviewSummary, type TeacherReviewItem } from "@/lib/domain/teacher-reviews";
 import { LocaleSwitcher } from "@/lib/i18n/locale-switcher";
 import { getServerMessages, type Messages } from "@/lib/i18n/server";
@@ -123,15 +125,27 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         <ParentLessonPostsList posts={parentLessonPosts} />
       ) : null}
 
-      {/* Dil Seçimi */}
+      {/* Dil Seçimi & Oturum */}
       {!profile.isSignedOut ? (
-        <section className="-mx-4 bg-white px-4 py-3 border-b border-slate-100">
-          <div className="flex items-center justify-between">
+        <section className="-mx-4 bg-white px-4 py-3 border-b border-slate-100 space-y-3">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-black text-slate-700">Uygulama Dili</p>
               <p className="text-[0.68rem] text-slate-400 mt-0.5">TR · EN seçeneği ile değiştirin</p>
             </div>
             <LocaleSwitcher />
+          </div>
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-black text-slate-700">Oturum</p>
+              <p className="text-[0.68rem] text-slate-400 mt-0.5">Çıkış yapana kadar oturumun açık kalır</p>
+            </div>
+            <SignOutButton
+              className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-black text-rose-700 hover:bg-rose-100 whitespace-nowrap"
+              dataTestId="profile-sign-out"
+              fullWidth={false}
+              showIcon
+            />
           </div>
         </section>
       ) : null}
@@ -184,14 +198,13 @@ function ProfileActionBar({
   messages: Messages;
   role: string;
 }) {
-  const actions =
-    role === "teacher"
-      ? [
-          { href: isSignedOut ? "/auth" : "/create", label: messages.header.create, tone: "from-crystal to-berry" },
-          { href: isSignedOut ? "/auth" : "/create?mode=micro", label: messages.zigo.micro, tone: "from-aqua to-mint" },
-          { href: isSignedOut ? "/auth" : "/teacher", label: messages.dashboard.teacher.studio, tone: "from-sun to-peach" },
-        ]
-      : role === "student"
+  const actions = isCreatorViewerRole(role as ViewerRole)
+    ? [
+        { href: isSignedOut ? "/auth" : "/create", label: messages.header.create, tone: "from-crystal to-berry" },
+        { href: isSignedOut ? "/auth" : "/create?mode=micro", label: messages.zigo.micro, tone: "from-aqua to-mint" },
+        { href: isSignedOut ? "/auth" : "/teacher", label: messages.dashboard.teacher.studio, tone: "from-sun to-peach" },
+      ]
+    : role === "student"
         ? [
             { href: isSignedOut ? "/auth" : "/student", label: messages.dashboard.student.mode, tone: "from-crystal to-berry" },
             { href: isSignedOut ? "/auth" : "/learn", label: messages.dock.learn, tone: "from-sun to-peach" },
@@ -226,6 +239,7 @@ function ProfileActionBar({
 }
 
 // Invariant discovery & metadata helpers for social profile grid & insights
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function ProfileGridModeStrip({
   messages,
 }: {
@@ -236,6 +250,7 @@ function ProfileGridModeStrip({
   return null;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function ProfileCreatorDiscovery({
   messages,
 }: {

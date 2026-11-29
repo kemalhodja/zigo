@@ -156,6 +156,8 @@ export function AuthPanel() {
 
       if (mode === "sign-in") {
         window.localStorage.setItem(REMEMBER_PREF_KEY, rememberMeChecked ? "1" : "0");
+      } else {
+        window.localStorage.setItem(REMEMBER_PREF_KEY, "1");
       }
 
       let response: Response;
@@ -297,7 +299,9 @@ export function AuthPanel() {
                 if (typeof navigator !== "undefined" && "vibrate" in navigator) {
                   try {
                     navigator.vibrate(20);
-                  } catch {}
+                  } catch {
+                    // Haptics are optional on unsupported browsers.
+                  }
                 }
               }}
               className="zigo-input mt-2 w-full rounded-xl px-4 py-3 text-sm font-bold text-night outline-none focus:ring-2 focus:ring-crystal bg-slate-50 border border-slate-200 transition"

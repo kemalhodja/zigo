@@ -37,7 +37,7 @@ export async function createClient() {
             cookieStore.set(
               name,
               value,
-              isSupabaseAuthCookie(name) ? withAuthPersistence(options, rememberMe) : options,
+              isSupabaseAuthCookie(name) ? withAuthPersistence(options, rememberMe, value) : options,
             );
           });
         } catch {
@@ -62,7 +62,7 @@ export async function createAuthActionClient(rememberMe = true) {
           cookieStore.set(
             name,
             value,
-            isSupabaseAuthCookie(name) ? withAuthPersistence(options, rememberMe) : options,
+            isSupabaseAuthCookie(name) ? withAuthPersistence(options, rememberMe, value) : options,
           );
         });
       },

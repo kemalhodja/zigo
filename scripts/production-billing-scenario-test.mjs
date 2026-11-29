@@ -73,7 +73,9 @@ async function main() {
     "Billing",
     "Platform API",
     billingPlatform.response.ok,
-    billingPlatform.body?.data?.webCheckoutAllowed === true ? "web checkout allowed" : JSON.stringify(billingPlatform.body?.data ?? billingPlatform.body),
+    billingPlatform.body?.data?.webCheckout === true
+      ? "web checkout allowed"
+      : JSON.stringify(billingPlatform.body?.data ?? billingPlatform.body),
   );
 
   const studentEmail = `billing-student-${Date.now()}@gmail.com`;

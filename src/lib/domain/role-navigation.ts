@@ -1,4 +1,4 @@
-import type { ViewerRole } from "@/lib/domain/role-theme";
+import { isCreatorViewerRole, type ViewerRole } from "@/lib/domain/role-theme";
 import type { UserRole } from "@/lib/supabase/database.types";
 import { ZIGO_PATHS } from "@/lib/zigo-vocabulary";
 
@@ -52,7 +52,7 @@ export function getRoleNavLabels(
     return { ...nav, ...navByRole.parent };
   }
 
-  if (role === "teacher") {
+  if (isCreatorViewerRole(role)) {
     return { ...nav, ...navByRole.teacher };
   }
 
@@ -123,7 +123,7 @@ export function getBottomNavItems(
     ];
   }
 
-  if (role === "teacher") {
+  if (isCreatorViewerRole(role)) {
     const center: BottomNavItem = options.canCreateSocialPost
       ? {
           href: "/create",
@@ -197,10 +197,10 @@ export function getHeaderPrimaryAction(
   if (options?.isPlatformAdmin) {
     return { href: "/admin", isCreate: false as const, isAdmin: true as const };
   }
-  if (role === "teacher" && canCreateSocialPost) {
+  if (isCreatorViewerRole(role) && canCreateSocialPost) {
     return { href: "/create", isCreate: true as const, isAdmin: false as const };
   }
-  if (role === "teacher") {
+  if (isCreatorViewerRole(role)) {
     return { href: "/teacher", isCreate: false as const, isAdmin: false as const };
   }
   if (role === "student") {
@@ -215,7 +215,7 @@ export function getHeaderPrimaryAction(
 
 export function getRoleDashboardHref(role: UserRole | "guest" | ViewerRole) {
   if (role === "parent") return "/family";
-  if (role === "teacher") return "/teacher";
+  if (isCreatorViewerRole(role)) return "/teacher";
   if (role === "student") return "/student";
   return "/auth";
 }
@@ -229,7 +229,7 @@ export function isParentSupervisionRole(role: ViewerRole) {
 }
 
 export function isTeacherStudioRole(role: ViewerRole) {
-  return role === "teacher";
+  return isCreatorViewerRole(role);
 }
 
 /** Student-only learning surfaces (quiz, duel, focus, points). */
@@ -243,11 +243,11 @@ export function canAccessParentChildLearn(role: ViewerRole | UserRole | null | u
 }
 
 export function canCreateContent(role: ViewerRole | UserRole | null | undefined) {
-  return role === "teacher";
+  return isCreatorViewerRole(role);
 }
 
 export function emptyProfilePrimaryHref(role: ViewerRole | UserRole | "guest" | null | undefined) {
-  if (role === "teacher") return "/teacher";
+  if (isCreatorViewerRole(role)) return "/teacher";
   if (role === "student") return "/student";
   if (role === "parent") return "/family";
   return "/auth";

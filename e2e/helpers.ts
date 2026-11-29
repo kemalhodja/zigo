@@ -61,38 +61,54 @@ export async function resetDemoSocialAccountsForE2e() {
 export const DEMO_ACCOUNTS = {
   student: "student@zigo.test",
   parent: "parent@zigo.test",
-  teacher: "aylin.teacher@zigo.test",
+  teacher: "mert.teacher@zigo.test",
 } as const;
+
+const DEMO_CANDIDATE_EMAILS: Record<DemoRole, string[]> = {
+  student: ["student@zigo.test"],
+  parent: ["parent@zigo.test"],
+  teacher: ["mert.teacher@zigo.test", "aylin.teacher@zigo.test"],
+};
 
 export type DemoRole = keyof typeof DEMO_ACCOUNTS;
 
+export async function resolveWorkingDemoEmail(request: APIRequestContext, role: DemoRole) {
+  for (const email of DEMO_CANDIDATE_EMAILS[role]) {
+    try {
+      const response = await request.post("/api/auth/sign-in", {
+        data: { email, password: DEMO_PASSWORD },
+      });
+      if (response.ok()) return email;
+    } catch {
+      // Try next candidate account.
+    }
+  }
+  return null;
+}
+
 export async function isDemoAuthAvailable(request: APIRequestContext, role: DemoRole = "student") {
   if (process.env.E2E_SKIP_LIVE_AUTH === "1") return false;
-
-  try {
-    const response = await request.post("/api/auth/sign-in", {
-      data: { email: DEMO_ACCOUNTS[role], password: DEMO_PASSWORD },
-    });
-    return response.ok();
-  } catch {
-    return false;
-  }
+  return Boolean(await resolveWorkingDemoEmail(request, role));
 }
 
 export async function demoLogin(page: Page, role: DemoRole) {
   await page.goto("/auth");
 
+  const candidates = DEMO_CANDIDATE_EMAILS[role];
   const loginResponse = await page.evaluate(
-    async ({ email, password }) => {
-      const response = await fetch("/api/auth/sign-in", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-        credentials: "same-origin",
-      });
-      return { ok: response.ok, status: response.status };
+    async ({ emails, password }) => {
+      for (const email of emails) {
+        const response = await fetch("/api/auth/sign-in", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+          credentials: "same-origin",
+        });
+        if (response.ok) return { ok: true, status: response.status };
+      }
+      return { ok: false, status: 401 };
     },
-    { email: DEMO_ACCOUNTS[role], password: DEMO_PASSWORD },
+    { emails: candidates, password: DEMO_PASSWORD },
   );
 
   if (!loginResponse.ok) {

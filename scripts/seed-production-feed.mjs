@@ -4,7 +4,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { createClient } from "@supabase/supabase-js";
-import pg from "pg";
 
 const root = process.cwd();
 
@@ -24,6 +23,7 @@ function loadEnvFile(name) {
 
 for (const file of [
   ".env.local",
+  ".env.production.local",
   ".env.vercel.production.local",
   ".env.vercel.production",
   ".env.check",
@@ -32,121 +32,35 @@ for (const file of [
   loadEnvFile(file);
 }
 
-function resolveDbUrl() {
-  const password = process.env.POSTGRES_PASSWORD?.trim();
-  const host = process.env.POSTGRES_HOST?.trim();
-
-  if (password && host) {
-    const user = process.env.POSTGRES_USER?.trim() || "postgres";
-    const database = process.env.POSTGRES_DATABASE?.trim() || "postgres";
-    return `postgresql://${user}:${encodeURIComponent(password)}@${host}:5432/${database}`;
-  }
-
-  return (
-    process.env.POSTGRES_URL_NON_POOLING?.trim() ||
-    process.env.SUPABASE_DB_URL?.trim() ||
-    process.env.POSTGRES_URL?.trim() ||
-    null
-  );
-}
-
-function createPgClient(dbUrl) {
-  return new pg.Client({
-    connectionString: dbUrl,
-    ssl: { rejectUnauthorized: false },
-  });
-}
-
-const SEED_SQL = `
-do $$
-declare
-  v_teacher_id uuid;
-  v_area_id int;
-  v_post_count bigint;
-begin
-  select count(*) into v_post_count from public.social_posts;
-  if v_post_count > 0 then
-    return;
-  end if;
-
-  select u.id
-  into v_teacher_id
-  from public.users u
-  where u.role = 'teacher' and u.is_verified = true
-  order by u.created_at asc
-  limit 1;
-
-  if v_teacher_id is null then
-    select u.id
-    into v_teacher_id
-    from public.users u
-    where u.role = 'teacher'
-    order by u.created_at asc
-    limit 1;
-  end if;
-
-  if v_teacher_id is null then
-    raise notice 'No teacher profile found for feed seed.';
-    return;
-  end if;
-
-  select ui.area_id
-  into v_area_id
-  from public.user_interests ui
-  where ui.user_id = v_teacher_id
-  limit 1;
-
-  if v_area_id is null then
-    select id into v_area_id from public.education_areas order by id asc limit 1;
-  end if;
-
-  if v_area_id is null then
-    raise notice 'No education area found for feed seed.';
-    return;
-  end if;
-
-  insert into public.social_posts (author_id, area_id, caption, media_url, media_type, is_reel)
-  values
-    (
-      v_teacher_id,
-      v_area_id,
-      'Kesirleri 60 saniyede görselleştir: önce parça, sonra sayı doğrusu, sonra mini pratik.',
-      null,
-      'video',
-      true
-    ),
-    (
-      v_teacher_id,
-      v_area_id,
-      'LGS Matematik için günlük 5 dakikalık tekrar rutini: 2 soru, 1 hata analizi, 1 mini hedef.',
-      null,
-      'image',
-      false
-    ),
-    (
-      v_teacher_id,
-      v_area_id,
-      'Veli güvenli mini ders: kısa video izle, tek soru çöz, puan kazan.',
-      null,
-      'video',
-      true
-    );
-
-  insert into public.stories (author_id, media_url, caption, area_id)
-  select v_teacher_id, null, 'Bugün kesir pratiği: 1 dakika izle, 1 soru çöz.', v_area_id
-  where not exists (
-    select 1 from public.stories s where s.author_id = v_teacher_id
-  );
-end $$;
-`;
+const STARTER_POSTS = [
+  {
+    caption:
+      "Kesirleri 60 saniyede görselleştir: önce parça, sonra sayı doğrusu, sonra mini pratik.",
+    media_type: "video",
+    is_reel: true,
+    preferredAreas: ["LGS Matematik", "YKS Matematik"],
+  },
+  {
+    caption:
+      "LGS Matematik için günlük 5 dakikalık tekrar rutini: 2 soru, 1 hata analizi, 1 mini hedef.",
+    media_type: "image",
+    is_reel: false,
+    preferredAreas: ["LGS Matematik", "YKS Matematik"],
+  },
+  {
+    caption: "Bitkiler ışığa neden yönelir? Evde veliyle güvenli pencere deneyi.",
+    media_type: "video",
+    is_reel: true,
+    preferredAreas: ["LGS Fen Bilimleri", "YKS Biyoloji"],
+  },
+];
 
 async function main() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const dbUrl = resolveDbUrl();
 
-  if (!url || !serviceRole || !dbUrl) {
-    console.error("Missing Supabase env or database URL.");
+  if (!url || !serviceRole) {
+    console.error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.");
     process.exit(1);
   }
 
@@ -160,22 +74,97 @@ async function main() {
     process.exit(1);
   }
 
-  if ((count ?? 0) > 0) {
+  if ((count ?? 0) >= 3) {
     console.log(`SKIP Feed seed — ${count} social posts already exist.`);
     return;
   }
 
-  console.log("Seeding starter feed content...");
-  const client = createPgClient(dbUrl);
-  await client.connect();
+  const [{ data: demoTeacher }, { data: verifiedTeachers }] = await Promise.all([
+    admin
+      .from("users")
+      .select("id, full_name, role, is_verified, city")
+      .eq("id", "00000000-0000-4000-8000-000000000102")
+      .maybeSingle(),
+    admin
+      .from("users")
+      .select("id, full_name, role, is_verified, city")
+      .eq("role", "teacher")
+      .eq("is_verified", true)
+      .order("created_at", { ascending: true })
+      .limit(20),
+  ]);
 
-  try {
-    await client.query(SEED_SQL);
-  } finally {
-    await client.end();
+  const systemTeachers = (verifiedTeachers ?? []).filter(
+    (t) =>
+      t.id.startsWith("00000000-0000-4000-8000-") ||
+      /^(Test Öğretmen|Süper Test Öğretmen|Mert Yilmaz|Mert Demir|Aylin Kaya)$/i.test(t.full_name || ""),
+  );
+
+  const candidates = [
+    ...(demoTeacher ? [demoTeacher] : []),
+    ...systemTeachers.filter((t) => t.id !== demoTeacher?.id),
+  ];
+
+  if (candidates.length === 0) {
+    console.error("FAIL No verified teacher found for starter educational feed.");
+    process.exit(1);
   }
 
-  const { count: afterCount } = await admin.from("social_posts").select("id", { count: "exact", head: true });
+  const { data: areas } = await admin
+    .from("education_areas")
+    .select("id, area_name")
+    .order("id", { ascending: true })
+    .limit(50);
+
+  const fallbackAreaId = areas?.[0]?.id ?? null;
+  if (!fallbackAreaId) {
+    console.error("FAIL No education_areas found.");
+    process.exit(1);
+  }
+
+  console.log(`Seeding starter educational posts across ${candidates.length} verified teacher candidate(s)...`);
+
+  let candidateIndex = 0;
+  for (const starter of STARTER_POSTS) {
+    const prefix = starter.caption.slice(0, 28);
+    const { data: existing } = await admin
+      .from("social_posts")
+      .select("id")
+      .ilike("caption", `${prefix}%`)
+      .limit(1);
+
+    if (existing && existing.length > 0) {
+      continue;
+    }
+
+    const matchedArea = areas?.find((a) => starter.preferredAreas.includes(a.area_name));
+    const areaId = matchedArea?.id ?? fallbackAreaId;
+
+    let inserted = false;
+    while (candidateIndex < candidates.length && !inserted) {
+      const author = candidates[candidateIndex++];
+      const { error: insertErr } = await admin.from("social_posts").insert({
+        author_id: author.id,
+        area_id: areaId,
+        caption: starter.caption,
+        media_url: null,
+        media_type: starter.media_type,
+        is_reel: starter.is_reel,
+      });
+
+      if (!insertErr) {
+        inserted = true;
+        console.log(`  + Inserted starter post by ${author.full_name}`);
+      } else if (!insertErr.message.includes("Günlük paylaşım limitinizi")) {
+        console.error("FAIL inserting starter post:", insertErr.message);
+        process.exit(1);
+      }
+    }
+  }
+
+  const { count: afterCount } = await admin
+    .from("social_posts")
+    .select("id", { count: "exact", head: true });
   console.log(`PASS Feed seed complete — ${afterCount ?? 0} social posts.`);
 }
 

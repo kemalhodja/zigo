@@ -84,7 +84,7 @@ export async function proxy(request: NextRequest) {
           response.cookies.set(
             name,
             value,
-            isSupabaseAuthCookie(name) ? withAuthPersistence(options, rememberMe) : options,
+            isSupabaseAuthCookie(name) ? withAuthPersistence(options, rememberMe, value) : options,
           );
         });
       },
@@ -208,13 +208,25 @@ export async function proxy(request: NextRequest) {
 
     const isCreatorRole =
       role === "teacher" ||
+      role === "platform" ||
       role === "education_institution" ||
       role === "education_platform" ||
       role === "publisher";
 
-    // Teacher & Studio routes accessible to all creator roles
-    if (pathname.startsWith('/teacher') && !isCreatorRole && role !== 'student' && role !== 'parent') {
-      return NextResponse.redirect(new URL('/', request.url));
+    const isTeacherToolSubroute =
+      pathname.startsWith("/teacher/") && !pathname.startsWith("/teacher/lessons");
+
+    // Keep /teacher role-preview and /teacher/lessons parent marketplace accessible,
+    // while locking operational teacher studio sub-routes to creators and admins.
+    if (isTeacherToolSubroute && !isCreatorRole) {
+      const adminOptions = await getPlatformAdminRedirectOptions(supabase);
+      if (!adminOptions.isPlatformAdmin) {
+        return NextResponse.redirect(new URL("/", request.url));
+      }
+    }
+
+    if (pathname.startsWith("/teacher") && !isCreatorRole && role !== "student" && role !== "parent") {
+      return NextResponse.redirect(new URL("/", request.url));
     }
     if (pathname.startsWith('/parent') && role !== 'parent') {
       return NextResponse.redirect(new URL('/', request.url));

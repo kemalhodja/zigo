@@ -34,11 +34,16 @@ describe("profiles schemas and gates", () => {
     expect(() => updateUserProfileSchema.parse({})).toThrow();
   });
 
-  it("accepts safe bio updates in schema", () => {
+  it("accepts safe bio and city updates in schema", () => {
     const parsed = updateUserProfileSchema.parse({
       bio: "7. sınıf matematik çalışıyorum.",
+      city: "İstanbul",
     });
     expect(parsed.bio).toBe("7. sınıf matematik çalışıyorum.");
+    expect(parsed.city).toBe("İstanbul");
+
+    const cityOnly = updateUserProfileSchema.parse({ city: "Ankara" });
+    expect(cityOnly.city).toBe("Ankara");
   });
 
   it("blocks profane bios through moderation helper", () => {
