@@ -66,12 +66,12 @@ export const DEMO_ACCOUNTS = {
 
 export type DemoRole = keyof typeof DEMO_ACCOUNTS;
 
-export async function isDemoAuthAvailable(request: APIRequestContext) {
+export async function isDemoAuthAvailable(request: APIRequestContext, role: DemoRole = "student") {
   if (process.env.E2E_SKIP_LIVE_AUTH === "1") return false;
 
   try {
     const response = await request.post("/api/auth/sign-in", {
-      data: { email: DEMO_ACCOUNTS.student, password: DEMO_PASSWORD },
+      data: { email: DEMO_ACCOUNTS[role], password: DEMO_PASSWORD },
     });
     return response.ok();
   } catch {

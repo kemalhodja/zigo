@@ -53,12 +53,30 @@ async function signUpAndSignIn(role, fullName) {
       email,
       password: PASSWORD,
       fullName,
+      city: "İstanbul",
       role,
     }),
   });
 
   if (!signUpRes.response.ok) {
-    return { ok: false, email, error: signUpRes.body?.error ?? "Signup failed", cookies: "" };
+    return {
+      ok: false,
+      email,
+      error: `sign-up HTTP ${signUpRes.response.status}: ${signUpRes.body?.error ?? JSON.stringify(signUpRes.body)}`,
+      cookies: "",
+    };
+  }
+
+  const signUpCookies = getCookieHeader(
+    signUpRes.response.headers.getSetCookie?.() ?? signUpRes.response.headers.get("set-cookie"),
+  );
+  if (signUpCookies) {
+    return {
+      ok: true,
+      email,
+      cookies: signUpCookies,
+      body: signUpRes.body,
+    };
   }
 
   const signInRes = await fetchJson("/api/auth/sign-in", {
@@ -74,6 +92,9 @@ async function signUpAndSignIn(role, fullName) {
     ok: signInRes.response.ok,
     email,
     cookies,
+    error: signInRes.response.ok
+      ? ""
+      : `sign-in HTTP ${signInRes.response.status}: ${signInRes.body?.error ?? JSON.stringify(signInRes.body)}`,
     body: signInRes.body,
   };
 }
@@ -133,7 +154,7 @@ async function main() {
   // ─── 3. BÖLÜM: DİNAMİK FİYATLANDIRMA & HAVALE AKIŞI ───────────────────────
   console.log(`\n--- [3/6] Uçtan Uca Abonelik & Dinamik Havale / FAST Akışı ---`);
   if (studentUser.ok) {
-    // 3A: Öğrenci İlk 7 Gün İndirimli Havale Talebi (49 TL -> 25 TL)
+    // 3A: Öğrenci İlk 7 Gün İndirimli Havale Talebi (79 TL -> 40 TL)
     const havaleReq1 = await fetchJson("/api/billing/bank-transfer", {
       method: "POST",
       headers: { Cookie: studentUser.cookies },
@@ -142,13 +163,13 @@ async function main() {
 
     const reqData1 = havaleReq1.body?.data?.request;
     const banks = havaleReq1.body?.data?.banks ?? [];
-    const isDiscounted = reqData1?.amount_try === 25; // 49 TL'nin %50 indirimli hali (yuvarlanmış 25 TL)
+    const isDiscounted = reqData1?.amount_try === 40; // 79 TL'nin %50 indirimli hali (yuvarlanmış 40 TL)
 
     record(
       "Abonelik (Öğrenci)",
-      "İlk 7 Gün %50 Dinamik Fiyat (25 ₺)",
+      "İlk 7 Gün %50 Dinamik Fiyat (40 ₺)",
       havaleReq1.response.ok && isDiscounted,
-      `Tutar: ${reqData1?.amount_try} ₺ (Tam Liste Fiyatı: 49 ₺)`,
+      `Tutar: ${reqData1?.amount_try} ₺ (Tam Liste Fiyatı: 79 ₺)`,
     );
 
     record(
@@ -175,7 +196,7 @@ async function main() {
     const reqDataGuard = studentTeacherPlanReq.body?.data?.request;
     // Server planId'yi öğrenci planına normalleştirmelidir ve tutarı da öğrenci tutarı yapmalıdır
     const guardWorked =
-      reqDataGuard?.plan_id?.includes("student") && reqDataGuard?.amount_try === 25;
+      reqDataGuard?.plan_id?.includes("student") && reqDataGuard?.amount_try === 40;
 
     record(
       "Rol Güvenliği",
@@ -213,7 +234,7 @@ async function main() {
     );
   }
 
-  // 3E: Öğretmen Havale Talebi (99 TL -> 50 TL)
+  // 3E: Öğretmen Havale Talebi (149 TL -> 75 TL)
   if (teacherUser.ok) {
     const teacherHavale = await fetchJson("/api/billing/bank-transfer", {
       method: "POST",
@@ -221,13 +242,13 @@ async function main() {
       body: JSON.stringify({ planId: "zigo-plus-teachers-monthly" }),
     });
     const teacherReqData = teacherHavale.body?.data?.request;
-    const isTeacherPrice = teacherReqData?.amount_try === 50; // 99 TL'nin %50 indirimli hali
+    const isTeacherPrice = teacherReqData?.amount_try === 75; // 149 TL'nin %50 indirimli hali
 
     record(
       "Abonelik (Öğretmen)",
-      "Öğretmen %50 İndirimli Havale (50 ₺)",
+      "Öğretmen %50 İndirimli Havale (75 ₺)",
       teacherHavale.response.ok && isTeacherPrice,
-      `Tutar: ${teacherReqData?.amount_try} ₺ (Tam Liste Fiyatı: 99 ₺)`,
+      `Tutar: ${teacherReqData?.amount_try} ₺ (Tam Liste Fiyatı: 149 ₺)`,
     );
   }
 

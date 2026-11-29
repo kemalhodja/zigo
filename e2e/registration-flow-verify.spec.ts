@@ -19,8 +19,11 @@ test.describe("registration flow UI verification", () => {
     await page.goto(`${BASE}/auth`);
     await page.getByTestId("auth-mode-sign-up").click();
     await page.getByPlaceholder("Zigo Kullanıcı").fill("UI Verify User");
+    await page.getByTestId("auth-signup-city").selectOption("İstanbul");
     await page.getByPlaceholder("sen@ornek.com").fill(email);
     await page.getByPlaceholder(/en az|password/i).fill(PASS);
+    await page.locator('input[type="checkbox"]').nth(0).check();
+    await page.locator('input[type="checkbox"]').nth(1).check();
     await page.getByTestId("registration-primary-student").click();
 
     const signUpResponse = page.waitForResponse(

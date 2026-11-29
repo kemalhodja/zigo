@@ -83,12 +83,24 @@ async function main() {
       email: studentEmail,
       password: PASSWORD,
       fullName: "Billing Test Student",
+      city: "İstanbul",
       role: "student",
     }),
   });
-  record("Auth", "Test öğrenci kaydı", signUp.response.ok, studentEmail);
+  record(
+    "Auth",
+    "Test öğrenci kaydı",
+    signUp.response.ok,
+    signUp.response.ok ? studentEmail : `HTTP ${signUp.response.status}: ${signUp.body?.error ?? JSON.stringify(signUp.body)}`,
+  );
 
-  const signInResult = await signIn(studentEmail);
+  const signUpCookies = getCookieHeader(
+    signUp.response.headers.getSetCookie?.() ?? signUp.response.headers.get("set-cookie"),
+  );
+  const signInResult =
+    signUp.response.ok && signUpCookies
+      ? { ok: true, body: signUp.body, cookies: signUpCookies }
+      : await signIn(studentEmail);
   record("Auth", "Test öğrenci giriş", signInResult.ok, signInResult.ok ? "session ok" : JSON.stringify(signInResult.body));
 
   if (signInResult.ok) {
