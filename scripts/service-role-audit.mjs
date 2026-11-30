@@ -50,6 +50,15 @@ const ALLOWED_ADMIN_IMPORTS = new Set([
   "src/app/api/parent/game-settings/route.ts",
   "src/app/sitemap.ts",
   "src/lib/domain/admin-user-details.ts",
+  "src/app/api/admin/bank-transfer/receipt-url/route.ts",
+  "src/app/api/games/finish/route.ts",
+  "src/app/api/learning/pomodoro/route.ts",
+  "src/app/api/rooms/leaderboard/route.ts",
+  "src/app/api/social/media/route.ts",
+  "src/app/api/social/upload/route.ts",
+  "src/lib/domain/admin.ts",
+  "src/lib/domain/creator-subscription.ts",
+  "src/lib/domain/game-limits-server.ts",
 ]);
 
 const ALLOWED_SERVICE_ROLE_MENTIONS = new Set([

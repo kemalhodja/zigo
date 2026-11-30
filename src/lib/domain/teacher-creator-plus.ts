@@ -11,7 +11,11 @@ export const TEACHER_CREATOR_PLUS_BENEFITS = [
 export function canTeacherUseCreatorPlusTools(
   subscription: UserSubscription,
   role: UserRole | null | undefined,
+  options?: { isPlatformAdmin?: boolean },
 ) {
+  if (options?.isPlatformAdmin || subscription.isAdmin) {
+    return true;
+  }
   return role === "teacher" && subscription.isPremium;
 }
 
@@ -19,8 +23,9 @@ export function assertTeacherCreatorPlus(
   subscription: UserSubscription,
   role: UserRole | null | undefined,
   featureLabel: string,
+  options?: { isPlatformAdmin?: boolean },
 ) {
-  if (!canTeacherUseCreatorPlusTools(subscription, role)) {
+  if (!canTeacherUseCreatorPlusTools(subscription, role, options)) {
     throw new SubscriptionRequiredError(
       `Bu özellik Zigo Plus aboneliği gerektirir: ${featureLabel}`,
     );

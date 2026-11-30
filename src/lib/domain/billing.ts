@@ -173,6 +173,21 @@ export async function activateZigoPlus(
 
 export async function deactivateZigoPlus(supabase: SupabaseClient<Database>, userId: string) {
   const db = createAdminClient() ?? supabase;
+
+  // Platform adminleri her zaman sınırsız Zigo Plus'a sahiptir; abonelikten düşürülemez.
+  try {
+    const { data: adminRow } = await db
+      .from("platform_admins")
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (adminRow?.user_id) {
+      return { success: true, preservedAdminPlus: true };
+    }
+  } catch {
+    // Non-critical
+  }
+
   const now = new Date().toISOString();
 
   try {

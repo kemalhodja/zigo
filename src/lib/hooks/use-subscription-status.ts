@@ -7,6 +7,8 @@ export type SubscriptionStatus = {
   tier: "zigo_plus" | "free" | string;
   isTrial: boolean;
   trialDaysRemaining: number;
+  isAdmin?: boolean;
+  isUnlimited?: boolean;
   loading: boolean;
 };
 
@@ -15,6 +17,8 @@ let cachedStatus: {
   tier: string;
   isTrial: boolean;
   trialDaysRemaining: number;
+  isAdmin?: boolean;
+  isUnlimited?: boolean;
 } | null = null;
 
 let inflightPromise: Promise<{
@@ -22,6 +26,8 @@ let inflightPromise: Promise<{
   tier: string;
   isTrial: boolean;
   trialDaysRemaining: number;
+  isAdmin?: boolean;
+  isUnlimited?: boolean;
 }> | null = null;
 
 export function fetchSubscriptionStatus(): Promise<{
@@ -29,6 +35,8 @@ export function fetchSubscriptionStatus(): Promise<{
   tier: string;
   isTrial: boolean;
   trialDaysRemaining: number;
+  isAdmin?: boolean;
+  isUnlimited?: boolean;
 }> {
   if (cachedStatus) return Promise.resolve(cachedStatus);
   if (inflightPromise) return inflightPromise;
@@ -41,6 +49,8 @@ export function fetchSubscriptionStatus(): Promise<{
         tier: data?.tier || "free",
         isTrial: Boolean(data?.isTrial),
         trialDaysRemaining: Number(data?.trialDaysRemaining || 0),
+        isAdmin: Boolean(data?.isAdmin),
+        isUnlimited: Boolean(data?.isUnlimited),
       };
       cachedStatus = result;
       return result;
@@ -51,6 +61,8 @@ export function fetchSubscriptionStatus(): Promise<{
         tier: "free",
         isTrial: false,
         trialDaysRemaining: 0,
+        isAdmin: false,
+        isUnlimited: false,
       };
       cachedStatus = fallback;
       return fallback;
@@ -71,6 +83,8 @@ export function useSubscriptionStatus(): SubscriptionStatus {
     tier: cachedStatus?.tier ?? "free",
     isTrial: cachedStatus?.isTrial ?? false,
     trialDaysRemaining: cachedStatus?.trialDaysRemaining ?? 0,
+    isAdmin: cachedStatus?.isAdmin ?? false,
+    isUnlimited: cachedStatus?.isUnlimited ?? false,
     loading: cachedStatus === null,
   });
 
@@ -85,6 +99,8 @@ export function useSubscriptionStatus(): SubscriptionStatus {
             tier: res.tier,
             isTrial: res.isTrial,
             trialDaysRemaining: res.trialDaysRemaining,
+            isAdmin: res.isAdmin,
+            isUnlimited: res.isUnlimited,
             loading: false,
           });
         }
@@ -100,6 +116,8 @@ export function useSubscriptionStatus(): SubscriptionStatus {
             tier: res.tier,
             isTrial: res.isTrial,
             trialDaysRemaining: res.trialDaysRemaining,
+            isAdmin: res.isAdmin,
+            isUnlimited: res.isUnlimited,
             loading: false,
           });
         }

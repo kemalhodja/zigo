@@ -85,6 +85,7 @@ async function main() {
       full_name: fullName,
       role: "parent",
       is_verified: false,
+      is_premium: true,
     },
     { onConflict: "id" },
   );
@@ -95,6 +96,16 @@ async function main() {
     { onConflict: "user_id" },
   );
   if (adminGrant.error) throw adminGrant.error;
+
+  const subUpsert = await admin.from("user_subscriptions").upsert(
+    {
+      user_id: userId,
+      tier: "zigo_plus",
+      current_period_end: null,
+    },
+    { onConflict: "user_id" },
+  );
+  if (subUpsert.error) throw subUpsert.error;
 
   console.log("PASS Platform admin ready.");
   console.log(JSON.stringify({ email, password, userId, created, adminUrl: "/admin" }, null, 2));

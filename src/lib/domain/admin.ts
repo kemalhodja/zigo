@@ -69,6 +69,39 @@ export async function isCurrentUserPlatformAdmin(supabase: SupabaseClient<Databa
   return data;
 }
 
+/**
+ * Non-throwing check for platform admin status. Safe to call in public/mixed
+ * routes and unit tests with partial Supabase mocks.
+ */
+export async function tryIsCurrentUserPlatformAdmin(
+  supabase: SupabaseClient<Database>,
+): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc("current_user_is_platform_admin");
+    return !error && Boolean(data);
+  } catch {
+    return false;
+  }
+}
+
+export async function isUserPlatformAdmin(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<boolean> {
+  try {
+    const db = createAdminClient() ?? supabase;
+    const { data, error } = await db
+      .from("platform_admins")
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    return !error && Boolean(data?.user_id);
+  } catch {
+    return false;
+  }
+}
+
 export async function getTeacherVerificationQueue(supabase: SupabaseClient<Database>) {
   const { data, error } = await supabase
     .from("users")
@@ -184,6 +217,10 @@ export async function adminUpdateSubscriptionTier(
   const isAdmin = await isCurrentUserPlatformAdmin(supabase);
   if (!isAdmin) {
     throw new Error("Platform admin access is required.");
+  }
+
+  if (parsed.tier === "free" && (await isUserPlatformAdmin(supabase, parsed.userId))) {
+    throw new Error("Platform admin hesaplarının sınırsız Zigo Plus aboneliği kaldırılamaz.");
   }
 
   const { error } = await supabase.rpc("set_user_subscription_tier", {

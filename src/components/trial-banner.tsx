@@ -25,6 +25,20 @@ async function fetchTrialStatusUncached(): Promise<TrialSubscription> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { isTrial: false, trialDaysRemaining: 0, isLoading: false };
 
+  // 0. platform_admins kontrolü
+  try {
+    const { data: adminRow } = await supabase
+      .from("platform_admins")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (adminRow?.user_id) {
+      return { isTrial: false, trialDaysRemaining: 0, isLoading: false };
+    }
+  } catch {
+    // silent
+  }
+
   // 1. user_subscriptions kontrolü (multi-row toleranslı)
   try {
     const { data: subs } = await (supabase.from("user_subscriptions") as unknown as {

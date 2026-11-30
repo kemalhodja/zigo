@@ -6,7 +6,9 @@ import type { Database, UserRole } from "@/lib/supabase/database.types";
 export function canOpenPremiumPrepResources(
   role: UserRole | null | undefined,
   isPremium: boolean,
+  isPlatformAdmin = false,
 ) {
+  if (isPlatformAdmin) return true;
   return isPremium && (role === "student" || role === "parent");
 }
 
@@ -22,7 +24,7 @@ export async function resolvePremiumPrepAccess(
   const subscription = await getUserSubscription(supabase, viewerId);
   return {
     isPremium: subscription.isPremium,
-    canOpen: canOpenPremiumPrepResources(role, subscription.isPremium),
+    canOpen: canOpenPremiumPrepResources(role, subscription.isPremium, Boolean(subscription.isAdmin)),
   };
 }
 

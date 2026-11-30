@@ -22,6 +22,8 @@ export async function GET() {
         tier: "free",
         isTrial: false,
         trialDaysRemaining: 0,
+        isAdmin: false,
+        isUnlimited: false,
       });
     }
 
@@ -31,11 +33,13 @@ export async function GET() {
       tier: sub.tier,
       isTrial: Boolean(sub.isTrial),
       trialDaysRemaining: sub.trialDaysRemaining ?? 0,
+      isAdmin: Boolean(sub.isAdmin),
+      isUnlimited: Boolean(sub.isUnlimited || sub.isAdmin),
     });
   } catch (err) {
     console.error("GET /api/subscriptions/status error:", err);
     return NextResponse.json(
-      { isSubscriber: false, tier: "free", isTrial: false, trialDaysRemaining: 0 },
+      { isSubscriber: false, tier: "free", isTrial: false, trialDaysRemaining: 0, isAdmin: false, isUnlimited: false },
       { status: 200 }
     );
   }

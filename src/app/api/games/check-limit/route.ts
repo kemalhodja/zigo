@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { isNightBanActive, turkeyHourAndDate } from "@/lib/domain/game-limits";
 import { resolveStudentGameLimits } from "@/lib/domain/game-limits-server";
 import { getCurrentProfile } from "@/lib/domain/profiles";
@@ -12,7 +13,7 @@ import { untypedFrom } from "@/lib/supabase/untyped-tables";
  * GET /api/games/check-limit
  * Abonesiz: Oyun hakkı yok (0 dk).
  * Öğrenci Abone: gece yasağı (22:00–08:00) + günlük maks 120 dk (2 saat).
- * Öğretmen / Veli Abone: sınırsız erişim (abone değilse kilitli).
+ * Admin / Öğretmen / Veli Abone: sınırsız erişim (abone değilse kilitli).
  */
 export async function GET() {
   try {
@@ -31,7 +32,8 @@ export async function GET() {
 
     const userId = profile.id;
     const subscription = await getUserSubscription(supabase, userId);
-    if (!subscription.isPremium) {
+    const isAdmin = Boolean(subscription.isAdmin) || (await tryIsCurrentUserPlatformAdmin(supabase));
+    if (!isAdmin && !subscription.isPremium) {
       return NextResponse.json(
         {
           allowed: false,
@@ -42,7 +44,7 @@ export async function GET() {
       );
     }
 
-    if (profile.role !== "student") {
+    if (isAdmin || profile.role !== "student") {
       return NextResponse.json({
         allowed: true,
         unlimited: true,

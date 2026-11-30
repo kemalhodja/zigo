@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { extractErrorMessage } from "@/lib/domain/api-errors";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { getUserSubscription } from "@/lib/domain/subscription";
@@ -136,13 +137,15 @@ export async function POST(request: Request) {
       "student",
       "parent",
     ]);
-    if (!publisherRoles.has(profile.role)) {
+    const subscription = await getUserSubscription(supabase, profile.id);
+    const isAdmin = Boolean(subscription?.isAdmin) || (await tryIsCurrentUserPlatformAdmin(supabase));
+
+    if (!isAdmin && !publisherRoles.has(profile.role)) {
       return NextResponse.json({ error: "Bu hesap türü medya paylaşamaz." }, { status: 403 });
     }
 
     const isStudentOrParent = profile.role === "student" || profile.role === "parent";
-    if (isStudentOrParent) {
-      const subscription = await getUserSubscription(supabase, profile.id);
+    if (!isAdmin && isStudentOrParent) {
       const hasZigoPlus = Boolean(subscription?.isPremium || profile.is_premium);
       if (!hasZigoPlus) {
         return NextResponse.json(
@@ -152,18 +155,20 @@ export async function POST(request: Request) {
       }
     }
 
-    if (profile.role === "teacher" && !profile.is_verified) {
+    if (!isAdmin && profile.role === "teacher" && !profile.is_verified) {
       return NextResponse.json({ error: "Medya paylaşımı için öğretmen hesabınızın doğrulanmış olması gerekir." }, { status: 403 });
     }
 
     // A carousel may contain up to 10 assets. Keep a meaningful abuse guard while
     // allowing daily posts plus normal retries or a replacement upload.
-    const rateLimit = await checkRateLimitAsync(`social-upload:v2:${profile.id}`, 60, 60 * 60_000);
-    if (!rateLimit.allowed) {
-      return NextResponse.json(
-        { error: "Bu saat için medya yükleme sınırına ulaştınız. Lütfen daha sonra tekrar deneyin." },
-        { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
-      );
+    if (!isAdmin) {
+      const rateLimit = await checkRateLimitAsync(`social-upload:v2:${profile.id}`, 60, 60 * 60_000);
+      if (!rateLimit.allowed) {
+        return NextResponse.json(
+          { error: "Bu saat için medya yükleme sınırına ulaştınız. Lütfen daha sonra tekrar deneyin." },
+          { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
+        );
+      }
     }
 
     const contentTypeHeader = request.headers.get("content-type") ?? "";

@@ -187,6 +187,7 @@ export default async function StudentPage() {
           allowDevActivate={data.allowDevActivate}
           groups={data.planGroups}
           isPremium={data.isPremium}
+          isUnlimited={data.isUnlimited}
           userCreatedAt={data.userCreatedAt}
         />
       ) : null}
@@ -203,6 +204,7 @@ async function getStudentDashboardData(): Promise<{
   streakDays: number;
   totalPoints: number;
   isPremium: boolean;
+  isUnlimited?: boolean;
   allowDevActivate: boolean;
   gradeLevel: string | null;
   city: string | null;
@@ -390,6 +392,7 @@ async function getStudentDashboardData(): Promise<{
     streakDays: Math.max(0, (profile as unknown as { streak_days?: number }).streak_days ?? 0),
     totalPoints: profile.total_points,
     isPremium: subscription.isPremium,
+    isUnlimited: Boolean(subscription.isUnlimited || subscription.isAdmin),
     allowDevActivate: canUseDevBillingBypass(),
     gradeLevel: profile.grade_level,
     city: profileLoc.city ?? null,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { openPremiumPrepUrl } from "@/lib/domain/premium-prep";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +19,8 @@ export async function GET(_request: Request, context: RouteContext) {
       return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
     }
 
-    if (profile.role !== "student" && profile.role !== "parent") {
+    const isAdmin = await tryIsCurrentUserPlatformAdmin(supabase);
+    if (!isAdmin && profile.role !== "student" && profile.role !== "parent") {
       return NextResponse.json(
         { error: "Yazılı hazırlık kaynakları yalnızca öğrenci ve veli hesapları için açılır." },
         { status: 403 },

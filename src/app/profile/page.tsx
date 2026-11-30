@@ -181,6 +181,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           hidePrices={billingSection.hidePrices}
           isPremium={billingSection.isPremium}
           isTrial={billingSection.isTrial}
+          isUnlimited={billingSection.isUnlimited}
           organizationName={billingSection.organizationName}
           organizationType={billingSection.organizationType}
           userCreatedAt={profile.userCreatedAt}

@@ -14,6 +14,7 @@ export type ProfileBillingSectionProps = {
   hidePrices: boolean;
   isPremium: boolean;
   isTrial: boolean;
+  isUnlimited?: boolean;
   userCreatedAt: string | null;
   allowDevActivate: boolean;
   organizationType: EducationOrganizationType | null;
@@ -45,6 +46,7 @@ export async function getProfileBillingSection(
     hidePrices: shouldHideOrganizationPlanPrices(organizationType),
     isPremium: subscription.isPremium,
     isTrial: Boolean(subscription.isTrial),
+    isUnlimited: Boolean(subscription.isUnlimited || subscription.isAdmin),
     userCreatedAt: profile.created_at ?? null,
     allowDevActivate: canUseDevBillingBypass(),
     organizationType,

@@ -25,6 +25,8 @@ type ZigoPlusPlansSectionProps = {
   hidePrices?: boolean;
   isPremium?: boolean;
   isTrial?: boolean;
+  isUnlimited?: boolean;
+  isAdmin?: boolean;
   userCreatedAt?: string | Date | null;
   allowDevActivate?: boolean;
   organizationType?: EducationOrganizationType | null;
@@ -36,6 +38,8 @@ export function ZigoPlusPlansSection({
   hidePrices = false,
   isPremium = false,
   isTrial = false,
+  isUnlimited = false,
+  isAdmin = false,
   userCreatedAt = null,
   allowDevActivate = false,   
   organizationType = null,
@@ -78,8 +82,12 @@ export function ZigoPlusPlansSection({
   if (isPremium && !isTrial) {
     return (
       <section className="-mx-4 border-t border-amber-200 bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-5 text-night">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-night/70">{b.plusActiveEyebrow}</p>
-        <p className="mt-1 text-lg font-black">{b.plusActiveTitle}</p>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-night/70">
+          {isAdmin || isUnlimited ? "YÖNETİCİ HESABI" : b.plusActiveEyebrow}
+        </p>
+        <p className="mt-1 text-lg font-black">
+          {isAdmin || isUnlimited ? "Sınırsız Zigo Plus Aktif" : b.plusActiveTitle}
+        </p>
       </section>
     );
   }

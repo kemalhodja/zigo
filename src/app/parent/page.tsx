@@ -38,6 +38,7 @@ export default async function ParentPage() {
   const {
     mode,
     isPremium,
+    isUnlimited,
     allowDevActivate,
     planGroups,
     children,
@@ -215,6 +216,7 @@ export default async function ParentPage() {
           allowDevActivate={allowDevActivate}
           groups={planGroups}
           isPremium={isPremium}
+          isUnlimited={isUnlimited}
           userCreatedAt={userCreatedAt}
         />
       ) : null}
@@ -227,6 +229,7 @@ async function getParentData(): Promise<{
   mode: "parent" | "preview" | "role-preview" | "signed-out";
   pendingApprovals: Awaited<ReturnType<typeof getPendingParentRedemptions>>;
   isPremium: boolean;
+  isUnlimited?: boolean;
   allowDevActivate: boolean;
   childActivityById: Record<string, Awaited<ReturnType<typeof getChildActivity>>>;
   gradeLevel: string | null;
@@ -348,6 +351,7 @@ async function getParentData(): Promise<{
     mode: "parent",
     pendingApprovals,
     isPremium: subscription.isPremium,
+    isUnlimited: Boolean(subscription.isUnlimited || subscription.isAdmin),
     allowDevActivate: canUseDevBillingBypass(),
     childActivityById: Object.fromEntries(activityEntries),
     gradeLevel: profile.grade_level,

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { respondWithDomainError } from "@/lib/domain/api-errors";
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { getUserSubscription } from "@/lib/domain/subscription";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
@@ -67,6 +68,8 @@ export async function POST(request: Request) {
     }
 
     const subscription = await getUserSubscription(supabase, profile.id);
+    const isAdmin = Boolean(subscription.isAdmin) || (await tryIsCurrentUserPlatformAdmin(supabase));
+    const hasPlus = isAdmin || subscription.isPremium;
     const now = Date.now();
     let syncedCount = 0;
     let skippedCount = 0;
@@ -81,7 +84,7 @@ export async function POST(request: Request) {
       let handled = false;
 
       if (typeof data.played_seconds === "number" && Number.isFinite(data.played_seconds) && data.played_seconds > 0) {
-        if (profile.role === "student") {
+        if (!isAdmin && profile.role === "student") {
           const safeSeconds = Math.min(Math.floor(data.played_seconds), 900);
           const { error: rpcErr } = await (supabase as unknown as {
             rpc: (fn: string, args: Record<string, string | number>) => Promise<{ error: { message: string } | null }>;
@@ -106,7 +109,7 @@ export async function POST(request: Request) {
         rawScore >= 0 &&
         rawScore <= MAX_SCORE
       ) {
-        if (!subscription.isPremium) {
+        if (!hasPlus) {
           skippedCount++;
           continue;
         }

@@ -128,4 +128,31 @@ describe("admin-billing-grant", () => {
       p_tier: "free",
     });
   });
+
+  it("blocks downgrading platform admin accounts to free", async () => {
+    const adminUserSupabase = {
+      rpc: vi.fn((method: string) => {
+        if (method === "current_user_is_platform_admin") {
+          return Promise.resolve({ data: true, error: null });
+        }
+        return Promise.resolve({ data: null, error: null });
+      }),
+      from: vi.fn((table: string) => {
+        if (table === "platform_admins") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: () => Promise.resolve({ data: { user_id: userId }, error: null }),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+    } as unknown as Parameters<typeof adminUpdateSubscriptionTier>[0];
+
+    await expect(
+      adminUpdateSubscriptionTier(adminUserSupabase, { userId, tier: "free" }),
+    ).rejects.toThrow("Platform admin hesaplarının sınırsız Zigo Plus aboneliği kaldırılamaz.");
+  });
 });

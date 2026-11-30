@@ -362,6 +362,12 @@ export async function getUser360Details(
           .neq("id", userId)
           .limit(5) as Promise<AnyResult>)
       : Promise.resolve({ data: [], error: null } as AnyResult),
+
+    // 9: Platform admin check
+    c.from("platform_admins")
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle() as Promise<AnyResult>,
   ]);
 
   const batch2: Promise<SettledResult[]> = Promise.allSettled([
@@ -423,7 +429,7 @@ export async function getUser360Details(
 
 
 
-  const [subRes, grantsRes, transfersRes, violationsRes, reportsRes, messagesRes, notesRes, feedbackRes, relatedUsersRes] = b1;
+  const [subRes, grantsRes, transfersRes, violationsRes, reportsRes, messagesRes, notesRes, feedbackRes, relatedUsersRes, platformAdminRes] = b1;
   const [postsRes, gameLimitsRes, gameProgressRes, quizAttemptsRes, consentRes, lessonReqsRes, interestsRes, childrenRes] = b2;
 
 
@@ -434,14 +440,19 @@ export async function getUser360Details(
   const getSingle = (r: SettledResult): Record<string, unknown> | null =>
     r.status === "fulfilled" ? ((r.value as AnyResult).data as Record<string, unknown> | null) : null;
 
+  const isPlatformAdminUser = Boolean(getSingle(platformAdminRes)?.user_id);
+  if (isPlatformAdminUser) {
+    user.is_premium = true;
+  }
+
   // Parse results safely
   const subData = getSingle(subRes);
   const subscription: User360Subscription = {
-    plan_slug: String(subData?.plan_slug ?? (user.is_premium ? "zigo_plus" : "free")),
-    status: String(subData?.status ?? (user.is_premium ? "active" : "inactive")),
-    current_period_end: subData?.current_period_end ? String(subData.current_period_end) : null,
-    trial_end: subData?.trial_ends_at ? String(subData.trial_ends_at) : null,
-    is_active: user.is_premium || String(subData?.status) === "active",
+    plan_slug: isPlatformAdminUser ? "zigo_plus_unlimited_admin" : String(subData?.plan_slug ?? (user.is_premium ? "zigo_plus" : "free")),
+    status: isPlatformAdminUser ? "active" : String(subData?.status ?? (user.is_premium ? "active" : "inactive")),
+    current_period_end: isPlatformAdminUser ? null : (subData?.current_period_end ? String(subData.current_period_end) : null),
+    trial_end: isPlatformAdminUser ? null : (subData?.trial_ends_at ? String(subData.trial_ends_at) : null),
+    is_active: isPlatformAdminUser || user.is_premium || String(subData?.status) === "active",
   };
 
   const billingGrants: User360BillingGrant[] = getRows(grantsRes).map((g) => ({

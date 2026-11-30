@@ -9,17 +9,20 @@ export type UserSubscription = {
   isPremium: boolean;
   isTrial?: boolean;
   trialDaysRemaining?: number;
+  isAdmin?: boolean;
+  isUnlimited?: boolean;
 };
 
 /**
  * Kullanıcının abonelik durumunu döndürür.
  *
- * ÜÇ KAYNAĞI birden kontrol eder — herhangi biri true ise isPremium=true:
+ * DÖRT KAYNAĞI birden kontrol eder — herhangi biri true ise isPremium=true:
+ *  0. platform_admins tablosu → Platform adminleri her zaman sınırsız Zigo Plus sahibidir
  *  1. user_subscriptions tablosu (tier = 'zigo_plus' VEYA status = 'active' / 'trialing')
  *     - Multi-row toleranslı: Tekil satır hatası (PGRST116) vermez, son kayıtları tarar.
  *     - Hem current_period_end hem de expires_at sütunlarını kontrol eder.
  *  2. users.is_premium = true (admin grant / mobil satın alma / Stripe webhook)
- *  3. 7 günlük kayıt denemesi (users.created_at < 7 gün önce)
+ *  3. Kayıt denemesi (öğretmen/kurum için 30 gün, öğrenci/veli için 7 gün)
  *
  * Admin (Service Role) client kullanır — RLS hiçbir zaman aboneliği gizleyemez.
  */
@@ -29,6 +32,28 @@ export async function getUserSubscription(
 ): Promise<UserSubscription> {
   // Admin client: RLS'yi tamamen bypass eder.
   const db = createAdminClient() ?? supabase;
+
+  // ── Kaynak 0: platform_admins (Sınırsız Admin Zigo Plus) ─────────────────
+  try {
+    const { data: adminRow, error: adminErr } = await db
+      .from("platform_admins")
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (!adminErr && adminRow?.user_id) {
+      return {
+        tier: "zigo_plus",
+        isPremium: true,
+        isTrial: false,
+        trialDaysRemaining: 0,
+        isAdmin: true,
+        isUnlimited: true,
+      };
+    }
+  } catch {
+    // Mocked clients or missing table fallback
+  }
 
   // ── Kaynak 1: user_subscriptions tablosu ─────────────────────────────────
   try {

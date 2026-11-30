@@ -401,6 +401,8 @@ type SubscriptionState = {
   isLoading: boolean;
   role: RoleKey | null;
   userCreatedAt: string | null;
+  isAdmin?: boolean;
+  isUnlimited?: boolean;
 };
 
 function usePricingSubscription(): SubscriptionState {
@@ -432,6 +434,34 @@ function usePricingSubscription(): SubscriptionState {
             });
           }
           return;
+        }
+
+        // 0. platform_admins kontrolü (sınırsız Plus)
+        try {
+          const { data: adminRow } = await supabase
+            .from("platform_admins")
+            .select("user_id")
+            .eq("user_id", user.id)
+            .maybeSingle();
+          if (adminRow?.user_id) {
+            const { data: roleData } = await supabase.from("users").select("role, created_at").eq("id", user.id).maybeSingle();
+            const userRole = (roleData?.role && roleData.role in ROLE_PLANS ? roleData.role : null) as RoleKey | null;
+            if (mounted) {
+              setState({
+                isPremium: true,
+                isTrial: false,
+                trialDaysRemaining: 0,
+                isLoading: false,
+                role: userRole,
+                userCreatedAt: roleData?.created_at ?? null,
+                isAdmin: true,
+                isUnlimited: true,
+              });
+            }
+            return;
+          }
+        } catch {
+          // silent
         }
 
         // 1. user_subscriptions kontrolü (multi-row toleranslı)
@@ -602,7 +632,7 @@ function usePricingSubscription(): SubscriptionState {
 }
 
 export default function PricingPage() {
-  const { isPremium, isTrial, trialDaysRemaining, isLoading, role: userRole, userCreatedAt } = usePricingSubscription();
+  const { isPremium, isTrial, trialDaysRemaining, isLoading, role: userRole, userCreatedAt, isAdmin, isUnlimited } = usePricingSubscription();
   const [selectedRole, setSelectedRole] = useState<RoleKey | null>("student");
 
   // Kullanıcının kayıtlı rolü varsa otomatik olarak sadece kendi rolünü seç ve göster
@@ -877,12 +907,22 @@ export default function PricingPage() {
                 : "Rolünüze göre özel fiyatlandırma. Öğrencilerde ilk 7 gün, öğretmenlerde ilk 30 gün %50 indirim (Promo: ZIGO50)"}
             </p>
 
-            {isTrial && trialDaysRemaining > 0 && (
+            {isAdmin || isUnlimited ? (
+              <div className="mt-5 inline-flex items-center gap-2.5 rounded-full bg-emerald-500/10 px-4 py-2 text-sm font-black text-emerald-800 border border-emerald-500/30 shadow-sm backdrop-blur-md">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-400 text-night text-xs">👑</span>
+                <span>Yönetici Hesabı: <strong>Sınırsız Zigo Plus Aktif</strong></span>
+              </div>
+            ) : isPremium && !isTrial ? (
+              <div className="mt-5 inline-flex items-center gap-2.5 rounded-full bg-amber-500/10 px-4 py-2 text-sm font-black text-amber-800 border border-amber-500/30 shadow-sm backdrop-blur-md">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-night text-xs">✨</span>
+                <span>Zigo Plus Aboneliğiniz <strong>Aktif</strong></span>
+              </div>
+            ) : isTrial && trialDaysRemaining > 0 ? (
               <div className="mt-5 inline-flex items-center gap-2.5 rounded-full bg-amber-500/10 px-4 py-2 text-sm font-black text-amber-800 border border-amber-500/30 shadow-sm backdrop-blur-md">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-night text-xs">⏳</span>
                 <span>{userRole === "teacher" ? "30 Günlük" : "7 Günlük"} Denemenizin Bitmesine <strong>{trialDaysRemaining} Gün Kaldı</strong> (%50 İndirim Fırsatı)</span>
               </div>
-            )}
+            ) : null}
 
             {isNativeClient && (
               <div className="mt-6 flex flex-col items-center justify-center gap-2">

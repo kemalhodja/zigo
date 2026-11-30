@@ -573,6 +573,7 @@ export default async function TeacherPage({
         groups={planGroups}
         hidePrices={shouldHideOrganizationPlanPrices(organizationType)}
         isPremium={teacherCreatorPlus}
+        isUnlimited={Boolean(subscription.isUnlimited || subscription.isAdmin)}
         organizationName={profile.full_name}
         organizationType={organizationType}
         userCreatedAt={profile.created_at ?? undefined}

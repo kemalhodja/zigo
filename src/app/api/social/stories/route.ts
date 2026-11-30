@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { extractErrorMessage } from "@/lib/domain/api-errors";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { createStory, createStorySchema, getActiveStories } from "@/lib/domain/social";
@@ -27,16 +28,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (profile.role !== "teacher" || !profile.is_verified) {
+    const isAdmin = await tryIsCurrentUserPlatformAdmin(supabase);
+    if (!isAdmin && (profile.role !== "teacher" || !profile.is_verified)) {
       return NextResponse.json({ error: "Only verified teachers can create stories." }, { status: 403 });
     }
 
-    const rateLimit = await checkRateLimitAsync(`social-story:${profile.id}`, 10, 60_000);
-    if (!rateLimit.allowed) {
-      return NextResponse.json(
-        { error: "Çok sık hikaye paylaştın. Lütfen biraz bekle.", code: "RATE_LIMITED" },
-        { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
-      );
+    if (!isAdmin) {
+      const rateLimit = await checkRateLimitAsync(`social-story:${profile.id}`, 10, 60_000);
+      if (!rateLimit.allowed) {
+        return NextResponse.json(
+          { error: "Çok sık hikaye paylaştın. Lütfen biraz bekle.", code: "RATE_LIMITED" },
+          { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
+        );
+      }
     }
 
     const body = createStorySchema.parse(await request.json());

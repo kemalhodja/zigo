@@ -4,6 +4,7 @@ import { z } from "zod";
 
 const safeRevalidateTag = revalidateTag as unknown as (tag: string) => void;
 
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { extractErrorMessage, respondWithDomainError } from "@/lib/domain/api-errors";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { createSocialPost, createSocialPostSchema, deleteSocialPost, getSocialFeed, SOCIAL_FEED_CACHE_TAG, socialFeedCacheTag, updateSocialPost, updateSocialPostSchema } from "@/lib/domain/social";
@@ -118,23 +119,27 @@ export async function POST(request: Request) {
       "parent",
     ]);
 
-    if (!ALLOWED_PUBLISHER_ROLES.has(profile.role)) {
+    const subscription = await getUserSubscription(supabase, profile.id);
+    const isAdmin = Boolean(subscription?.isAdmin) || (await tryIsCurrentUserPlatformAdmin(supabase));
+
+    if (!isAdmin && !ALLOWED_PUBLISHER_ROLES.has(profile.role)) {
       console.warn("[SERVER_POST_REJECTED] Role check failed:", profile.role);
       return NextResponse.json({ error: "Gönderi paylaşmak için öğretmen, yayıncı/kurum, veya Zigo Plus abonesi öğrenci/veli hesabı gereklidir." }, { status: 403 });
     }
 
-    const rateLimit = await checkRateLimitAsync(`social-post:${profile.id}`, 10, 60_000);
-    if (!rateLimit.allowed) {
-      return NextResponse.json(
-        { error: "Çok hızlı gönderi paylaşıyorsun. Lütfen 1 dakika bekle.", code: "RATE_LIMITED" },
-        { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
-      );
+    if (!isAdmin) {
+      const rateLimit = await checkRateLimitAsync(`social-post:${profile.id}`, 10, 60_000);
+      if (!rateLimit.allowed) {
+        return NextResponse.json(
+          { error: "Çok hızlı gönderi paylaşıyorsun. Lütfen 1 dakika bekle.", code: "RATE_LIMITED" },
+          { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
+        );
+      }
     }
 
-    const subscription = await getUserSubscription(supabase, profile.id);
-    const isSubscribed = Boolean(subscription?.isPremium || profile.is_premium === true);
+    const isSubscribed = Boolean(isAdmin || subscription?.isPremium || profile.is_premium === true);
 
-    if (profile.role === "student" || profile.role === "parent") {
+    if (!isAdmin && (profile.role === "student" || profile.role === "parent")) {
       if (!isSubscribed) {
         console.warn("[SERVER_POST_REJECTED] Unsubscribed student/parent attempted post creation:", profile.id);
         return NextResponse.json(
@@ -144,7 +149,7 @@ export async function POST(request: Request) {
       }
     }
 
-    if (profile.role === "teacher" && !profile.is_verified) {
+    if (!isAdmin && profile.role === "teacher" && !profile.is_verified) {
       console.warn("[SERVER_POST_REJECTED] Unverified teacher attempted post creation:", profile.id);
       return NextResponse.json(
         { error: "Gönderi yayınlama yetkiniz bulunmuyor. Yalnızca doğrulanmış öğretmenler gönderi paylaşabilir. Hesabınızı /admin panelinden doğrulayabilirsiniz." },
@@ -175,12 +180,15 @@ export async function POST(request: Request) {
     const isCreator = !isStudentOrParent; // teacher, education_institution, education_platform, publisher
 
     // Paylaşım Limitleri:
+    // - Platform Admin: SINIRSIZ (Infinity)
     // - Öğrenci & Veli (Zigo Plus): Günde maksimum 2 gönderi
     // - İçerik Üreticileri (Öğretmen, Kurum, Platform, Yayınevi):
     //     * Abone ise: SINIRSIZ (Infinity)
     //     * Abone değilse: Günde 1 gönderi (MAX_DAILY_POSTS = 1)
     let MAX_DAILY_POSTS = 1;
-    if (isStudentOrParent) {
+    if (isAdmin) {
+      MAX_DAILY_POSTS = Infinity;
+    } else if (isStudentOrParent) {
       MAX_DAILY_POSTS = 2;
     } else if (isCreator) {
       MAX_DAILY_POSTS = isSubscribed ? Infinity : 1;
@@ -200,13 +208,13 @@ export async function POST(request: Request) {
 
     if (socialPostRequiresTeacherCreatorPlus(body)) {
       if (body.premiumPrepLabel || body.premiumPrepUrl) {
-        assertTeacherCreatorPlus(subscription, profile.role, "yazılı hazırlık linki");
+        assertTeacherCreatorPlus(subscription, profile.role, "yazılı hazırlık linki", { isPlatformAdmin: isAdmin });
       }
       if (body.sponsoredLabel || body.sponsoredTargetUrl) {
-        assertTeacherCreatorPlus(subscription, profile.role, "sponsorlu reklam");
+        assertTeacherCreatorPlus(subscription, profile.role, "sponsorlu reklam", { isPlatformAdmin: isAdmin });
       }
       if (body.postType === "quiz" || body.quizId) {
-        assertTeacherCreatorPlus(subscription, profile.role, "quiz gönderisi");
+        assertTeacherCreatorPlus(subscription, profile.role, "quiz gönderisi", { isPlatformAdmin: isAdmin });
       }
     }
 

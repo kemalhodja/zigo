@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { createClient } from "@/lib/supabase/server";
 
 function turkeyDateString() {
@@ -25,6 +26,10 @@ export async function POST(request: Request) {
     }
 
     const admin = supabase;
+    const isAdmin = await tryIsCurrentUserPlatformAdmin(supabase);
+    if (isAdmin) {
+      return NextResponse.json({ ok: true, tracked: false, reason: "platform_admin" });
+    }
 
     const { data: userData } = await admin
       .from("users")

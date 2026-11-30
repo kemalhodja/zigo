@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { isNightBanActive, turkeyHourAndDate } from "@/lib/domain/game-limits";
 import { resolveStudentGameLimits } from "@/lib/domain/game-limits-server";
 import { getUserSubscription } from "@/lib/domain/subscription";
@@ -38,7 +39,8 @@ export async function POST(request: Request) {
     }
 
     const subscription = await getUserSubscription(supabase, authData.user.id);
-    if (!subscription.isPremium) {
+    const isAdmin = Boolean(subscription.isAdmin) || (await tryIsCurrentUserPlatformAdmin(supabase));
+    if (!isAdmin && !subscription.isPremium) {
       return NextResponse.json(
         { success: false, message: "Oyun Salonunu kullanmak için Zigo Plus aboneliği gereklidir." },
         { status: 403 },
@@ -70,7 +72,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Kullanıcı bulunamadı." }, { status: 404 });
     }
 
-    if (user.role === "student") {
+    if (!isAdmin && user.role === "student") {
       const limits = await resolveStudentGameLimits(authData.user.id);
       if (isNightBanActive(turkeyHour, limits)) {
         return NextResponse.json(
@@ -115,7 +117,7 @@ export async function POST(request: Request) {
       }
     }
 
-    if (played_seconds && typeof played_seconds === "number" && played_seconds > 0) {
+    if (!isAdmin && user.role === "student" && played_seconds && typeof played_seconds === "number" && played_seconds > 0) {
       const safeSeconds = Math.min(Math.floor(played_seconds), 900);
       if (safeSeconds > 0) {
         await (adminDb as unknown as {

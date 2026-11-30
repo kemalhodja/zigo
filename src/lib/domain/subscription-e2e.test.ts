@@ -248,4 +248,104 @@ describe("Subscription End-to-End Resolution Engine", () => {
     expect(sub.tier).toBe("free");
     expect(sub.isTrial).toBe(false);
   });
+
+  it("resolves permanent unlimited zigo_plus for platform admins", async () => {
+    const mockSupabase = {
+      from: vi.fn((table: string) => {
+        if (table === "platform_admins") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: () =>
+                  Promise.resolve({
+                    data: { user_id: "admin-user-1" },
+                    error: null,
+                  }),
+              }),
+            }),
+          };
+        }
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => ({
+                limit: () => Promise.resolve({ data: [], error: null }),
+              }),
+              maybeSingle: () => Promise.resolve({ data: null, error: null }),
+            }),
+          }),
+        };
+      }),
+    } as unknown as Parameters<typeof getUserSubscription>[0];
+
+    const sub = await getUserSubscription(mockSupabase, "admin-user-1");
+    expect(sub.isPremium).toBe(true);
+    expect(sub.tier).toBe("zigo_plus");
+    expect(sub.isTrial).toBe(false);
+    expect(sub.isAdmin).toBe(true);
+    expect(sub.isUnlimited).toBe(true);
+    expect(sub.trialDaysRemaining).toBe(0);
+  });
+
+  it("platform admin status overrides expired user_subscriptions and non-premium user row", async () => {
+    const mockSupabase = {
+      from: vi.fn((table: string) => {
+        if (table === "platform_admins") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: () =>
+                  Promise.resolve({
+                    data: { user_id: "admin-overrides" },
+                    error: null,
+                  }),
+              }),
+            }),
+          };
+        }
+        if (table === "user_subscriptions") {
+          return {
+            select: () => ({
+              eq: () => ({
+                order: () => ({
+                  limit: () =>
+                    Promise.resolve({
+                      data: [
+                        {
+                          tier: "free",
+                          status: "canceled",
+                          current_period_end: new Date(Date.now() - 86400000).toISOString(),
+                        },
+                      ],
+                      error: null,
+                    }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "users") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: () =>
+                  Promise.resolve({
+                    data: { is_premium: false, created_at: "2020-01-01T00:00:00.000Z" },
+                    error: null,
+                  }),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+    } as unknown as Parameters<typeof getUserSubscription>[0];
+
+    const sub = await getUserSubscription(mockSupabase, "admin-overrides");
+    expect(sub.isPremium).toBe(true);
+    expect(sub.tier).toBe("zigo_plus");
+    expect(sub.isTrial).toBe(false);
+    expect(sub.isAdmin).toBe(true);
+    expect(sub.isUnlimited).toBe(true);
+  });
 });
