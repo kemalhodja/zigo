@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 
 import { SharedLinkPaywallModal } from "@/components/shared-link-paywall-modal";
-import type { ParsedExternalLink } from "@/lib/domain/social";
+import type { ParsedExternalLink } from "@/lib/domain/social-links";
 import { useSubscriptionStatus } from "@/lib/hooks/use-subscription-status";
 
 type ReelExternalLinkButtonProps = {

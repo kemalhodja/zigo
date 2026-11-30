@@ -4,7 +4,7 @@ import { ExternalLinkIcon, GlobeIcon, LockIcon, PlayIcon } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
 import { SharedLinkPaywallModal } from "@/components/shared-link-paywall-modal";
-import { classifyExternalLink } from "@/lib/domain/social";
+import { classifyExternalLink } from "@/lib/domain/social-links";
 import { useSubscriptionStatus } from "@/lib/hooks/use-subscription-status";
 
 interface ExternalLinkCardProps {

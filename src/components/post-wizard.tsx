@@ -30,7 +30,7 @@ import {
 import { type UploadPhase,useUploadPipeline } from "@/lib/client/use-upload-pipeline";
 import { displayEducationAreaName } from "@/lib/domain/education-catalog";
 import { INDIVIDUAL_GRADE_LEVEL_OPTIONS } from "@/lib/domain/grade-level";
-import { classifyExternalLink } from "@/lib/domain/social";
+import { classifyExternalLink } from "@/lib/domain/social-links";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
