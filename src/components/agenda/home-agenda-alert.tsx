@@ -2,9 +2,12 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { buildAgendaAlertSummary } from "@/lib/domain/agenda/service";
-import { getStoredAgenda, migrateAgendaStorage } from "@/lib/domain/agenda/storage";
-import type { AgendaAlertSummary } from "@/lib/domain/agenda/types";
+import {
+  buildAgendaAlertSummary,
+  getStoredAgenda,
+  migrateAgendaStorage,
+  type AgendaAlertSummary,
+} from "@/lib/domain/agenda";
 
 type HomeAgendaAlertProps = {
   viewerRole?: string | null;

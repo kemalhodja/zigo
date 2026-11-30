@@ -469,17 +469,20 @@ export async function createComment(
   }
 
   if (pd?.subscribers_only_comments && pd.author_id !== input.userId) {
-    const { data: subData } = await ((supabase as any).from("creator_subscriptions") as unknown as {
-      select: (cols: string) => {
-        eq: (col: string, val: string) => {
-          eq: (col2: string, val2: string) => {
-            eq: (col3: string, val3: string) => {
-              maybeSingle: () => Promise<{ data: { id: string; expires_at: string | null } | null }>;
+    const { data: subData } = await (supabase as unknown as {
+      from: (table: string) => {
+        select: (cols: string) => {
+          eq: (col: string, val: string) => {
+            eq: (col2: string, val2: string) => {
+              eq: (col3: string, val3: string) => {
+                maybeSingle: () => Promise<{ data: { id: string; expires_at: string | null } | null }>;
+              };
             };
           };
         };
       };
     })
+      .from("creator_subscriptions")
       .select("id, expires_at")
       .eq("creator_id", pd.author_id)
       .eq("subscriber_id", input.userId)

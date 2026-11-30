@@ -15,6 +15,32 @@ const schedulePlanSchema = z.object({
   classGroupId: z.string().uuid().optional(),
 });
 
+type ScheduleTableClient = {
+  from: (table: string) => {
+    select: (cols: string) => {
+      eq: (col: string, val: unknown) => {
+        gte: (col: string, val: unknown) => {
+          lte: (col: string, val: unknown) => {
+            order: (col: string, opts: unknown) => {
+              limit: (n: number) => Promise<{ data: unknown[] | null; error: unknown }>;
+            };
+          };
+        };
+      };
+    };
+    insert: (values: unknown) => {
+      select: (cols: string) => {
+        single: () => Promise<{ data: { id: string }; error: unknown }>;
+      };
+    };
+    delete: () => {
+      eq: (col: string, val: unknown) => {
+        eq: (col: string, val: unknown) => Promise<{ error: unknown }>;
+      };
+    };
+  };
+};
+
 export async function GET(request: Request) {
   try {
     const supabase = await createClient();
@@ -25,7 +51,8 @@ export async function GET(request: Request) {
     const from = searchParams.get("from") ?? new Date().toISOString();
     const to = searchParams.get("to") ?? new Date(Date.now() + 30 * 86_400_000).toISOString();
 
-    const { data, error } = await (supabase as any)
+    const db = supabase as unknown as ScheduleTableClient;
+    const { data, error } = await db
       .from("lesson_plans")
       .select("*")
       .eq("teacher_id", profile.id)
@@ -59,7 +86,8 @@ export async function POST(request: Request) {
 
     const { title, subject, description, startDate, endDate, recurrence, color, classGroupId } = parsed.data;
 
-    const { data, error } = await (supabase as any)
+    const db = supabase as unknown as ScheduleTableClient;
+    const { data, error } = await db
       .from("lesson_plans")
       .insert({
         teacher_id: profile.id,
@@ -96,7 +124,8 @@ export async function DELETE(request: Request) {
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "ID gerekli." }, { status: 400 });
 
-    const { error } = await (supabase as any)
+    const db = supabase as unknown as ScheduleTableClient;
+    const { error } = await db
       .from("lesson_plans")
       .delete()
       .eq("id", id)

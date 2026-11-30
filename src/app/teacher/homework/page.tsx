@@ -211,16 +211,18 @@ export default function TeacherHomeworkPage() {
         {/* Filter Pills */}
         <div className="flex items-center justify-between">
           <div className="flex gap-1.5 rounded-xl bg-slate-200/60 p-1">
-            {[
-              { id: "all", label: "Tüm Ödevler" },
-              { id: "active", label: "Aktif Sürenler" },
-              { id: "completed", label: "Tamamlananlar" },
-            ].map((tab) => (
+            {(
+              [
+                { id: "all", label: "Tüm Ödevler" },
+                { id: "active", label: "Aktif Sürenler" },
+                { id: "completed", label: "Tamamlananlar" },
+              ] as const
+            ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => {
-                  setFilter(tab.id as any);
+                  setFilter(tab.id);
                   triggerHaptic("click");
                 }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-black transition ${

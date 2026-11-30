@@ -291,10 +291,19 @@ export async function getUser360Details(
   type AnyResult = { data: unknown; error: unknown };
   type SettledResult = PromiseSettledResult<AnyResult>;
 
-  // Cast client to any to prevent TypeScript from recursing into Supabase's
-  // deeply nested generic types (especially on tables with many columns).
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const c = client as any;
+  // Cast client to a minimal non-recursive query interface to prevent TypeScript from recursing into
+  // Supabase's deeply nested generic types (especially on tables with many columns).
+  type LooseQueryBuilder = Promise<AnyResult> & {
+    select: (cols: string, opts?: Record<string, unknown>) => LooseQueryBuilder;
+    eq: (col: string, val: unknown) => LooseQueryBuilder;
+    neq: (col: string, val: unknown) => LooseQueryBuilder;
+    or: (filter: string) => LooseQueryBuilder;
+    in: (col: string, vals: unknown[]) => LooseQueryBuilder;
+    order: (col: string, opts?: Record<string, unknown>) => LooseQueryBuilder;
+    limit: (n: number) => LooseQueryBuilder;
+    maybeSingle: () => Promise<AnyResult>;
+  };
+  const c = client as unknown as { from: (table: string) => LooseQueryBuilder };
 
   const batch1: Promise<SettledResult[]> = Promise.allSettled([
     // 0: Subscription

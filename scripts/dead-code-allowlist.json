@@ -49,7 +49,8 @@
     "set-admin.mjs",
     "supabase-auth-cutover-check.mjs",
     "vercel-detach-zigo.mjs",
-    "diag-smoke.mjs"
+    "diag-smoke.mjs",
+    "reset-subscriptions-to-free.mjs"
   ],
   "components": [
     "social-primitives.tsx",
@@ -100,6 +101,37 @@
     "trial-banner.tsx",
     "SubscriptionModal.tsx",
     "game-2048.tsx",
-    "sudoku-game.tsx"
+    "sudoku-game.tsx",
+    "admin-approval-hub.test.tsx",
+    "admin-student-report-modal.tsx",
+    "admin-submitter-profile-card.test.tsx",
+    "agenda-manager.tsx",
+    "home-agenda-alert.tsx",
+    "public-agenda-viewer.tsx",
+    "bank-transfer-checkout-panel.test.tsx",
+    "lgs-page-calculator.tsx",
+    "yks-page-calculator.tsx",
+    "smart-board-presenter.tsx",
+    "pip-pomodoro-widget.tsx",
+    "google-play-badge.test.tsx",
+    "ios-pwa-install-prompt.tsx",
+    "parent-analytics-cockpit.tsx",
+    "interactive-optical-form.tsx",
+    "quiz-print-booklet-modal.tsx",
+    "json-ld.tsx",
+    "topic-mini-quiz.tsx",
+    "topic-search.tsx",
+    "whatsapp-challenge-card.tsx",
+    "custom-shortcuts-bar.test.tsx",
+    "custom-shortcuts-bar.tsx",
+    "shortcut-icon.tsx",
+    "shortcut-manager-modal.tsx",
+    "user-shortcuts-provider.tsx",
+    "ai-question-generator-modal.tsx",
+    "certificate-modal.tsx",
+    "homework-modal.tsx",
+    "math-formula-helper.tsx",
+    "keyboard-shortcuts-modal.tsx",
+    "zigo-plus-plans-section.test.tsx"
   ]
 }

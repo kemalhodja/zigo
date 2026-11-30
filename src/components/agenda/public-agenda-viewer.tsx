@@ -1,9 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { DAYS_OF_WEEK, type DayOfWeek } from "@/lib/domain/agenda/types";
-import { getLessonsForDay, getTodayDayOfWeek } from "@/lib/domain/agenda/service";
-import { getStoredAgenda, type StoredAgendaState } from "@/lib/domain/agenda/storage";
+import {
+  DAYS_OF_WEEK,
+  getLessonsForDay,
+  getStoredAgenda,
+  getTodayDayOfWeek,
+  type DayOfWeek,
+  type StoredAgendaState,
+} from "@/lib/domain/agenda";
 
 type PublicAgendaViewerProps = {
   userId: string;

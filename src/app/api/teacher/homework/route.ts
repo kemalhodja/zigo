@@ -53,7 +53,15 @@ export async function POST(request: Request) {
       note: note ?? null,
     }));
 
-    const { data, error } = await (supabase as any)
+    const db = supabase as unknown as {
+      from: (table: string) => {
+        upsert: (data: unknown, opts: unknown) => {
+          select: (cols: string) => Promise<{ data: Array<{ id: string }> | null; error: unknown }>;
+        };
+      };
+    };
+
+    const { data, error } = await db
       .from("homework_assignments")
       .upsert(rows, { onConflict: "quiz_id,class_group_id" })
       .select("id");
@@ -82,18 +90,28 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const quizId = searchParams.get("quizId");
 
-    let query = (supabase as any)
+    const db = supabase as unknown as {
+      from: (table: string) => {
+        select: (cols: string) => {
+          eq: (col: string, val: unknown) => {
+            order: (col: string, opts: unknown) => {
+              limit: (n: number) => {
+                eq: (col: string, val: unknown) => Promise<{ data: unknown[] | null; error: unknown }>;
+              } & Promise<{ data: unknown[] | null; error: unknown }>;
+            };
+          };
+        };
+      };
+    };
+
+    const baseQuery = db
       .from("homework_assignments")
       .select("id, quiz_id, class_group_id, due_date, note, created_at, quizzes(title)")
       .eq("assigned_by", profile.id)
       .order("created_at", { ascending: false })
       .limit(50);
 
-    if (quizId) {
-      query = query.eq("quiz_id", quizId);
-    }
-
-    const { data, error } = await query;
+    const { data, error } = await (quizId ? baseQuery.eq("quiz_id", quizId) : baseQuery);
 
     if (error) {
       return NextResponse.json({ error: "Ödevler yüklenemedi." }, { status: 500 });

@@ -66,7 +66,12 @@ export function AiQuestionGeneratorModal({
         throw new Error(data.error || "Sorular üretilirken bir hata oluştu.");
       }
 
-      const mapped: DraftQuestion[] = (data.questions || []).map((q: any) => ({
+      const mapped: DraftQuestion[] = ((data.questions || []) as Array<{
+        text: string;
+        options: string[];
+        correctIndex?: number;
+        explanation?: string;
+      }>).map((q) => ({
         text: q.text,
         options: q.options,
         correctIndex: q.correctIndex ?? 0,
@@ -77,8 +82,8 @@ export function AiQuestionGeneratorModal({
 
       setGeneratedPreview(mapped);
       triggerHaptic("success");
-    } catch (err: any) {
-      setError(err.message || "Bağlantı hatası oluştu.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Bağlantı hatası oluştu.");
       triggerHaptic("warn");
     } finally {
       setLoading(false);

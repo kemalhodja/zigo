@@ -234,20 +234,23 @@ export async function checkIsUserSubscribedToCreator(
     }
 
     // Direct table query fallback
-    const { data, error } = await ((db as any).from("creator_subscriptions") as unknown as {
-      select: (cols: string) => {
-        eq: (col: string, val: string) => {
-          eq: (col2: string, val2: string) => {
-            eq: (col3: string, val3: string) => {
-              maybeSingle: () => Promise<{
-                data: { expires_at: string | null } | null;
-                error: unknown;
-              }>;
+    const { data, error } = await (db as unknown as {
+      from: (table: string) => {
+        select: (cols: string) => {
+          eq: (col: string, val: string) => {
+            eq: (col2: string, val2: string) => {
+              eq: (col3: string, val3: string) => {
+                maybeSingle: () => Promise<{
+                  data: { expires_at: string | null } | null;
+                  error: unknown;
+                }>;
+              };
             };
           };
         };
       };
     })
+      .from("creator_subscriptions")
       .select("expires_at")
       .eq("creator_id", creatorId)
       .eq("subscriber_id", userId)
@@ -303,16 +306,19 @@ export async function activateCreatorSubscriptionAfterPayment(
     input.currentPeriodEnd ??
     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  const { data: upsertData, error: upsertErr } = await ((db as any).from("creator_subscriptions") as unknown as {
-    upsert: (
-      vals: Record<string, unknown>,
-      opts: { onConflict: string },
-    ) => {
-      select: (cols: string) => {
-        single: () => Promise<{ data: { id: string } | null; error: unknown }>;
+  const { data: upsertData, error: upsertErr } = await (db as unknown as {
+    from: (table: string) => {
+      upsert: (
+        vals: Record<string, unknown>,
+        opts: { onConflict: string },
+      ) => {
+        select: (cols: string) => {
+          single: () => Promise<{ data: { id: string } | null; error: unknown }>;
+        };
       };
     };
   })
+    .from("creator_subscriptions")
     .upsert(
       {
         creator_id: input.creatorId,
@@ -345,11 +351,14 @@ export async function cancelCreatorSubscriptionByStripeId(
   if (!stripeSubscriptionId) return;
   const db = createAdminClient() ?? supabase;
   try {
-    await ((db as any).from("creator_subscriptions") as unknown as {
-      update: (vals: Record<string, unknown>) => {
-        eq: (col: string, val: string) => Promise<{ error: unknown }>;
+    await (db as unknown as {
+      from: (table: string) => {
+        update: (vals: Record<string, unknown>) => {
+          eq: (col: string, val: string) => Promise<{ error: unknown }>;
+        };
       };
     })
+      .from("creator_subscriptions")
       .update({
         status: "cancelled",
         updated_at: new Date().toISOString(),
@@ -507,13 +516,16 @@ export async function cancelCreatorSubscription(
     }
 
     const db = createAdminClient() ?? supabase;
-    await ((db as any).from("creator_subscriptions") as unknown as {
-      update: (vals: Record<string, unknown>) => {
-        eq: (col: string, val: string) => {
-          eq: (col2: string, val2: string) => Promise<{ error: unknown }>;
+    await (db as unknown as {
+      from: (table: string) => {
+        update: (vals: Record<string, unknown>) => {
+          eq: (col: string, val: string) => {
+            eq: (col2: string, val2: string) => Promise<{ error: unknown }>;
+          };
         };
       };
     })
+      .from("creator_subscriptions")
       .update({
         status: "cancelled",
         updated_at: new Date().toISOString(),
@@ -561,13 +573,16 @@ export async function getCreatorSubscriptionStats(
     }
 
     const settings = await getCreatorSubscriptionSettings(supabase, creatorId);
-    const { count } = await ((db as any).from("creator_subscriptions") as unknown as {
-      select: (cols: string, opts: { count: string; head: boolean }) => {
-        eq: (col: string, val: string) => {
-          eq: (col2: string, val2: string) => Promise<{ count: number | null }>;
+    const { count } = await (db as unknown as {
+      from: (table: string) => {
+        select: (cols: string, opts: { count: string; head: boolean }) => {
+          eq: (col: string, val: string) => {
+            eq: (col2: string, val2: string) => Promise<{ count: number | null }>;
+          };
         };
       };
     })
+      .from("creator_subscriptions")
       .select("id", { count: "exact", head: true })
       .eq("creator_id", creatorId)
       .eq("status", "active");
@@ -608,30 +623,33 @@ export async function getUserSubscribedCreators(
   const db = createAdminClient() ?? supabase;
 
   try {
-    const { data, error } = await ((db as any).from("creator_subscriptions") as unknown as {
-      select: (cols: string) => {
-        eq: (col: string, val: string) => {
-          eq: (col2: string, val2: string) => {
-            order: (col3: string, opts: { ascending: boolean }) => Promise<{
-              data: Array<{
-                id: string;
-                creator_id: string;
-                price_paid: number;
-                status: string;
-                expires_at: string | null;
-                creator?: {
+    const { data, error } = await (db as unknown as {
+      from: (table: string) => {
+        select: (cols: string) => {
+          eq: (col: string, val: string) => {
+            eq: (col2: string, val2: string) => {
+              order: (col3: string, opts: { ascending: boolean }) => Promise<{
+                data: Array<{
                   id: string;
-                  full_name: string;
-                  avatar_url: string | null;
-                  role: string;
-                } | null;
-              }> | null;
-              error: unknown;
-            }>;
+                  creator_id: string;
+                  price_paid: number;
+                  status: string;
+                  expires_at: string | null;
+                  creator?: {
+                    id: string;
+                    full_name: string;
+                    avatar_url: string | null;
+                    role: string;
+                  } | null;
+                }> | null;
+                error: unknown;
+              }>;
+            };
           };
         };
       };
     })
+      .from("creator_subscriptions")
       .select(`
         id,
         creator_id,
@@ -687,30 +705,33 @@ export async function getCreatorSubscribersList(
   const db = createAdminClient() ?? supabase;
 
   try {
-    const { data, error } = await ((db as any).from("creator_subscriptions") as unknown as {
-      select: (cols: string) => {
-        eq: (col: string, val: string) => {
-          eq: (col2: string, val2: string) => {
-            order: (col3: string, opts: { ascending: boolean }) => Promise<{
-              data: Array<{
-                id: string;
-                subscriber_id: string;
-                price_paid: number;
-                created_at: string;
-                expires_at: string | null;
-                subscriber?: {
+    const { data, error } = await (db as unknown as {
+      from: (table: string) => {
+        select: (cols: string) => {
+          eq: (col: string, val: string) => {
+            eq: (col2: string, val2: string) => {
+              order: (col3: string, opts: { ascending: boolean }) => Promise<{
+                data: Array<{
                   id: string;
-                  full_name: string;
-                  avatar_url: string | null;
-                  role: string;
-                } | null;
-              }> | null;
-              error: unknown;
-            }>;
+                  subscriber_id: string;
+                  price_paid: number;
+                  created_at: string;
+                  expires_at: string | null;
+                  subscriber?: {
+                    id: string;
+                    full_name: string;
+                    avatar_url: string | null;
+                    role: string;
+                  } | null;
+                }> | null;
+                error: unknown;
+              }>;
+            };
           };
         };
       };
     })
+      .from("creator_subscriptions")
       .select(`
         id,
         subscriber_id,

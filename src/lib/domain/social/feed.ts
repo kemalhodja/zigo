@@ -746,15 +746,18 @@ export async function getPostComments(
         .filter((id): id is string => Boolean(id));
 
       if (commenterIds.length > 0) {
-        const { data: subRows } = await ((supabase as any).from("creator_subscriptions") as unknown as {
-          select: (cols: string) => {
-            eq: (col: string, val: string) => {
-              in: (col2: string, vals: string[]) => {
-                eq: (col3: string, val3: string) => Promise<{ data: Array<{ subscriber_id: string }> | null }>;
+        const { data: subRows } = await (supabase as unknown as {
+          from: (table: string) => {
+            select: (cols: string) => {
+              eq: (col: string, val: string) => {
+                in: (col2: string, vals: string[]) => {
+                  eq: (col3: string, val3: string) => Promise<{ data: Array<{ subscriber_id: string }> | null }>;
+                };
               };
             };
           };
         })
+          .from("creator_subscriptions")
           .select("subscriber_id")
           .eq("creator_id", postAuthorId)
           .in("subscriber_id", commenterIds)

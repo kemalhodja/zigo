@@ -245,15 +245,18 @@ export async function getHomePosts(): Promise<DisplayPost[]> {
     let creatorSubscribedSet = new Set<string>();
     if (profile && followedAuthorIds.length > 0) {
       try {
-        const { data: creatorSubRows } = await ((feedClient as any).from("creator_subscriptions") as unknown as {
-          select: (cols: string) => {
-            eq: (col: string, val: string) => {
-              in: (col2: string, vals: string[]) => {
-                eq: (col3: string, val3: string) => Promise<{ data: Array<{ creator_id: string }> | null }>;
+        const { data: creatorSubRows } = await (feedClient as unknown as {
+          from: (table: string) => {
+            select: (cols: string) => {
+              eq: (col: string, val: string) => {
+                in: (col2: string, vals: string[]) => {
+                  eq: (col3: string, val3: string) => Promise<{ data: Array<{ creator_id: string }> | null }>;
+                };
               };
             };
           };
         })
+          .from("creator_subscriptions")
           .select("creator_id")
           .eq("subscriber_id", profile.id)
           .in("creator_id", followedAuthorIds)

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requirePlatformAdmin } from "@/lib/domain/admin-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Database } from "@/lib/supabase/database.types";
 
 const updateUserSchema = z.object({
   userId: z.string().uuid(),
@@ -95,8 +96,7 @@ export async function POST(request: Request) {
 
     const { data: updatedUser, error } = await adminClient
       .from("users")
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .update(updatePayload as any)
+      .update(updatePayload as unknown as Database["public"]["Tables"]["users"]["Update"])
       .eq("id", body.userId)
       .select("*")
       .single();

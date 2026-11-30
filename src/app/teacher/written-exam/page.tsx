@@ -322,8 +322,8 @@ export default function WrittenExamPage() {
       saveToLocal(data);
       setShowConfigPanel(false);
       triggerHaptic("success");
-    } catch (err: any) {
-      alert(err.message || "Bir hata oluştu.");
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Bir hata oluştu.");
       triggerHaptic("warn");
     } finally {
       setIsGenerating(false);

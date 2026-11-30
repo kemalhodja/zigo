@@ -12,24 +12,18 @@ import {
   type HomeworkItem,
   type ScheduleLesson,
   getSubjectColor,
-} from "@/lib/domain/agenda/types";
-import {
   getCurrentAndNextClass,
   getLessonsForDay,
   getNationalExamTemplates,
   getTodayDayOfWeek,
   isExamFinished,
   isHomeworkExpired,
-} from "@/lib/domain/agenda/service";
-import {
   playSchoolBell,
   playSuccessChime,
-} from "@/lib/domain/agenda/sound";
-import {
   getStoredAgenda,
   saveAgendaState,
   type StoredAgendaState,
-} from "@/lib/domain/agenda/storage";
+} from "@/lib/domain/agenda";
 
 type AgendaManagerProps = {
   targetUserId?: string;
