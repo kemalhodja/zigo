@@ -159,9 +159,18 @@ export default function TeacherSchedulePage() {
   }
 
   async function deletePlan(id: string) {
-    await fetch(`/api/teacher/schedule?id=${id}`, { method: "DELETE" });
-    setPlans((prev) => prev.filter((p) => p.id !== id));
-    if (navigator.vibrate) navigator.vibrate(10);
+    try {
+      const res = await fetch(`/api/teacher/schedule?id=${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error || "Ders planı silinemedi.");
+        return;
+      }
+      setPlans((prev) => prev.filter((p) => p.id !== id));
+      if (navigator.vibrate) navigator.vibrate(10);
+    } catch {
+      setError("Bağlantı hatası: ders planı silinemedi.");
+    }
   }
 
   function prevMonth() {
@@ -317,7 +326,8 @@ export default function TeacherSchedulePage() {
                 <button
                   type="button"
                   onClick={() => deletePlan(plan.id)}
-                  className="shrink-0 opacity-0 group-hover:opacity-100 transition flex size-7 items-center justify-center rounded-full bg-rose-50 text-rose-500 hover:bg-rose-100"
+                  aria-label="Ders planını sil"
+                  className="shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition flex size-8 items-center justify-center rounded-full bg-rose-50 text-rose-500 hover:bg-rose-100"
                 >
                   <Trash2 className="size-3.5" />
                 </button>

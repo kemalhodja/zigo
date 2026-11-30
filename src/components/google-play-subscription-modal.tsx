@@ -5,7 +5,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { isCapacitorAndroidClient } from "@/lib/client/capacitor-runtime";
-import { isGooglePlayBillingAvailable } from "@/lib/client/google-play-billing";
+import {
+  fetchGooglePlayOfferPrice,
+  type GooglePlayOfferInfo,
+  isGooglePlayBillingAvailable,
+} from "@/lib/client/google-play-billing";
 import { formatTryPrice } from "@/lib/domain/subscription-plans";
 
 export type GooglePlaySubscriptionModalProps = {
@@ -14,7 +18,9 @@ export type GooglePlaySubscriptionModalProps = {
   onConfirm?: (isPromoApplied: boolean) => Promise<void> | void;
   selectedInterval?: "monthly" | "yearly";
   basePriceTry: number;
+  compareAtPriceTry?: number;
   isWithinTrialWindow?: boolean;
+  trialDays?: number;
   planId?: string;
   loading?: boolean;
   errorMessage?: string | null;
@@ -28,7 +34,9 @@ export function GooglePlaySubscriptionModal({
   onConfirm,
   selectedInterval = "monthly",
   basePriceTry,
+  compareAtPriceTry,
   isWithinTrialWindow = false,
+  trialDays = 7,
   planId = "zigo-plus-student-monthly",
   loading: externalLoading = false,
   errorMessage: externalError = null,
@@ -41,10 +49,43 @@ export function GooglePlaySubscriptionModal({
   const [internalLoading, setInternalLoading] = useState(false);
   const [internalError, setInternalError] = useState<string | null>(null);
   const [isNativePlay, setIsNativePlay] = useState(false);
+  const [storeOffer, setStoreOffer] = useState<GooglePlayOfferInfo | null>(null);
 
   useEffect(() => {
     setIsNativePlay(isGooglePlayBillingAvailable() || isCapacitorAndroidClient());
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isOpen || !isNativePlay) {
+      setStoreOffer(null);
+      return;
+    }
+
+    void fetchGooglePlayOfferPrice({
+      productId: planId,
+      planId,
+      offerId: isWithinTrialWindow ? "zigo_50_offer" : undefined,
+    }).then((offer) => {
+      if (!cancelled) {
+        setStoreOffer(offer);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isNativePlay, isOpen, isWithinTrialWindow, planId]);
+
+  const effectiveCompareAtTry = compareAtPriceTry ?? basePriceTry * 2;
+  const storePriceTry =
+    typeof storeOffer?.priceAmountMicros === "number" && storeOffer.priceAmountMicros > 0
+      ? storeOffer.priceAmountMicros / 1_000_000
+      : null;
+  const hasStorePriceMismatch =
+    storePriceTry !== null &&
+    storeOffer?.priceCurrencyCode === "TRY" &&
+    Math.abs(storePriceTry - basePriceTry) >= 1;
 
   const isLoading = externalLoading || internalLoading;
   const activeError = externalError || internalError;
@@ -210,14 +251,19 @@ export function GooglePlaySubscriptionModal({
                 </p>
               </div>
               <div className="text-right">
-                {isWithinTrialWindow && (
+                {isWithinTrialWindow && effectiveCompareAtTry > basePriceTry && (
                   <div className="text-sm font-bold text-slate-400 line-through">
-                    {formatTryPrice(basePriceTry * 2)}
+                    {formatTryPrice(effectiveCompareAtTry)}
                   </div>
                 )}
                 <div className="text-2xl font-black text-emerald-600">
                   {formatTryPrice(basePriceTry)}
                 </div>
+                {isNativePlay && storeOffer?.formattedPrice ? (
+                  <p className="mt-0.5 text-[11px] font-bold text-slate-500">
+                    Google Play: {storeOffer.formattedPrice}
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -237,10 +283,20 @@ export function GooglePlaySubscriptionModal({
             <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-center">
               <p className="text-xs font-black text-emerald-800 flex items-center justify-center gap-1.5">
                 <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                <span>🎉 İlk 7 güne özel %50 indirim uygulandı!</span>
+                <span>🎉 İlk {trialDays} güne özel %50 indirim uygulandı!</span>
               </p>
             </div>
           )}
+
+          {isNativePlay && hasStorePriceMismatch && storeOffer?.formattedPrice ? (
+            <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950">
+              <p className="font-black text-amber-900">Google Play Mağaza Fiyatı Bildirimi</p>
+              <p className="mt-1 leading-relaxed">
+                Uygulama plan fiyatı <strong>{formatTryPrice(basePriceTry)}</strong>, Google Play Mağaza ödeme ekranı şu an{" "}
+                <strong>{storeOffer.formattedPrice}</strong> göstermektedir. Nihai tahsilat Google Play onay ekranında gösterilen tutar üzerinden yapılır.
+              </p>
+            </div>
+          ) : null}
 
           {/* Error Message & Play Store Link */}
           {activeError && (

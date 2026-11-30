@@ -94,10 +94,11 @@ export function AnswerForm({ questions }: { questions: AnswerableQuestion[] }) {
         }
 
         const uploadJson = await uploadRes.json();
+        const uploadedUrl = uploadJson.data?.mediaUrl || uploadJson.url || null;
         if (mediaType === "video") {
-          videoUrl = uploadJson.url || null;
+          videoUrl = uploadedUrl;
         } else {
-          audioUrl = uploadJson.url || null;
+          audioUrl = uploadedUrl;
         }
         setUploadingMedia(false);
       }

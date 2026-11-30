@@ -84,7 +84,7 @@ export default function StudentLiveQuizPage({ params }: PageProps) {
           <ArrowLeft className="size-4" />
         </button>
         <div className="text-center">
-          <span className="text-[0.62rem] font-bold text-white/50 uppercase tracking-widest">Oda PIN</span>
+          <span className="text-[0.62rem] font-bold text-white/50 uppercase tracking-widest">Etkileşimli Önizleme · Oda PIN</span>
           <p className="text-sm font-black font-mono text-amber-300">{code || "Canlı Oda"}</p>
         </div>
         <div className="rounded-xl bg-white/10 px-2.5 py-1 text-xs font-black font-mono text-indigo-300">

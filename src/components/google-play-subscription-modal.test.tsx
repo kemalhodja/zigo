@@ -38,4 +38,26 @@ describe("GooglePlaySubscriptionModal", () => {
     expect(html).toContain("%50 indirim");
     expect(html).toContain("196");
   });
+
+  it("uses explicit compareAtPriceTry and teacher trialDays without doubling rounded promo price", () => {
+    const html = renderToStaticMarkup(
+      <GooglePlaySubscriptionModal
+        basePriceTry={40}
+        compareAtPriceTry={79}
+        isOpen
+        isWithinTrialWindow
+        onClose={() => undefined}
+        onConfirm={() => undefined}
+        planId="student-monthly"
+        selectedInterval="monthly"
+        trialDays={30}
+      />,
+    );
+
+    expect(html).toContain("İlk 30 güne özel %50 indirim uygulandı!");
+    expect(html).toContain("40");
+    expect(html).toContain("79");
+    expect(html).not.toContain("158");
+    expect(html).not.toContain("80 ₺");
+  });
 });

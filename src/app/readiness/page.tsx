@@ -4,7 +4,9 @@ import { HostedDeployCard } from "@/components/hosted-deploy-card";
 import { LiveGatesPanel } from "@/components/live-gates-panel";
 import { RoleQaPanel } from "@/components/role-qa-panel";
 import { hasSupabaseEnv } from "@/lib/config";
+import { isCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { getLiveGates, mapLiveGatesToChecklist } from "@/lib/domain/live-gates";
+import { createClient } from "@/lib/supabase/server";
 import { masterReleaseSequence, premiumSocialGates, zigoProductTarget } from "@/lib/domain/product-standard";
 import { localizeLiveGates } from "@/lib/i18n/localize-live-gates";
 import { getServerMessages, type Messages } from "@/lib/i18n/server";
@@ -62,6 +64,29 @@ export default async function ReadinessPage() {
   const m = await getServerMessages();
   const r = m.ops.readiness;
   const c = m.ops.common;
+  if (process.env.NODE_ENV === "production" && hasSupabaseEnv()) {
+    let isPlatformAdmin = false;
+    try {
+      const supabase = await createClient();
+      isPlatformAdmin = await isCurrentUserPlatformAdmin(supabase);
+    } catch {
+      isPlatformAdmin = false;
+    }
+    if (!isPlatformAdmin) {
+      return (
+        <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-crystal">Yayın Hazırlık Kontrolü</p>
+          <h1 className="mt-2 text-xl font-black text-night">Yönetici Yetkisi Gerekli</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            Canlı sistem hazırlık kontrolleri yalnızca platform yöneticilerine açıktır.
+          </p>
+          <Link className="mt-4 inline-flex rounded-lg bg-night px-4 py-2.5 text-sm font-black text-white" href="/">
+            Ana Sayfaya Dön
+          </Link>
+        </div>
+      );
+    }
+  }
   const liveReportRaw = await getLiveGates();
   const liveReport = localizeLiveGates(liveReportRaw, m.ops.liveGates);
   const liveMapped = mapLiveGatesToChecklist(liveReportRaw);

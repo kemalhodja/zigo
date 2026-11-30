@@ -217,7 +217,7 @@ describe("Uçtan Uca Abonelik Senaryosu (End-to-End Subscription Journey)", () =
       expect(sub15.isPremium).toBe(true);
       expect(sub15.tier).toBe("zigo_plus");
       expect(sub15.isTrial).toBe(true);
-      expect(sub15.trialDaysRemaining).toBe(14);
+      expect(sub15.trialDaysRemaining).toBe(15);
 
       // 35 gün sonra:
       const teacher35Days = new Date(Date.now() - 35 * 86400000).toISOString();

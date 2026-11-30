@@ -81,11 +81,19 @@ export async function POST(request: Request) {
 
     // Rol-plan uyum kontrolü: kullanıcının rolüyle uyuşmayan plan talep edilirse doğru plana eşle
     let targetPlanId = body.planId;
+    const isSponsorPlan = targetPlanId.startsWith("sponsor-");
     const isTeacherPlan = targetPlanId.includes("teachers");
     const isInstitutionPlan = targetPlanId.includes("institution") || targetPlanId.includes("platform") || targetPlanId.includes("publisher");
     const isStudentOrParent = profile.role === "student" || profile.role === "parent";
 
-    if (isStudentOrParent && (isTeacherPlan || isInstitutionPlan)) {
+    if (isSponsorPlan) {
+      if (isStudentOrParent) {
+        return NextResponse.json(
+          { error: "Sponsorlu tanıtım paketleri yalnızca öğretmen ve eğitim kurumu hesapları içindir." },
+          { status: 403 },
+        );
+      }
+    } else if (isStudentOrParent && (isTeacherPlan || isInstitutionPlan)) {
       const interval = targetPlanId.includes("yearly") ? "yearly" : "monthly";
       targetPlanId = `zigo-plus-student-${interval}`;
     } else if (profile.role === "teacher" && !isTeacherPlan && !isInstitutionPlan) {

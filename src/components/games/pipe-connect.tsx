@@ -1,7 +1,7 @@
 "use client";
 
 import confetti from "canvas-confetti";
-import { useCallback,useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAudio } from "@/hooks/use-audio";
 import { useGameProgress } from "@/hooks/use-game-progress";
@@ -73,6 +73,7 @@ export function PipeConnect({ userId = "guest", onGameEnd }: PipeConnectProps) {
   }, [STORAGE_KEY, grid, currentLevel, moves, totalMoves, totalScore, isLevelCompleted]);
 
   // Kaydedilen ilerlemeyi yükle (localStorage önce, sonra server)
+  const restoredSessionRef = useRef(false);
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
@@ -80,6 +81,7 @@ export function PipeConnect({ userId = "guest", onGameEnd }: PipeConnectProps) {
         if (saved) {
           const data = JSON.parse(saved);
           if (data && Array.isArray(data.grid) && data.grid.length > 0 && !data.isLevelCompleted) {
+            restoredSessionRef.current = true;
             setCurrentLevel(data.currentLevel ?? 0);
             setGrid(data.grid);
             setMoves(data.moves ?? 0);
@@ -109,38 +111,6 @@ export function PipeConnect({ userId = "guest", onGameEnd }: PipeConnectProps) {
       .catch(() => setStartLevel(0));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
-
-  const loadLevel = useCallback((lvlIndex: number) => {
-    // 1. seviyeden itibaren zorluğu artırmak için preset seviyeleri atlıyoruz
-    // ve tier hesaplamasında başlangıç zorluğunu (+3) artırıyoruz.
-    const template = generatePipeLevel(lvlIndex + 3, 0);
-    const newGrid: CellData[][] = template.map((row) =>
-      row.map((cell) => {
-        if (cell.type === "source" || cell.type === "target" || cell.type === "empty") {
-          return { type: cell.type, rotation: 0, isFilled: cell.type === "source" };
-        }
-        const rots = [0, 90, 180, 270];
-        return {
-          type: cell.type,
-          rotation: rots[Math.floor(Math.random() * rots.length)],
-          isFilled: false,
-          flowDistance: -1,
-        };
-      })
-    );
-    setGrid(newGrid);
-    setIsLevelCompleted(false);
-    setMoves(0);
-  }, []);
-
-  useEffect(() => {
-    if (userId !== "guest" && startLevel === null) return; // Bekle
-    if (userId === "guest" && startLevel === null) {
-      setStartLevel(0);
-      return;
-    }
-    loadLevel(currentLevel);
-  }, [currentLevel, startLevel]);
 
   const calculateFlow = useCallback((currentGrid: CellData[][]) => {
     const rows = currentGrid.length;
@@ -201,6 +171,43 @@ export function PipeConnect({ userId = "guest", onGameEnd }: PipeConnectProps) {
     return { newGrid: updated, targetReached };
   }, []);
 
+  const loadLevel = useCallback((lvlIndex: number) => {
+    // 1. seviyeden itibaren zorluğu artırmak için preset seviyeleri atlıyoruz
+    // ve tier hesaplamasında başlangıç zorluğunu (+3) artırıyoruz.
+    const template = generatePipeLevel(lvlIndex + 3, 0);
+    const newGrid: CellData[][] = template.map((row) =>
+      row.map((cell) => {
+        if (cell.type === "source" || cell.type === "target" || cell.type === "empty") {
+          return { type: cell.type, rotation: 0, isFilled: cell.type === "source" };
+        }
+        const rots = [0, 90, 180, 270];
+        return {
+          type: cell.type,
+          rotation: rots[Math.floor(Math.random() * rots.length)],
+          isFilled: false,
+          flowDistance: -1,
+        };
+      })
+    );
+    const { newGrid: initialFlowGrid } = calculateFlow(newGrid);
+    setGrid(initialFlowGrid);
+    setIsLevelCompleted(false);
+    setMoves(0);
+  }, [calculateFlow]);
+
+  useEffect(() => {
+    if (restoredSessionRef.current) {
+      restoredSessionRef.current = false;
+      return;
+    }
+    if (userId !== "guest" && startLevel === null) return; // Bekle
+    if (userId === "guest" && startLevel === null) {
+      setStartLevel(0);
+      return;
+    }
+    loadLevel(currentLevel);
+  }, [currentLevel, startLevel, userId, loadLevel]);
+
   const handleCellClick = (rIndex: number, cIndex: number) => {
     if (isLevelCompleted || isGameFinished) return;
 
@@ -233,6 +240,9 @@ export function PipeConnect({ userId = "guest", onGameEnd }: PipeConnectProps) {
 
     if (targetReached && !isLevelCompleted) {
       playSound("success");
+      if (typeof window !== "undefined" && "vibrate" in navigator) {
+        try { navigator.vibrate([25, 45, 25]); } catch { /* ignore */ }
+      }
       setIsLevelCompleted(true);
       const earned = Math.max(50, 200 - (moves + 1) * 5);
       setLevelScore(earned);
@@ -259,6 +269,7 @@ export function PipeConnect({ userId = "guest", onGameEnd }: PipeConnectProps) {
     setGridHistory((prev) => prev.slice(0, -1));
     setGrid(previous);
     setMoves((prev) => Math.max(0, prev - 1));
+    setTotalMoves((prev) => Math.max(0, prev - 1));
     playSound("pop");
     if (typeof window !== "undefined" && "vibrate" in navigator) {
       try { navigator.vibrate(15); } catch { /* ignore */ }

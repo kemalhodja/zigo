@@ -39,6 +39,7 @@ export async function GET(request: Request) {
 
   const { data: candidatesRaw, error: fetchError } = await untypedFrom(admin, "media_uploads")
     .select("id, object_path, byte_size, created_at, status, deleted_at")
+    .eq("status", "pending")
     .is("deleted_at", null)
     .lt("created_at", cutoffIso)
     .order("created_at", { ascending: true })

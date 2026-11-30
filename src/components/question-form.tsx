@@ -98,7 +98,7 @@ export function QuestionForm({ areas }: { areas: EducationArea[] }) {
         }
 
         const uploadJson = await uploadRes.json();
-        uploadedImageUrl = uploadJson.url || null;
+        uploadedImageUrl = uploadJson.data?.mediaUrl || uploadJson.url || null;
         setUploadingImage(false);
       }
 

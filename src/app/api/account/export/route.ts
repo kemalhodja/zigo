@@ -18,15 +18,15 @@ export async function GET() {
     const [lessonRequestsResult, subscriptionsResult] = await Promise.allSettled([
       supabase
         .from("lesson_requests" as never)
-        .select("id, created_at, status, message, teacher_id, student_id")
-        .or(`student_id.eq.${profile.id},teacher_id.eq.${profile.id}`)
+        .select("id, created_at, status, message_body, sender_id, receiver_id, child_profile_id")
+        .or(`sender_id.eq.${profile.id},receiver_id.eq.${profile.id}`)
         .order("created_at", { ascending: false })
         .limit(500),
       supabase
         .from("user_subscriptions" as never)
-        .select("id, created_at, status, plan_id, trial_ends_at, current_period_end")
+        .select("user_id, tier, current_period_end, updated_at")
         .eq("user_id", profile.id)
-        .order("created_at", { ascending: false })
+        .order("updated_at", { ascending: false })
         .limit(50),
     ]);
 

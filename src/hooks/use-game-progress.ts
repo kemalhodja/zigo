@@ -27,10 +27,11 @@ type UseGameProgressOptions = {
  * - Yeni rekorda liderlik tablosunu açar
  */
 export function useGameProgress({ gameType, userId = "guest" }: UseGameProgressOptions) {
+  const storageKey = `zigo_high_score_${gameType}_${userId}`;
   const [highScore, setHighScoreState] = useState<number>(() => {
     if (typeof window === "undefined") return 0;
     try {
-      const cached = localStorage.getItem(`zigo_high_score_${gameType}`);
+      const cached = localStorage.getItem(storageKey);
       return cached ? parseInt(cached, 10) || 0 : 0;
     } catch {
       return 0;
@@ -42,14 +43,14 @@ export function useGameProgress({ gameType, userId = "guest" }: UseGameProgressO
       setHighScoreState((prev) => {
         const next = typeof val === "function" ? val(prev) : val;
         try {
-          localStorage.setItem(`zigo_high_score_${gameType}`, String(next));
+          localStorage.setItem(storageKey, String(next));
         } catch {
           // localStorage may be full or disabled
         }
         return next;
       });
     },
-    [gameType],
+    [storageKey],
   );
 
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);

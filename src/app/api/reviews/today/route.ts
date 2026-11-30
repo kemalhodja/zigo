@@ -15,7 +15,7 @@ export async function GET() {
     const nowIso = new Date().toISOString();
     const { data, error } = await supabase
       .from("review_items")
-      .select("id, question_text, options, due_at")
+      .select("id, question_text, options, correct_index, due_at")
       .eq("user_id", profile.id)
       .lte("due_at", nowIso)
       .order("due_at", { ascending: true })

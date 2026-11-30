@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { CustomShortcutsTopBarButton } from "@/components/shortcuts/custom-shortcuts-bar";
 import { UserStreakBadge } from "@/components/user-streak-badge";
 import type { ViewerRole } from "@/lib/domain/role-theme";
 
@@ -30,10 +31,10 @@ export function DesktopTopBar({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Global keyboard shortcut: Ctrl+K or Cmd+K focuses search
+  // Global keyboard shortcut: Ctrl+K or Cmd+K focuses search (leave Ctrl+Shift+K for shortcuts manager)
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         searchInputRef.current?.focus();
       }
@@ -91,6 +92,9 @@ export function DesktopTopBar({
 
         {/* Daily Study Streak 🔥 */}
         <UserStreakBadge compact={true} />
+
+        {/* Personal Shortcuts Modal Trigger */}
+        <CustomShortcutsTopBarButton />
 
         {/* Global Focus Pomodoro Trigger */}
         <button

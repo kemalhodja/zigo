@@ -11,9 +11,11 @@ import type {
 export function TeacherLessonMarketplaceTab({
   posts = [],
   teacherBranches = [],
+  isSubscriber = true,
 }: {
   posts: PrivateLessonPostWithDetails[];
   teacherBranches: string[];
+  isSubscriber?: boolean;
 }) {
   const [selectedPost, setSelectedPost] = useState<PrivateLessonPostWithDetails | null>(null);
   const [bidPrice, setBidPrice] = useState("");
@@ -224,7 +226,10 @@ export function TeacherLessonMarketplaceTab({
                       <h4 className="text-xs font-black text-night">
                         {post.parent?.full_name || "Veli"}
                         {post.child_profile ? (
-                          <span className="text-[0.68rem] font-normal text-slate-500"> ({post.child_profile.name} için)</span>
+                          <span className="text-[0.68rem] font-normal text-slate-500">
+                            {" "}
+                            ({post.child_profile.display_name || post.child_profile.name || "Öğrenci"} için)
+                          </span>
                         ) : null}
                       </h4>
                       <p className="text-[0.68rem] font-bold text-slate-500">
@@ -287,6 +292,13 @@ export function TeacherLessonMarketplaceTab({
                     <span className="text-xs font-bold text-slate-400">
                       Kontenjan doldu (5/5)
                     </span>
+                  ) : !isSubscriber ? (
+                    <Link
+                      href="/pricing"
+                      className="tap-scale ml-auto rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2 text-xs font-black text-night shadow-md hover:brightness-105"
+                    >
+                      🔒 Zigo Plus ile Detayları Aç &amp; Teklif Ver
+                    </Link>
                   ) : (
                     <button
                       type="button"

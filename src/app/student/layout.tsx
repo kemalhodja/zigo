@@ -1,8 +1,7 @@
 import React from "react";
 
-import { requireRole } from "@/lib/server/role-guard";
-
-export default async function StudentLayout({ children }: { children: React.ReactNode }) {
-  await requireRole(["student"]);
+export default function StudentLayout({ children }: { children: React.ReactNode }) {
+  // Student role access and signed-out / role-preview handling are enforced in src/proxy.ts
+  // and StudentPage Server Component.
   return <>{children}</>;
 }

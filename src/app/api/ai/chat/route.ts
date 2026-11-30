@@ -56,14 +56,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Bu içerik güvenlik nedeniyle işlenemiyor.", code: "MODERATION_BLOCKED" }, { status: 422 });
     }
 
-    const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+    const OPENAI_API_KEY = process.env.OPENAI_API_KEY?.trim();
 
     if (!OPENAI_API_KEY) {
-      // Fallback to mock if no API key is provided, but log warning
-      console.warn("OPENAI_API_KEY is missing. Using mock AI response.");
+      if (process.env.NODE_ENV === "production" && process.env.ALLOW_MOCK_AI !== "true") {
+        return NextResponse.json(
+          { error: "AI Mentor servisi şu an yapılandırılmamış. Lütfen daha sonra tekrar dene." },
+          { status: 503 },
+        );
+      }
       return NextResponse.json({
         role: "assistant",
-        content: `Merhaba ${profile.full_name}! Sistem yöneticisi henüz OpenAI anahtarımı yapılandırmadı, ancak buradayım!`,
+        content: `Merhaba ${profile.full_name}! Geliştirme ortamı mock AI yanıtı aktif.`,
+        isMock: true,
       });
     }
 
@@ -90,13 +95,17 @@ export async function POST(request: Request) {
 
     if (!response.ok) {
       console.error("[OPENAI_API_ERROR] HTTP", response.status);
-      return NextResponse.json({ error: "Yapay zeka servisi şu an meşgul." }, { status: 500 });
+      return NextResponse.json({ error: "Yapay zeka servisi şu an meşgul." }, { status: 502 });
     }
 
     const data = await response.json();
-    const reply = typeof data.choices?.[0]?.message?.content === "string"
+    const rawReply = typeof data.choices?.[0]?.message?.content === "string"
       ? data.choices[0].message.content.slice(0, 4_000)
       : "Anlayamadım, tekrar sorar mısın?";
+
+    const reply = getModerationSignal(rawReply).isBlocked
+      ? "Bu konuda güvenlik standartlarımız gereği yalnızca ders ve öğrenme odaklı yardımcı olabiliyorum."
+      : rawReply;
 
     return NextResponse.json({
       role: "assistant",

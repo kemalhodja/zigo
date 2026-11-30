@@ -27,6 +27,7 @@ import {
   PrintableQuestion,
   QuizPrintBookletModal,
 } from "@/components/quiz/quiz-print-booklet-modal";
+import { createClient } from "@/lib/supabase/client";
 
 type QuestionItem = {
   text: string;
@@ -76,6 +77,7 @@ export default function SolveQuizPage() {
   const [selected, setSelected] = useState<number | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
   const [isGuest, setIsGuest] = useState(false);
+  const [canAssignHomework, setCanAssignHomework] = useState(false);
   const [expandedReviews, setExpandedReviews] = useState<Record<number, boolean>>({});
 
   // Modal states
@@ -83,6 +85,28 @@ export default function SolveQuizPage() {
   const [isSmartBoardOpen, setIsSmartBoardOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isHomeworkModalOpen, setIsHomeworkModalOpen] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth
+      .getUser()
+      .then(async ({ data }) => {
+        if (!data.user) {
+          setCanAssignHomework(false);
+          return;
+        }
+        const { data: userRow } = await supabase
+          .from("users")
+          .select("role")
+          .eq("id", data.user.id)
+          .maybeSingle();
+        const r = (userRow?.role as string) || "";
+        setCanAssignHomework(
+          r === "teacher" || r === "education_institution" || r === "education_platform",
+        );
+      })
+      .catch(() => setCanAssignHomework(false));
+  }, []);
 
   useEffect(() => {
     fetch(`/api/quizzes/user/${quizId}/solve`, { method: "POST" })
@@ -272,14 +296,16 @@ export default function SolveQuizPage() {
 
             {/* Aksiyon Butonları */}
             <div className="mt-5 space-y-2">
-              <button
-                type="button"
-                onClick={() => setIsHomeworkModalOpen(true)}
-                className="tap-scale flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 py-3 text-xs font-black text-white hover:bg-indigo-700 transition shadow-xs"
-              >
-                <BookOpen className="size-4" />
-                <span>📝 Sınıflara Ödev Olarak Ata</span>
-              </button>
+              {canAssignHomework ? (
+                <button
+                  type="button"
+                  onClick={() => setIsHomeworkModalOpen(true)}
+                  className="tap-scale flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 py-3 text-xs font-black text-white hover:bg-indigo-700 transition shadow-xs"
+                >
+                  <BookOpen className="size-4" />
+                  <span>📝 Sınıflara Ödev Olarak Ata</span>
+                </button>
+              ) : null}
 
               <button
                 type="button"
@@ -540,15 +566,17 @@ export default function SolveQuizPage() {
             </span>
           )}
 
-          <button
-            type="button"
-            onClick={() => setIsHomeworkModalOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 sm:px-3 py-1.5 text-xs font-black text-indigo-700 hover:bg-indigo-100 shadow-2xs"
-            title="Sınıflara Ödev Olarak Ata"
-          >
-            <BookOpen className="size-3.5 text-indigo-600" />
-            <span className="hidden sm:inline">Ödev Ata</span>
-          </button>
+          {canAssignHomework ? (
+            <button
+              type="button"
+              onClick={() => setIsHomeworkModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 sm:px-3 py-1.5 text-xs font-black text-indigo-700 hover:bg-indigo-100 shadow-2xs"
+              title="Sınıflara Ödev Olarak Ata"
+            >
+              <BookOpen className="size-3.5 text-indigo-600" />
+              <span className="hidden sm:inline">Ödev Ata</span>
+            </button>
+          ) : null}
 
           <button
             type="button"
@@ -681,27 +709,26 @@ export default function SolveQuizPage() {
           title={quiz.title}
           description={quiz.description}
           targetGrade={quiz.difficulty === "hard" ? "Yeni Nesil / LGS" : "Genel"}
-          questions={quiz.questions.map((q, i) => {
-            const donePhase = phase as unknown as Extract<Phase, { kind: "done" }>;
-            return {
-              text: q.text,
-              options: q.options,
-              type: q.type,
-              correctIndex: donePhase.results?.[i]?.correctIndex,
-              explanation: donePhase.results?.[i]?.explanation,
-              imageUrl: q.imageUrl,
-            };
-          })}
+          defaultShowAnswerKey={false}
+          hideAnswerKeyToggle={true}
+          questions={quiz.questions.map((q) => ({
+            text: q.text,
+            options: q.options,
+            type: q.type,
+            imageUrl: q.imageUrl,
+          }))}
         />
       ) : null}
 
       {/* Homework Assignment Modal */}
-      <HomeworkModal
-        isOpen={isHomeworkModalOpen}
-        onClose={() => setIsHomeworkModalOpen(false)}
-        quizId={quiz?.id || (Array.isArray(quizId) ? quizId[0] : quizId)}
-        quizTitle={quiz?.title || "Zigo MEB Testi"}
-      />
+      {canAssignHomework ? (
+        <HomeworkModal
+          isOpen={isHomeworkModalOpen}
+          onClose={() => setIsHomeworkModalOpen(false)}
+          quizId={quiz?.id || (Array.isArray(quizId) ? quizId[0] : quizId)}
+          quizTitle={quiz?.title || "Zigo MEB Testi"}
+        />
+      ) : null}
     </div>
   );
 }

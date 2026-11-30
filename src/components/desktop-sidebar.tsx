@@ -24,6 +24,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { CustomShortcutsSidebarSection } from "@/components/shortcuts/custom-shortcuts-bar";
 import { APP_VERSION, GOOGLE_PLAY_STORE_URL } from "@/lib/app-links";
 import { performSignOut } from "@/lib/client/sign-out";
 import type { ViewerRole } from "@/lib/domain/role-theme";
@@ -287,6 +288,9 @@ export function DesktopSidebar({
               <span>Soru & Not Paylaş</span>
             </Link>
           ) : null}
+
+          {/* Personalized Shortcuts */}
+          <CustomShortcutsSidebarSection />
 
           {/* Main Navigation */}
           <nav className="space-y-1">

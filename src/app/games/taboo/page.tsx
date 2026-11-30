@@ -91,7 +91,7 @@ export default async function TabooModeSelectionPage() {
 
             {isStudent && (
               <p className="mt-8 text-center text-[0.7rem] font-bold text-slate-400">
-                Günde 1 saat · 08:00–22:00 · Zigo Puanı (XP) kazan!
+                Günde 2 saat · 08:00–22:00 · Zigo Puanı (XP) kazan!
               </p>
             )}
           </div>

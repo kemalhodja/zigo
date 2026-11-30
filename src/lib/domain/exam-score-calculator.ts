@@ -357,7 +357,10 @@ export function calculateYksScore(state: YksFormState): YksCalculationResult {
   let tytCalculable = true;
   let tytReason: string | undefined;
 
-  if (tytToplamNet > 0 && !tytHas05Net) {
+  const tytHasAttempt = Object.values(state.tyt).some((f) => (f.correct || 0) + (f.wrong || 0) > 0);
+  const aytHasAttempt = Object.values(state.ayt).some((f) => (f.correct || 0) + (f.wrong || 0) > 0);
+
+  if ((tytHasAttempt || aytHasAttempt) && !tytHas05Net) {
     tytCalculable = false;
     tytReason = "ÖSYM 0.5 net kuralı: TYT puanının hesaplanması için Türkçe veya Temel Matematikten en az 0.5 net yapılmalıdır.";
   } else {

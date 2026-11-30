@@ -157,6 +157,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
       {/* Sekmeler & Grid İçeriği */}
       <ProfileTabsContent
         activeTab={activeTab}
+        isSubscriber={Boolean(billingSection?.isPremium || billingSection?.isTrial)}
         messages={m}
         parentChildProfiles={parentChildProfiles}
         profile={profile}

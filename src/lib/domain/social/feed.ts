@@ -124,7 +124,7 @@ export async function getSocialFeed(
 
   const profile = viewerId ? await getCachedProfileById(viewerId).catch(() => null) : null;
   const premiumAccess = await resolvePremiumPrepAccess(supabase, viewerId, profile?.role ?? null);
-  const canOpenSponsored = true;
+  const canOpenSponsored = premiumAccess.canOpen;
 
   const lastRawPost = posts.length === limit ? posts[posts.length - 1] : null;
   const hydrated = await hydrateSocialPosts(
@@ -178,12 +178,16 @@ export async function getExplorePosts(
   const rawPosts = (Array.isArray(data) ? data : []) as RawSocialPost[];
   // Öğrenci ve veli gönderileri keşfete ASLA düşmez, sadece takipçilerine görünür:
   const posts = rawPosts.filter(
-    (p) => p.author?.role !== "student" && p.author?.role !== "parent" && p.target_audience !== "followers"
+    (p) =>
+      p.author?.role !== "student" &&
+      p.author?.role !== "parent" &&
+      p.target_audience !== "followers" &&
+      !Boolean((p as unknown as { followers_only?: boolean | null }).followers_only),
   );
   if (posts.length === 0) return [];
 
-  const canOpenSponsored = true;
   const canOpenPremiumPrep = await resolveViewerCanOpenPremiumPrep(supabase, viewerId);
+  const canOpenSponsored = canOpenPremiumPrep;
   const hydrated = await hydrateSocialPosts(
     supabase,
     posts,
@@ -212,6 +216,8 @@ export async function searchCreators(
   const fullResult = await (supabase
     .from("users")
     .select("id, full_name, role, is_verified, avatar_url, creator_subscription_enabled, creator_subscription_price" as unknown as "id, full_name, role, is_verified, avatar_url")
+    .not("role", "in", '("student","parent")')
+    .eq("is_private" as unknown as "is_verified", false)
     .ilike("full_name", `%${trimmed}%`)
     .limit(20) as unknown as Promise<{ data: CreatorSearchResult[] | null; error: { code?: string; message?: string } | null }>);
 
@@ -220,6 +226,7 @@ export async function searchCreators(
       const legacy = await supabase
         .from("users")
         .select("id, full_name, role, is_verified, avatar_url")
+        .not("role", "in", '("student","parent")')
         .ilike("full_name", `%${trimmed}%`)
         .limit(20);
       if (legacy.error) throw legacy.error;
@@ -387,8 +394,8 @@ export async function getFollowingFeed(
     .limit(20);
 
   if (error) throw error;
-  const canOpenSponsored = true;
   const canOpenPremiumPrep = await resolveViewerCanOpenPremiumPrep(supabase, viewerId);
+  const canOpenSponsored = canOpenPremiumPrep;
   const hydrated = await hydrateSocialPosts(
     supabase,
     (data ?? []) as unknown as RawSocialPost[],

@@ -12,7 +12,7 @@ export default async function AdminRiskyUsersPage() {
   const isAdmin = await isCurrentUserPlatformAdmin(supabase);
 
   if (!isAdmin) {
-    redirect("/home");
+    redirect("/");
   }
 
   const riskyUsers = await getRiskyUsersQueue(supabase);

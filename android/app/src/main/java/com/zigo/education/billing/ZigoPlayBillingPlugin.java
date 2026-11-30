@@ -118,27 +118,34 @@ public class ZigoPlayBillingPlugin extends Plugin implements PurchasesUpdatedLis
                 item.put("title", details.getTitle());
                 item.put("description", details.getDescription());
                 String price = "";
-                if (
-                  details.getSubscriptionOfferDetails() != null &&
-                  !details.getSubscriptionOfferDetails().isEmpty() &&
-                  details
-                    .getSubscriptionOfferDetails()
-                    .get(0)
-                    .getPricingPhases()
-                    .getPricingPhaseList()
-                    .size() >
-                  0
-                ) {
-                  price =
-                    details
-                      .getSubscriptionOfferDetails()
-                      .get(0)
-                      .getPricingPhases()
-                      .getPricingPhaseList()
-                      .get(0)
-                      .getFormattedPrice();
+                JSArray offersArray = new JSArray();
+                List<ProductDetails.SubscriptionOfferDetails> subOffers = details.getSubscriptionOfferDetails();
+                if (subOffers != null) {
+                  for (ProductDetails.SubscriptionOfferDetails offer : subOffers) {
+                    List<ProductDetails.PricingPhase> phases = offer.getPricingPhases().getPricingPhaseList();
+                    if (phases == null || phases.isEmpty()) continue;
+                    // Prefer the final recurring phase if a free trial/intro phase precedes it
+                    ProductDetails.PricingPhase displayPhase = phases.get(phases.size() - 1);
+                    if (price.isEmpty() && (offer.getOfferId() == null || offer.getOfferId().isEmpty())) {
+                      price = displayPhase.getFormattedPrice();
+                    }
+                    JSObject offerObj = new JSObject();
+                    offerObj.put("productId", details.getProductId());
+                    offerObj.put("basePlanId", offer.getBasePlanId() != null ? offer.getBasePlanId() : "");
+                    offerObj.put("offerId", offer.getOfferId() != null ? offer.getOfferId() : "");
+                    offerObj.put("offerToken", offer.getOfferToken() != null ? offer.getOfferToken() : "");
+                    offerObj.put("formattedPrice", displayPhase.getFormattedPrice());
+                    offerObj.put("priceAmountMicros", displayPhase.getPriceAmountMicros());
+                    offerObj.put("priceCurrencyCode", displayPhase.getPriceCurrencyCode());
+                    offerObj.put("billingPeriod", displayPhase.getBillingPeriod());
+                    offersArray.put(offerObj);
+                  }
+                  if (price.isEmpty() && !subOffers.isEmpty() && !subOffers.get(0).getPricingPhases().getPricingPhaseList().isEmpty()) {
+                    price = subOffers.get(0).getPricingPhases().getPricingPhaseList().get(0).getFormattedPrice();
+                  }
                 }
                 item.put("formattedPrice", price);
+                item.put("offers", offersArray);
                 result.put(item);
               }
               JSObject payload = new JSObject();
@@ -266,20 +273,40 @@ public class ZigoPlayBillingPlugin extends Plugin implements PurchasesUpdatedLis
     }
 
     String requestedOfferId = call.getString("offerToken");
+    boolean wantsPromoOffer = requestedOfferId != null && !requestedOfferId.isEmpty();
     ProductDetails.SubscriptionOfferDetails selectedOffer = null;
 
-    for (ProductDetails.SubscriptionOfferDetails offer : details.getSubscriptionOfferDetails()) {
-      if (planId.equalsIgnoreCase(offer.getBasePlanId())) {
-        if (requestedOfferId != null && !requestedOfferId.isEmpty() && requestedOfferId.equalsIgnoreCase(offer.getOfferId())) {
+    if (wantsPromoOffer) {
+      for (ProductDetails.SubscriptionOfferDetails offer : details.getSubscriptionOfferDetails()) {
+        if (planId.equalsIgnoreCase(offer.getBasePlanId()) && requestedOfferId.equalsIgnoreCase(offer.getOfferId())) {
+          selectedOffer = offer;
+          break;
+        }
+      }
+
+      if (selectedOffer == null) {
+        for (ProductDetails.SubscriptionOfferDetails offer : details.getSubscriptionOfferDetails()) {
+          if (requestedOfferId.equalsIgnoreCase(offer.getOfferId())) {
+            selectedOffer = offer;
+            break;
+          }
+        }
+      }
+    } else {
+      // Standard price flow (outside trial window): strictly prefer the base plan (offerId == null/empty)
+      for (ProductDetails.SubscriptionOfferDetails offer : details.getSubscriptionOfferDetails()) {
+        boolean isBaseOffer = offer.getOfferId() == null || offer.getOfferId().isEmpty();
+        if (isBaseOffer && planId.equalsIgnoreCase(offer.getBasePlanId())) {
           selectedOffer = offer;
           break;
         }
       }
     }
 
-    if (selectedOffer == null && requestedOfferId != null && !requestedOfferId.isEmpty()) {
+    if (selectedOffer == null) {
       for (ProductDetails.SubscriptionOfferDetails offer : details.getSubscriptionOfferDetails()) {
-        if (requestedOfferId.equalsIgnoreCase(offer.getOfferId())) {
+        boolean isBaseOffer = offer.getOfferId() == null || offer.getOfferId().isEmpty();
+        if ((wantsPromoOffer || isBaseOffer) && planId.equalsIgnoreCase(offer.getBasePlanId())) {
           selectedOffer = offer;
           break;
         }

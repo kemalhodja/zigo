@@ -17,6 +17,9 @@ import { RegistrationCampaignAnnouncement } from "@/components/registration-camp
 import { RoleNextActionBar } from "@/components/role-next-action-bar";
 import { ScrollToTopOnLogoTap } from "@/components/scroll-to-top-on-logo-tap";
 import { SeoFooter } from "@/components/seo-footer";
+import { CustomShortcutsMobileStrip } from "@/components/shortcuts/custom-shortcuts-bar";
+import { ShortcutManagerModal } from "@/components/shortcuts/shortcut-manager-modal";
+import { UserShortcutsProvider } from "@/components/shortcuts/user-shortcuts-provider";
 import { useStreakTracker } from "@/hooks/use-streak-tracker";
 import { clearAppBadgeCount, setAppBadgeCount } from "@/lib/client/app-badge";
 import {
@@ -26,27 +29,32 @@ import {
   isTeacherStudioRole,
 } from "@/lib/domain/role-navigation";
 import { getRoleThemeClass, type ViewerRole } from "@/lib/domain/role-theme";
+import type { CustomShortcut } from "@/lib/domain/user-shortcuts";
 import { useMessages } from "@/lib/i18n/locale-context";
 
 type AppShellProps = {
   canCreateSocialPost: boolean;
   children: ReactNode;
+  initialShortcuts?: CustomShortcut[];
   isPreviewMode?: boolean;
   isPlatformAdmin?: boolean;
   roleAccentLabel: string;
   teacherInboxCount?: number;
   unreadCount: number;
+  userId?: string;
   viewerRole: ViewerRole;
 };
 
 export function AppShell({
   canCreateSocialPost,
   children,
+  initialShortcuts = [],
   isPreviewMode = false,
   isPlatformAdmin = false,
   roleAccentLabel,
   teacherInboxCount = 0,
   unreadCount: initialUnreadCount,
+  userId,
   viewerRole,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -184,15 +192,22 @@ export function AppShell({
     pathname.startsWith("/student");
 
   return (
-    <div
-      className={`safe-screen safe-x zigo-shell-bg mx-auto flex w-full min-w-0 flex-col lg:flex-row lg:max-w-7xl lg:items-start lg:gap-8 lg:px-6 lg:py-6 lg:min-h-screen ${
-        pathname === "/"
-          ? "max-w-full"
-          : isImmersive
-            ? "max-w-md relative bg-night lg:max-w-7xl"
-            : "max-w-md lg:max-w-7xl overflow-x-hidden md:my-6 md:min-h-[calc(100vh-3rem)] md:rounded-[2rem] md:border md:border-white/8 md:shadow-[0_32px_80px_rgba(0,0,0,0.45),0_0_0_1px_rgba(0,71,255,0.08)] lg:my-0 lg:rounded-none lg:border-none lg:shadow-none lg:overflow-visible"
-      } ${getRoleThemeClass(viewerRole)}`}
+    <UserShortcutsProvider
+      canCreateSocialPost={canCreateSocialPost}
+      initialShortcuts={initialShortcuts}
+      isPlatformAdmin={isPlatformAdmin}
+      userId={userId}
+      viewerRole={viewerRole}
     >
+      <div
+        className={`safe-screen safe-x zigo-shell-bg mx-auto flex w-full min-w-0 flex-col lg:flex-row lg:max-w-7xl lg:items-start lg:gap-8 lg:px-6 lg:py-6 lg:min-h-screen ${
+          pathname === "/"
+            ? "max-w-full"
+            : isImmersive
+              ? "max-w-md relative bg-night lg:max-w-7xl"
+              : "max-w-md lg:max-w-7xl overflow-x-hidden md:my-6 md:min-h-[calc(100vh-3rem)] md:rounded-[2rem] md:border md:border-white/8 md:shadow-[0_32px_80px_rgba(0,0,0,0.45),0_0_0_1px_rgba(0,71,255,0.08)] lg:my-0 lg:rounded-none lg:border-none lg:shadow-none lg:overflow-visible"
+        } ${getRoleThemeClass(viewerRole)}`}
+      >
       {/* Desktop Persistent Left Navigation Sidebar (Hidden on Mobile/Tablet) */}
       {!isStories && !pathname.startsWith("/auth") ? (
         <DesktopSidebar
@@ -259,6 +274,13 @@ export function AppShell({
               <RoleNextActionBar canCreateSocialPost={canCreateSocialPost} viewerRole={viewerRole} />
             </div>
           ) : null}
+          {!isImmersive &&
+          !pathname.startsWith("/auth") &&
+          !pathname.startsWith("/onboarding") &&
+          !pathname.startsWith("/setup") &&
+          pathname !== "/" ? (
+            <CustomShortcutsMobileStrip />
+          ) : null}
           {children}
           {hideQuickDock || isPlatformAdmin || pathname === "/" ? null : (
             <div className="-mx-1 mt-6 lg:hidden">
@@ -294,8 +316,10 @@ export function AppShell({
         <PullToRefresh />
         <ScrollToTopOnLogoTap />
         <PipPomodoroWidget />
+        <ShortcutManagerModal />
       </div>
     </div>
+    </UserShortcutsProvider>
   );
 }
 

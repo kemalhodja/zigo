@@ -26,33 +26,45 @@ export default async function ChildReportPage({ params }: ChildReportPageProps) 
   let chartData: ReturnType<typeof buildParentActivityStats>["chartData"] = [];
   let breakdownData: ReturnType<typeof buildParentActivityStats>["breakdownData"] = [];
 
+  let activityCount = 0;
+  let quizActivityCount = 0;
+
   if (hasSupabaseEnv()) {
     const supabase = await createClient();
     const profile = await getCurrentProfile(supabase);
-    if (!profile) return notFound();
+    if (!profile || profile.role !== "parent") return notFound();
 
     const subscription = await getUserSubscription(supabase, profile.id);
     isPremium = subscription.isPremium;
 
-    // Fetch child info
+    // Fetch child info scoped strictly to the signed-in parent
     const { data: child } = await supabase
       .from("child_profiles")
       .select("*")
       .eq("id", childId)
+      .eq("parent_id", profile.id)
       .maybeSingle();
 
-    if (child) {
-      childName = child.display_name || "Öğrenci";
-      childPoints = child.total_points || 0;
-      childAge = child.age_group || "8-10";
-    }
+    if (!child) return notFound();
+
+    childName = child.display_name || "Öğrenci";
+    childPoints = child.total_points || 0;
+    childAge = child.age_group || "8-10";
 
     // Gerçek aktivite verisinden haftalık grafik ve kategori kırılımı
     const activities = await getChildActivity(supabase, childId, 50).catch(() => []);
+    activityCount = activities.length;
+    quizActivityCount = activities.filter(
+      (a) =>
+        a.activity_type === "quiz_complete" ||
+        a.activity_type === "mini_quiz_completed" ||
+        a.activity_type === "duel_won",
+    ).length;
     ({ chartData, breakdownData } = buildParentActivityStats(activities));
   }
 
   const totalStudyMinutes = breakdownData.reduce((acc, curr) => acc + curr.minutes, 0);
+  const topSubject = breakdownData[0]?.subject;
 
   return (
     <div className="space-y-4 pb-8 max-w-2xl mx-auto">
@@ -88,19 +100,21 @@ export default async function ChildReportPage({ params }: ChildReportPageProps) 
         <div className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-xs text-center">
           <p className="text-[0.65rem] font-bold text-slate-400 uppercase tracking-wider">Haftalık Süre</p>
           <p className="text-lg font-black text-indigo-600 mt-1">{totalStudyMinutes} dk</p>
-          <p className="text-[0.6rem] font-bold text-emerald-600 mt-0.5">+18% geçen haftaya göre</p>
+          <p className="text-[0.6rem] font-bold text-slate-500 mt-0.5">Kayıtlı çalışma</p>
         </div>
 
         <div className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-xs text-center">
-          <p className="text-[0.65rem] font-bold text-slate-400 uppercase tracking-wider">Çözülen Sınav</p>
-          <p className="text-lg font-black text-amber-600 mt-1">17 Sınav</p>
-          <p className="text-[0.6rem] font-bold text-emerald-600 mt-0.5">Ort. %84 Başarı</p>
+          <p className="text-[0.65rem] font-bold text-slate-400 uppercase tracking-wider">Çözülen Test</p>
+          <p className="text-lg font-black text-amber-600 mt-1">{quizActivityCount} Test</p>
+          <p className="text-[0.6rem] font-bold text-slate-500 mt-0.5">Son 50 etkinlikten</p>
         </div>
 
         <div className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-xs text-center">
-          <p className="text-[0.65rem] font-bold text-slate-400 uppercase tracking-wider">Odaklanma</p>
-          <p className="text-lg font-black text-emerald-600 mt-1">Mükemmel ⚡</p>
-          <p className="text-[0.6rem] font-bold text-slate-400 mt-0.5">Düzenli çalışma</p>
+          <p className="text-[0.65rem] font-bold text-slate-400 uppercase tracking-wider">Toplam Etkileşim</p>
+          <p className="text-lg font-black text-emerald-600 mt-1">{activityCount} Etkinlik</p>
+          <p className="text-[0.6rem] font-bold text-slate-500 mt-0.5">
+            {topSubject ? `En aktif: ${topSubject}` : "Veri bekleniyor"}
+          </p>
         </div>
       </section>
 
@@ -129,10 +143,21 @@ export default async function ChildReportPage({ params }: ChildReportPageProps) 
       <section className="bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-500 p-4 rounded-2xl text-white shadow-md">
         <div className="flex items-center gap-2 mb-2">
           <span className="text-xl">🤖</span>
-          <h2 className="text-sm font-black">Zigo AI Mentor Tavsiyesi</h2>
+          <h2 className="text-sm font-black">Zigo AI Mentor Özeti</h2>
         </div>
         <p className="text-xs font-semibold text-indigo-50 leading-relaxed">
-          {childName}, bu hafta <strong>Matematik</strong> alanında üstün bir gayret gösterdi ve çözdüğü sınavlarda %85 net başarı yakaladı. <strong>Fen Bilimleri</strong> konularında biraz daha pekiştirmeye ihtiyaç duyabilir; günlük 15 dakikalık ek mikro video izlemesi tavsiye edilir.
+          {activityCount === 0 ? (
+            <>
+              {childName} için henüz kayıtlı öğrenme etkinliği bulunmuyor. Öğrenme merkezinden mikro ders veya kısa bir test çözerek haftalık analiz oluşturabilirsiniz.
+            </>
+          ) : (
+            <>
+              {childName}, kaydedilen etkinliklerde toplam <strong>{totalStudyMinutes} dakika</strong> çalıştı ve <strong>{quizActivityCount} test</strong> tamamladı.
+              {topSubject ? (
+                <> En yoğun odaklandığı alan: <strong>{topSubject}</strong>.</>
+              ) : null}
+            </>
+          )}
         </p>
       </section>
     </div>

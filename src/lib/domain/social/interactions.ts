@@ -673,31 +673,16 @@ export async function acceptFollowRequest(
   supabase: SupabaseClient<Database>,
   input: { targetUserId: string; requesterId: string },
 ) {
-  // targetUserId is the current user receiving the request
-  // requesterId is the user who asked to follow
-  const requestsTable = (supabase as unknown as {
-    from: (table: string) => {
-      delete: () => {
-        eq: (col1: string, val1: string) => {
-          eq: (col2: string, val2: string) => Promise<{ error: unknown }>;
-        };
-      };
-    };
-  }).from("follow_requests");
-
-  await requestsTable
-    .delete()
-    .eq("requester_id", input.requesterId)
-    .eq("target_id", input.targetUserId);
-
-  // Add to follows
-  const { error: followError } = await supabase.from("follows").insert({
-    follower_id: input.requesterId,
-    following_id: input.targetUserId,
+  const { error: rpcError } = await (supabase.rpc as unknown as (
+    fn: string,
+    args: { p_requester_id: string; p_action: string },
+  ) => Promise<{ error: { message?: string } | null }>)("respond_to_follow_request", {
+    p_requester_id: input.requesterId,
+    p_action: "accept",
   });
 
-  if (followError && !followError.message?.includes("duplicate")) {
-    throw followError;
+  if (rpcError) {
+    throw rpcError;
   }
 
   // Notify requester that request was accepted
@@ -730,20 +715,17 @@ export async function rejectFollowRequest(
   supabase: SupabaseClient<Database>,
   input: { targetUserId: string; requesterId: string },
 ) {
-  const requestsTable = (supabase as unknown as {
-    from: (table: string) => {
-      delete: () => {
-        eq: (col1: string, val1: string) => {
-          eq: (col2: string, val2: string) => Promise<{ error: unknown }>;
-        };
-      };
-    };
-  }).from("follow_requests");
+  const { error: rpcError } = await (supabase.rpc as unknown as (
+    fn: string,
+    args: { p_requester_id: string; p_action: string },
+  ) => Promise<{ error: { message?: string } | null }>)("respond_to_follow_request", {
+    p_requester_id: input.requesterId,
+    p_action: "reject",
+  });
 
-  await requestsTable
-    .delete()
-    .eq("requester_id", input.requesterId)
-    .eq("target_id", input.targetUserId);
+  if (rpcError) {
+    throw rpcError;
+  }
 
   // Mark the follow_request notification as read or delete
   await supabase

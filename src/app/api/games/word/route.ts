@@ -45,15 +45,49 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "No words found for this length" }, { status: 404 });
     }
 
-    // Filter list for clear, recognizable, high-frequency words (avoid archaic/slang/obscure)
-    const filteredWords = wordList.filter((item) => {
-      const m = item.meaning || "";
-      if (m.startsWith("►") || m.includes("halk ağzı") || m.includes("eskimiş") || m.includes("argo") || m.includes("Osmanlı")) {
-        return false;
+    // Filter list for clear, recognizable, school-safe Turkish words
+    const bannedSubstrings = [
+      "►",
+      "bkz.",
+      "halk ağzı",
+      "eskimiş",
+      "argo",
+      "osmanlı",
+      "kaba söz",
+      "teklifsiz",
+      "ilçelerinden",
+      "ilçesidir",
+      "illerinden",
+      "seks",
+      "fahişe",
+      "eroin",
+      "kokain",
+      "esrar",
+      "rakı",
+      "votka",
+      "bira",
+      "şarap",
+      "konyak",
+      "ahmak",
+      "aptal",
+      "bok",
+      "zina",
+    ];
+    const seen = new Set<string>();
+    const filteredWords: { word: string; meaning: string }[] = [];
+    for (const item of wordList) {
+      const upper = item.word.toLocaleUpperCase("tr-TR").trim();
+      if (upper.length !== wordLen) continue;
+      if (/[^ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ]/.test(upper)) continue;
+      const mLower = (item.meaning || "").toLocaleLowerCase("tr-TR").trim();
+      if (!mLower || /^\d{2,4}\s/.test(mLower)) continue;
+      if (bannedSubstrings.some((b) => upper.toLocaleLowerCase("tr-TR").includes(b) || mLower.includes(b))) {
+        continue;
       }
-      if (/[^ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ]/i.test(item.word)) return false;
-      return true;
-    });
+      if (seen.has(upper)) continue;
+      seen.add(upper);
+      filteredWords.push({ word: upper, meaning: item.meaning });
+    }
 
     const pool = filteredWords.length > 0 ? filteredWords : wordList;
 

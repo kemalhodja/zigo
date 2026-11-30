@@ -10,7 +10,7 @@ export function buildContentSecurityPolicy(isProduction: boolean): string {
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
-    "media-src 'self' blob: https: http:",
+    "media-src 'self' blob: https:",
     "connect-src 'self' https: wss:",
     "frame-src 'self' https://www.google.com https://js.stripe.com https://www.youtube.com https://www.youtube-nocookie.com",
     "font-src 'self' data:",
@@ -32,7 +32,7 @@ export function buildSecurityHeaders(isProduction = process.env.NODE_ENV === "pr
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
     {
       key: "Content-Security-Policy",
       value: buildContentSecurityPolicy(isProduction),

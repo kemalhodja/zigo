@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 
 export const verifyTeacherSchema = z.object({
@@ -192,13 +193,22 @@ export async function adminUpdateSubscriptionTier(
 
   if (error) throw error;
 
-  // Garantili fallback: users.is_premium'u da güncelle
+  // Garantili fallback: users.is_premium ve (düşürmede) Play kayıtlarını güncelle
   try {
-    await (supabase.from("users") as unknown as {
+    const adminDb = createAdminClient() ?? supabase;
+    await (adminDb.from("users") as unknown as {
       update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<unknown> };
     })
       .update({ is_premium: parsed.tier === "zigo_plus" })
       .eq("id", parsed.userId);
+
+    if (parsed.tier === "free") {
+      await (adminDb.from("google_play_purchases") as unknown as {
+        update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<unknown> };
+      })
+        .update({ expiry_time: new Date().toISOString() })
+        .eq("user_id", parsed.userId);
+    }
   } catch {
     // Non-critical
   }
@@ -223,10 +233,13 @@ export async function searchUsers(
   supabase: SupabaseClient<Database>,
   query: string
 ) {
+  const safeQuery = query.replace(/[,()\\]/g, " ").trim().slice(0, 80);
+  if (!safeQuery) return [];
+
   const { data, error } = await supabase
     .from("users")
     .select("*")
-    .or(`full_name.ilike.%${query}%,email.ilike.%${query}%`)
+    .or(`full_name.ilike.%${safeQuery}%,email.ilike.%${safeQuery}%`)
     .order("created_at", { ascending: false })
     .limit(50);
 

@@ -62,15 +62,51 @@ export async function POST(request: Request) {
         }
         query = query.in("id", subUserIds);
       } else if (payload.targetFilter === "trial") {
-        const { data: trialUsers } = await asUntyped(auth.supabase)
-          .from("user_subscriptions")
-          .select("user_id")
-          .eq("status", "trialing");
-        const trialIds = ((trialUsers ?? []) as { user_id: string }[]).map((s) => s.user_id);
+        const teacherCutoff = new Date(Date.now() - 30 * 86400_000).toISOString();
+        const studentCutoff = new Date(Date.now() - 7 * 86400_000).toISOString();
+        const { data: candidates } = await asUntyped(auth.supabase)
+          .from("users")
+          .select("id, role, created_at, is_premium")
+          .eq("is_premium", false)
+          .gte("created_at", teacherCutoff)
+          .limit(2000);
+        const trialIds = ((candidates ?? []) as Array<{ id: string; role?: string; created_at?: string }>)
+          .filter((u) => {
+            if (!u.created_at) return false;
+            return u.role === "teacher" ? u.created_at >= teacherCutoff : u.created_at >= studentCutoff;
+          })
+          .map((u) => u.id);
         if (trialIds.length === 0) {
           return NextResponse.json({ error: "Deneme kullanan kullanıcı bulunamadı." }, { status: 400 });
         }
         query = query.in("id", trialIds);
+      } else if (payload.targetFilter === "expired") {
+        const studentCutoff = new Date(Date.now() - 7 * 86400_000).toISOString();
+        const teacherCutoff = new Date(Date.now() - 30 * 86400_000).toISOString();
+        const { data: subUsers } = await asUntyped(auth.supabase)
+          .from("user_subscriptions")
+          .select("user_id")
+          .or("status.eq.active,tier.eq.zigo_plus");
+        const activeSubIds = new Set(
+          ((subUsers ?? []) as { user_id: string }[]).map((s) => s.user_id),
+        );
+        const { data: candidates } = await asUntyped(auth.supabase)
+          .from("users")
+          .select("id, role, created_at, is_premium")
+          .eq("is_premium", false)
+          .lt("created_at", studentCutoff)
+          .limit(2000);
+        const expiredIds = ((candidates ?? []) as Array<{ id: string; role?: string; created_at?: string }>)
+          .filter((u) => {
+            if (activeSubIds.has(u.id)) return false;
+            if (!u.created_at) return false;
+            return u.role === "teacher" ? u.created_at < teacherCutoff : u.created_at < studentCutoff;
+          })
+          .map((u) => u.id);
+        if (expiredIds.length === 0) {
+          return NextResponse.json({ error: "Deneme süresi dolmuş kullanıcı bulunamadı." }, { status: 400 });
+        }
+        query = query.in("id", expiredIds);
       }
 
       const { data: targetUsers, error: fetchError } = await query;

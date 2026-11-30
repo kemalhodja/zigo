@@ -72,6 +72,7 @@ export function ZihinAvcisi({ userId = "guest", onGameEnd }: ZihinAvcisiProps) {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startTimeRef = useRef<number | null>(null);
+  const restoredSessionRef = useRef(false);
   const pausedElapsedRef = useRef(0);
   const peekTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const streakRef = useRef(0);
@@ -94,6 +95,7 @@ export function ZihinAvcisi({ userId = "guest", onGameEnd }: ZihinAvcisiProps) {
         if (saved) {
           const data = JSON.parse(saved);
           if (data && Array.isArray(data.cards) && data.cards.length > 0 && !data.isLevelComplete) {
+            restoredSessionRef.current = true;
             setCurrentLevel(data.currentLevel ?? 0);
             setCards(data.cards);
             setMoves(data.moves ?? 0);
@@ -103,6 +105,7 @@ export function ZihinAvcisi({ userId = "guest", onGameEnd }: ZihinAvcisiProps) {
             pausedElapsedRef.current = data.timeElapsed ?? 0;
             setTimeElapsed(data.timeElapsed ?? 0);
             startTimeRef.current = Date.now() - (data.timeElapsed ?? 0) * 1000;
+            startTimer();
             return;
           }
         }
@@ -167,13 +170,17 @@ export function ZihinAvcisi({ userId = "guest", onGameEnd }: ZihinAvcisiProps) {
 
   // İlerleme yüklenmeden önce bekle
   useEffect(() => {
+    if (restoredSessionRef.current) {
+      restoredSessionRef.current = false;
+      return;
+    }
     if (userId !== "guest" && startLevel === null) return; // Henüz yüklenmedi
     initLevel(currentLevel);
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
       if (peekTimerRef.current) clearTimeout(peekTimerRef.current);
     };
-  }, [currentLevel, startLevel, initLevel]);
+  }, [currentLevel, startLevel, initLevel, userId]);
 
   // Save active card state to localStorage
   useEffect(() => {
@@ -251,8 +258,14 @@ export function ZihinAvcisi({ userId = "guest", onGameEnd }: ZihinAvcisiProps) {
 
       if (newStreak === 3 || newStreak === 5) {
         playSound("streak");
+        if (typeof window !== "undefined" && "vibrate" in navigator) {
+          try { navigator.vibrate([15, 30, 20]); } catch { /* ignore */ }
+        }
       } else {
         playSound("coin");
+        if (typeof window !== "undefined" && "vibrate" in navigator) {
+          try { navigator.vibrate(18); } catch { /* ignore */ }
+        }
       }
 
       // Match Flash
@@ -286,6 +299,9 @@ export function ZihinAvcisi({ userId = "guest", onGameEnd }: ZihinAvcisiProps) {
       );
       
       playSound("wrong");
+      if (typeof window !== "undefined" && "vibrate" in navigator) {
+        try { navigator.vibrate([40, 60, 40]); } catch { /* ignore */ }
+      }
 
       const t = setTimeout(() => {
         setCards((prev) =>
@@ -333,6 +349,9 @@ export function ZihinAvcisi({ userId = "guest", onGameEnd }: ZihinAvcisiProps) {
       playSound("level_up");
     } else {
       playSound("success");
+    }
+    if (typeof window !== "undefined" && "vibrate" in navigator) {
+      try { navigator.vibrate([25, 45, 25]); } catch { /* ignore */ }
     }
 
     // Sonraki açılışta bir sonraki seviyeden devam etsin

@@ -3,20 +3,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   BookOpen,
-  Calendar,
-  CheckCircle2,
   Clock,
   Copy,
-  ExternalLink,
   MessageCircle,
   Plus,
-  Share2,
   Trash2,
-  Users,
-  AlertTriangle,
-  ArrowLeft,
-  Sparkles,
 } from "lucide-react";
 import { HomeworkModal } from "@/components/teacher/homework-modal";
 
@@ -32,42 +25,6 @@ interface HomeworkItem {
   completedCount: number;
 }
 
-const DEFAULT_HOMEWORKS: HomeworkItem[] = [
-  {
-    id: "hw-1",
-    quizTitle: "8. Sınıf Üslü İfadeler LGS Hazırlık Testi",
-    quizId: "quiz-mock-1",
-    classes: ["8-A", "8-B"],
-    dueDate: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString(),
-    note: "Çözüm açıklamalarını mutlaka okuyun. 2. sorudaki yeni nesil soru kalıbına dikkat edin.",
-    assignedAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
-    totalStudents: 50,
-    completedCount: 38,
-  },
-  {
-    id: "hw-2",
-    quizTitle: "Kareköklü Sayılar MEB Kazanım Değerlendirme",
-    quizId: "quiz-mock-2",
-    classes: ["8-A"],
-    dueDate: new Date(Date.now() + 4 * 24 * 3600 * 1000).toISOString(),
-    note: "Süre sınırlaması 25 dakikadır.",
-    assignedAt: new Date().toISOString(),
-    totalStudents: 26,
-    completedCount: 12,
-  },
-  {
-    id: "hw-3",
-    quizTitle: "Milli Mücadele Dönemi Tarih Quiz'i",
-    quizId: "quiz-mock-3",
-    classes: ["8-B"],
-    dueDate: new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString(),
-    note: "Amasya Genelgesi maddelerine odaklanın.",
-    assignedAt: new Date(Date.now() - 6 * 24 * 3600 * 1000).toISOString(),
-    totalStudents: 24,
-    completedCount: 24,
-  },
-];
-
 export default function TeacherHomeworkPage() {
   const router = useRouter();
   const [homeworks, setHomeworks] = useState<HomeworkItem[]>([]);
@@ -76,17 +33,66 @@ export default function TeacherHomeworkPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("zigo_teacher_homeworks");
-      if (saved) {
-        setHomeworks(JSON.parse(saved));
-      } else {
-        setHomeworks(DEFAULT_HOMEWORKS);
-        localStorage.setItem("zigo_teacher_homeworks", JSON.stringify(DEFAULT_HOMEWORKS));
-      }
-    } catch {
-      setHomeworks(DEFAULT_HOMEWORKS);
-    }
+    let active = true;
+    fetch("/api/teacher/homework")
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as {
+          assignments?: Array<{
+            id: string;
+            quiz_id: string;
+            class_group_id: string;
+            due_date?: string | null;
+            note?: string | null;
+            created_at: string;
+            quizzes?: { title?: string } | null;
+          }>;
+        };
+      })
+      .then((body) => {
+        if (!active) return;
+        const rows = body?.assignments ?? [];
+        if (rows.length > 0) {
+          const mapped: HomeworkItem[] = rows.map((row) => ({
+            id: row.id,
+            quizTitle: row.quizzes?.title || "Atanan Ödev Testi",
+            quizId: row.quiz_id,
+            classes: [row.class_group_id.slice(0, 8)],
+            dueDate: row.due_date || row.created_at,
+            note: row.note || undefined,
+            assignedAt: row.created_at,
+            totalStudents: 1,
+            completedCount: 0,
+          }));
+          setHomeworks(mapped);
+          try {
+            localStorage.setItem("zigo_teacher_homeworks", JSON.stringify(mapped));
+          } catch {}
+          return;
+        }
+        try {
+          const saved = localStorage.getItem("zigo_teacher_homeworks");
+          if (saved) {
+            setHomeworks(JSON.parse(saved));
+            return;
+          }
+        } catch {}
+        setHomeworks([]);
+      })
+      .catch(() => {
+        if (!active) return;
+        try {
+          const saved = localStorage.getItem("zigo_teacher_homeworks");
+          if (saved) {
+            setHomeworks(JSON.parse(saved));
+            return;
+          }
+        } catch {}
+        setHomeworks([]);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   function triggerHaptic(type: "click" | "success" | "warn" = "click") {

@@ -63,7 +63,8 @@ export async function activateSponsorBoost(
       sponsored_disclosure: "Sponsorlu",
       sponsored_label: `${input.fullName} • Sponsorlu`,
     })
-    .eq("author_id", input.userId);
+    .eq("author_id", input.userId)
+    .in("sponsored_status", ["pending", "approved", "active"]);
 
   return { expiresAt, headline, priceTry: input.priceTry ?? null };
 }

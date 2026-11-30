@@ -214,13 +214,17 @@ export function AuthPanel() {
         return;
       }
 
-      const next = searchParams.get("next");
+      const rawNext = searchParams.get("next");
+      const safeNext =
+        rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/\\")
+          ? rawNext
+          : null;
       if (mode === "sign-in" && result.isPlatformAdmin) {
-        router.push(next?.startsWith("/admin") ? next : "/admin");
+        router.push(safeNext?.startsWith("/admin") ? safeNext : "/admin");
         return;
       }
 
-      router.push(next?.startsWith("/") ? next : mode === "sign-up" ? "/onboarding/role-setup" : "/");
+      router.push(safeNext ?? (mode === "sign-up" ? "/onboarding/role-setup" : "/"));
     } finally {
       submittingRef.current = false;
     }
@@ -333,7 +337,7 @@ export function AuthPanel() {
           autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
           hideLabel={a.hidePassword}
           label={a.password}
-          minLength={mode === "sign-up" ? 10 : 8}
+          minLength={8}
           onChange={setPassword}
           placeholder={a.passwordHint}
           showLabel={a.showPassword}
@@ -443,7 +447,7 @@ export function AuthPanel() {
           className="tap-scale w-full rounded-lg bg-gradient-to-r from-crystal via-berry to-aqua px-4 py-3.5 text-sm font-black text-white disabled:opacity-60"
           disabled={
             status === "loading" ||
-            (mode === "sign-up" && !termsAccepted) ||
+            (mode === "sign-up" && (!termsAccepted || !kvkkAccepted || !accountKind || fullName.trim().length < 2)) ||
             (mode === "sign-up" && !city.trim()) ||
             (mode === "sign-up" && password.length > 0 && !validateRegistrationPassword(password).ok)
           }

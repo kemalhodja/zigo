@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 
 import { createAuthActionClient, persistRememberMePreference } from "@/lib/supabase/server";
 
+function safeInternalRedirect(target: string | null, fallback: string) {
+  if (!target || !target.startsWith("/") || target.startsWith("//") || target.startsWith("/\\")) {
+    return fallback;
+  }
+  return target;
+}
+
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
@@ -9,7 +16,7 @@ export async function GET(request: Request) {
   const type = requestUrl.searchParams.get("type");
   const nextParam = requestUrl.searchParams.get("next") ?? "/onboarding";
   const isRecovery = type === "recovery" || nextParam.includes("reset-password");
-  const next = isRecovery ? "/auth/reset-password" : nextParam.startsWith("/") ? nextParam : "/onboarding";
+  const next = isRecovery ? "/auth/reset-password" : safeInternalRedirect(nextParam, "/onboarding");
 
   // Handle direct OTP verification if token_hash is provided
   if (tokenHash && type === "recovery") {

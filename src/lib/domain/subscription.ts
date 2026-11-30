@@ -125,14 +125,20 @@ export async function getUserSubscription(
       return { tier: "zigo_plus", isPremium: true, isTrial: false, trialDaysRemaining: 0 };
     }
 
-    // Kayıt denemesi: Öğretmenler için 30 gün (1 ay), Öğrenci & Veli için 7 gün
+    // Kayıt denemesi: Öğretmen/Kurumsal/Platform/Yayınevi için 30 gün, Öğrenci & Veli için 7 gün
     if (user?.created_at) {
       const createdTime = new Date(user.created_at).getTime();
       if (!Number.isNaN(createdTime)) {
-        const diffDays = Math.floor((Date.now() - createdTime) / (1000 * 60 * 60 * 24));
-        const trialLimit = user.role === "teacher" ? 30 : 7;
+        const diffDays = Math.floor(Math.max(0, Date.now() - createdTime) / (1000 * 60 * 60 * 24));
+        const trialLimit =
+          user.role === "teacher" ||
+          user.role === "education_institution" ||
+          user.role === "education_platform" ||
+          user.role === "publisher"
+            ? 30
+            : 7;
         if (diffDays >= 0 && diffDays < trialLimit) {
-          const trialDaysRemaining = Math.max(0, (trialLimit - 1) - diffDays);
+          const trialDaysRemaining = Math.max(0, trialLimit - diffDays);
           return {
             tier: "zigo_plus",
             isPremium: true,
@@ -143,7 +149,7 @@ export async function getUserSubscription(
       }
     }
   } catch {
-    // Fail-open: okunamazsa kullanıcıyı bloklama
+    // Continue to Auth metadata fallback; default return remains free tier (fail-closed)
   }
 
   // ── Kaynak 3: Auth fallback (users tablosunda created_at yoksa) ───────────
@@ -155,10 +161,15 @@ export async function getUserSubscription(
         const createdTime = new Date(authData.user.created_at).getTime();
         if (!Number.isNaN(createdTime)) {
           const diffDays = Math.floor((Date.now() - createdTime) / (1000 * 60 * 60 * 24));
-          const isTeacher = authData.user.user_metadata?.role === "teacher";
-          const trialLimit = isTeacher ? 30 : 7;
+          const metaRole = String(authData.user.user_metadata?.role ?? "");
+          const isCreatorTrial =
+            metaRole === "teacher" ||
+            metaRole === "education_institution" ||
+            metaRole === "education_platform" ||
+            metaRole === "publisher";
+          const trialLimit = isCreatorTrial ? 30 : 7;
           if (diffDays >= 0 && diffDays < trialLimit) {
-            const trialDaysRemaining = Math.max(0, (trialLimit - 1) - diffDays);
+            const trialDaysRemaining = Math.max(0, trialLimit - diffDays);
             return {
               tier: "zigo_plus",
               isPremium: true,

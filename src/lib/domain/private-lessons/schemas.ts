@@ -45,7 +45,7 @@ export type PrivateLessonPostWithDetails = {
   created_at: string;
   area?: { id: number; area_name: string } | null;
   parent?: { id: string; full_name: string | null; avatar_url: string | null } | null;
-  child_profile?: { id: string; name: string } | null;
+  child_profile?: { id: string; display_name?: string | null; name?: string | null } | null;
   my_bid?: PrivateLessonBidWithTeacher | null;
 };
 

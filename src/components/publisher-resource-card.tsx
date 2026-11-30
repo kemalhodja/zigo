@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { VerifiedBadge } from "@/components/verified-badge";
 
 type PublisherResource = {
@@ -39,15 +41,25 @@ export function PublisherResourceCard({ resource }: { resource: PublisherResourc
           <span>📥 {resource.downloadCount.toLocaleString("tr-TR")} İndirme</span>
           <span>⭐ {resource.rating.toFixed(1)}</span>
         </div>
-        <a
-          href={resource.pdfUrl || "#"}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="tap-scale inline-flex items-center gap-1 rounded-xl bg-crystal px-3 py-1.5 text-xs font-black text-white hover:bg-crystal-dark"
-        >
-          <span>📄</span>
-          <span>Kaynağı İncele</span>
-        </a>
+        {resource.pdfUrl ? (
+          <a
+            href={resource.pdfUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tap-scale inline-flex items-center gap-1 rounded-xl bg-crystal px-3 py-1.5 text-xs font-black text-white hover:bg-crystal-dark"
+          >
+            <span>📄</span>
+            <span>Kaynağı İncele</span>
+          </a>
+        ) : (
+          <Link
+            href={`/explore?q=${encodeURIComponent(resource.title)}`}
+            className="tap-scale inline-flex items-center gap-1 rounded-xl bg-crystal px-3 py-1.5 text-xs font-black text-white hover:bg-crystal-dark"
+          >
+            <span>🔎</span>
+            <span>Keşfet&apos;te Ara</span>
+          </Link>
+        )}
       </div>
     </div>
   );

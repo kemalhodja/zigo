@@ -124,11 +124,12 @@ export function WordHunt({ userId = "guest", onGameEnd }: WordHuntProps) {
     }
   }, [dailyDateKey, userId]);
 
-  // Duel Timer
+  // Duel Timer (pauses when tab is backgrounded)
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
     if (gameMode === "daily" && isTimerRunning && !isGameOver && !dailyAlreadyPlayed) {
       interval = setInterval(() => {
+        if (typeof document !== "undefined" && document.hidden) return;
         setDuelSeconds((prev) => prev + 1);
       }, 1000);
     }
@@ -141,10 +142,14 @@ export function WordHunt({ userId = "guest", onGameEnd }: WordHuntProps) {
     setIsLoadingTarget(true);
     winLatchRef.current = false;
 
-    // Check for saved mid-game state in classic mode
-    if (mode === "classic" && !forceFresh && typeof window !== "undefined") {
+    // Check for saved mid-game state in classic or daily mode
+    if (!forceFresh && typeof window !== "undefined") {
       try {
-        const stateKey = `zigo_wordhunt_classic_${userId}_${lang}`;
+        const todayKey = new Date(Date.now() + 3 * 3600_000).toISOString().split("T")[0];
+        const stateKey =
+          mode === "daily"
+            ? `zigo_wordhunt_daily_progress_${userId}_${todayKey}`
+            : `zigo_wordhunt_classic_${userId}_${lang}`;
         const savedStr = localStorage.getItem(stateKey);
         if (savedStr) {
           const saved = JSON.parse(savedStr);
@@ -152,7 +157,7 @@ export function WordHunt({ userId = "guest", onGameEnd }: WordHuntProps) {
             saved &&
             saved.targetWordObj &&
             saved.targetWordObj.word &&
-            saved.level === level &&
+            (mode === "daily" || saved.level === level) &&
             Array.isArray(saved.guesses) &&
             !saved.isGameOver &&
             !saved.hasWon
@@ -161,6 +166,8 @@ export function WordHunt({ userId = "guest", onGameEnd }: WordHuntProps) {
             setGuesses(saved.guesses);
             setCurrentRow(saved.currentRow || 0);
             setScore(saved.score || 0);
+            setDuelSeconds(saved.duelSeconds || 0);
+            setIsTimerRunning(mode === "daily");
             setIsGameOver(false);
             setHasWon(false);
             setShakeRow(-1);
@@ -218,11 +225,19 @@ export function WordHunt({ userId = "guest", onGameEnd }: WordHuntProps) {
     setIsLoadingTarget(false);
   }, [userId]);
 
-  // Save ongoing classic progress to localStorage
+  // Save ongoing classic and daily progress to localStorage (prevent reload retry in daily mode)
   useEffect(() => {
-    if (typeof window === "undefined" || gameMode !== "classic" || !selectedLang || !targetWordObj || isGameOver || hasWon) return;
+    if (typeof window === "undefined" || !selectedLang || !targetWordObj) return;
     try {
-      const stateKey = `zigo_wordhunt_classic_${userId}_${selectedLang}`;
+      const todayKey = new Date(Date.now() + 3 * 3600_000).toISOString().split("T")[0];
+      const stateKey =
+        gameMode === "daily"
+          ? `zigo_wordhunt_daily_progress_${userId}_${dailyDateKey || todayKey}`
+          : `zigo_wordhunt_classic_${userId}_${selectedLang}`;
+      if (isGameOver || hasWon) {
+        localStorage.removeItem(stateKey);
+        return;
+      }
       localStorage.setItem(
         stateKey,
         JSON.stringify({
@@ -231,6 +246,7 @@ export function WordHunt({ userId = "guest", onGameEnd }: WordHuntProps) {
           guesses,
           currentRow,
           score,
+          duelSeconds,
           isGameOver: false,
           hasWon: false,
         })
@@ -238,7 +254,7 @@ export function WordHunt({ userId = "guest", onGameEnd }: WordHuntProps) {
     } catch {
       // Local persistence best effort
     }
-  }, [gameMode, selectedLang, userId, currentLevel, targetWordObj, guesses, currentRow, score, isGameOver, hasWon]);
+  }, [gameMode, selectedLang, userId, dailyDateKey, currentLevel, targetWordObj, guesses, currentRow, score, duelSeconds, isGameOver, hasWon]);
 
   const clearSavedClassicState = useCallback(() => {
     if (typeof window === "undefined" || !selectedLang) return;

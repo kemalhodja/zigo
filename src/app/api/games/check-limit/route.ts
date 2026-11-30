@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 
 import { isNightBanActive, turkeyHourAndDate } from "@/lib/domain/game-limits";
 import { resolveStudentGameLimits } from "@/lib/domain/game-limits-server";
+import { getCurrentProfile } from "@/lib/domain/profiles";
 import { getUserSubscription } from "@/lib/domain/subscription";
-import { requireRole } from "@/lib/server/role-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { untypedFrom } from "@/lib/supabase/untyped-tables";
@@ -12,26 +12,46 @@ import { untypedFrom } from "@/lib/supabase/untyped-tables";
  * GET /api/games/check-limit
  * Abonesiz: Oyun hakkı yok (0 dk).
  * Öğrenci Abone: gece yasağı (22:00–08:00) + günlük maks 120 dk (2 saat).
- * Diğer roller: Zigo Plus abonesi ise sınır yok.
+ * Öğretmen / Veli Abone: sınırsız erişim (abone değilse kilitli).
  */
 export async function GET() {
   try {
     const supabase = await createClient();
-    const { user } = await requireRole(["student"], { apiContext: true });
-    const userId = user.id;
+    const profile = await getCurrentProfile(supabase);
+    if (!profile) {
+      return NextResponse.json(
+        {
+          allowed: false,
+          reason: "unauthenticated",
+          message: "Oyun Salonuna erişmek için giriş yapmalısınız.",
+        },
+        { status: 401 },
+      );
+    }
 
+    const userId = profile.id;
     const subscription = await getUserSubscription(supabase, userId);
     if (!subscription.isPremium) {
+      return NextResponse.json(
+        {
+          allowed: false,
+          reason: "subscription_required",
+          message: "Oyun Salonuna erişmek için Zigo Plus aboneliği gereklidir.",
+        },
+        { status: 403 },
+      );
+    }
+
+    if (profile.role !== "student") {
       return NextResponse.json({
-        allowed: false,
-        reason: "subscription_required",
-        message: "Oyun Salonuna erişmek için Zigo Plus aboneliği gereklidir.",
-      }, { status: 403 });
+        allowed: true,
+        unlimited: true,
+        dailyLimitMinutes: null,
+      });
     }
 
     const admin = createAdminClient() ?? supabase;
-
-    const limits = await resolveStudentGameLimits();
+    const limits = await resolveStudentGameLimits(userId);
     const { turkeyHour, todayTR } = turkeyHourAndDate();
 
     if (isNightBanActive(turkeyHour, limits)) {
@@ -76,6 +96,13 @@ export async function GET() {
     });
   } catch (error) {
     console.error("[check-limit]", error);
-    return NextResponse.json({ allowed: true, reason: "error_fallback" });
+    return NextResponse.json(
+      {
+        allowed: false,
+        reason: "error_fallback",
+        message: "Oyun erişimi şu anda doğrulanamadı. Lütfen tekrar deneyin.",
+      },
+      { status: 500 },
+    );
   }
 }

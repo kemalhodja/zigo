@@ -7,6 +7,7 @@ import { getCurrentProfile } from "@/lib/domain/profiles";
 import { getUserSubscription } from "@/lib/domain/subscription";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { inspectVideoHeader } from "@/lib/server/video-metadata";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -15,6 +16,8 @@ const ALLOWED_IMAGE_TYPES = new Set([
   "image/webp",
   "image/gif",
   "image/avif",
+  "image/heic",
+  "image/heif",
 ]);
 const ALLOWED_VIDEO_TYPES = new Set([
   "video/mp4",
@@ -35,6 +38,8 @@ const EXTENSION_BY_TYPE = new Map([
   ["image/webp", "webp"],
   ["image/gif", "gif"],
   ["image/avif", "avif"],
+  ["image/heic", "heic"],
+  ["image/heif", "heif"],
   ["video/mp4", "mp4"],
   ["video/webm", "webm"],
   // Normalize iPhone MOV / M4V (ISO-BMFF ftyp) to MP4 for universal bucket + browser playback
@@ -175,13 +180,21 @@ export async function POST(request: Request) {
         }
 
         const objectPath = parsedVerify.data.objectPath;
-        const supabaseUrl = (
+        const adminClient = createAdminClient();
+        let objectUrl = `${(
           process.env.NEXT_PUBLIC_SUPABASE_URL ||
           "https://fuqnjxcoxopomzgbifve.supabase.co"
         )
           .trim()
-          .replace(/\/$/, "");
-        const objectUrl = `${supabaseUrl}/storage/v1/object/public/social-media/${objectPath}`;
+          .replace(/\/$/, "")}/storage/v1/object/public/social-media/${objectPath}`;
+        if (adminClient) {
+          const { data: signedView } = await adminClient.storage
+            .from("social-media")
+            .createSignedUrl(objectPath, 300);
+          if (signedView?.signedUrl) {
+            objectUrl = signedView.signedUrl;
+          }
+        }
 
         const headBytes = await fetchStorageByteRange(objectUrl, "bytes=0-65535");
         if (!headBytes) {
@@ -362,6 +375,33 @@ export async function POST(request: Request) {
 
     if (!(await hasValidFileSignature(file))) {
       return NextResponse.json({ error: "Dosya içeriği bildirilen medya türüyle eşleşmiyor." }, { status: 400 });
+    }
+
+    if (isVideo) {
+      const headChunk = new Uint8Array(await file.slice(0, 65536).arrayBuffer());
+      let inspection = inspectVideoHeader(headChunk);
+      if (inspection.validContainer && inspection.container === "mp4" && inspection.durationSeconds === null && file.size > 65536) {
+        const tailStart = Math.max(0, file.size - 65536);
+        const tailChunk = new Uint8Array(await file.slice(tailStart).arrayBuffer());
+        inspection = inspectVideoHeader(headChunk, tailChunk);
+      }
+      if (!inspection.validContainer) {
+        return NextResponse.json(
+          { error: "Yüklenen dosya geçerli bir kısa video formatı değil. Lütfen MP4, WEBM, MOV veya M4V seçin." },
+          { status: 400 },
+        );
+      }
+      if (
+        inspection.durationSeconds !== null &&
+        inspection.durationSeconds > MAX_VERIFIED_DURATION_GRACE_SECONDS
+      ) {
+        return NextResponse.json(
+          {
+            error: `Sunucu doğrulaması: Video süresi ${Math.round(inspection.durationSeconds)} sn olarak tespit edildi. Kısa tanıtım videoları en fazla ${MAX_VIDEO_DURATION_SECONDS} saniye olabilir; uzun dersler için YouTube veya Vimeo linki ekleyin.`,
+          },
+          { status: 400 },
+        );
+      }
     }
 
     const extension = EXTENSION_BY_TYPE.get(normalizedType) ?? "bin";

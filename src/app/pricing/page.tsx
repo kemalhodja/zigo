@@ -13,6 +13,10 @@ import {
   restoreGooglePlayPurchases,
 } from "@/lib/client/google-play-billing";
 import {
+  calculateDynamicPrice,
+  getTrialDaysForRole,
+} from "@/lib/domain/subscription-campaign";
+import {
   B2B_ENTERPRISE_TIERS,
   formatTryPrice,
   IS_B2B_ENTERPRISE_LICENSES_ACTIVE,
@@ -126,12 +130,14 @@ function PlanCard({
   role,
   isCurrentRole,
   isSelected,
+  userCreatedAt,
   onSelect,
   onOpenModal,
 }: {
   role: RoleKey;
   isCurrentRole: boolean;
   isSelected: boolean;
+  userCreatedAt?: string | null;
   onSelect: (role: RoleKey) => void;
   onOpenModal: (role: RoleKey, interval: "monthly" | "yearly") => void;
 }) {
@@ -139,7 +145,6 @@ function PlanCard({
   const monthly = config.monthly;
   const yearly = config.yearly;
   const yearlySavings = Math.round(((monthly * 12 - yearly) / (monthly * 12)) * 100);
-  const effectiveMonthly = Math.round(yearly / 12);
   const [interval, setInterval] = useState<"monthly" | "yearly">("yearly");
   const [isNativePlay, setIsNativePlay] = useState(false);
 
@@ -147,7 +152,17 @@ function PlanCard({
     setIsNativePlay(isGooglePlayBillingAvailable() || isCapacitorAndroidClient());
   }, []);
 
-  const currentPrice = interval === "yearly" ? yearly : monthly;
+  const listPrice = interval === "yearly" ? yearly : monthly;
+  const dynamicPricing = userCreatedAt
+    ? calculateDynamicPrice(listPrice, userCreatedAt, new Date(), role)
+    : null;
+  const currentPrice = dynamicPricing ? dynamicPricing.priceTry : listPrice;
+  const compareAtPrice = dynamicPricing ? dynamicPricing.compareAtTry : listPrice;
+  const hasTrialDiscount = compareAtPrice > currentPrice;
+  const effectiveMonthly = Math.round(currentPrice / 12);
+  const yearlyDiscountMonthlyBaseline = dynamicPricing && hasTrialDiscount
+    ? calculateDynamicPrice(monthly, userCreatedAt, new Date(), role).priceTry
+    : monthly;
   const isHighlighted = isSelected || isCurrentRole;
 
   return (
@@ -216,19 +231,32 @@ function PlanCard({
 
       {/* Fiyat Gösterimi (Psikolojik / Efektif Fiyat) */}
       <div className="relative mb-6 rounded-2xl bg-gradient-to-br from-slate-50 to-amber-50/40 p-4 border border-slate-100">
-        <div className="flex items-baseline gap-1.5">
+        <div className="flex flex-wrap items-baseline gap-2">
+          {hasTrialDiscount ? (
+            <span className="text-lg font-bold text-slate-400 line-through tabular-nums">
+              {compareAtPrice.toLocaleString("tr-TR")} ₺
+            </span>
+          ) : null}
           <span className="text-4xl font-black text-night tabular-nums tracking-tight">
             {currentPrice.toLocaleString("tr-TR")} ₺
           </span>
           <span className="text-sm font-bold text-slate-500">
             /{interval === "yearly" ? "yıl" : "ay"}
           </span>
+          {hasTrialDiscount ? (
+            <span className="ml-auto rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-black text-emerald-800">
+              %50 Deneme Fırsatı
+            </span>
+          ) : null}
         </div>
 
         {interval === "yearly" ? (
           <p className="mt-1 text-xs font-bold text-emerald-700 flex items-center gap-1.5">
             <Zap className="h-3.5 w-3.5 fill-current" />
-            <span>Aylık sadece <strong>{effectiveMonthly} ₺</strong> (Yılda {monthly * 12 - yearly} ₺ cebinizde kalır)</span>
+            <span>
+              Aylık sadece <strong>{effectiveMonthly} ₺</strong> (Yılda{" "}
+              {Math.max(0, yearlyDiscountMonthlyBaseline * 12 - currentPrice)} ₺ cebinizde kalır)
+            </span>
           </p>
         ) : (
           <p className="mt-1 text-xs font-medium text-slate-500">
@@ -372,6 +400,7 @@ type SubscriptionState = {
   trialDaysRemaining: number;
   isLoading: boolean;
   role: RoleKey | null;
+  userCreatedAt: string | null;
 };
 
 function usePricingSubscription(): SubscriptionState {
@@ -381,6 +410,7 @@ function usePricingSubscription(): SubscriptionState {
     trialDaysRemaining: 0,
     isLoading: true,
     role: null,
+    userCreatedAt: null,
   });
   const supabase = createClient();
 
@@ -391,7 +421,16 @@ function usePricingSubscription(): SubscriptionState {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
-          if (mounted) setState({ isPremium: false, isTrial: false, trialDaysRemaining: 0, isLoading: false, role: null });
+          if (mounted) {
+            setState({
+              isPremium: false,
+              isTrial: false,
+              trialDaysRemaining: 0,
+              isLoading: false,
+              role: null,
+              userCreatedAt: null,
+            });
+          }
           return;
         }
 
@@ -428,9 +467,18 @@ function usePricingSubscription(): SubscriptionState {
             });
 
             if (isActive) {
-              const { data: roleData } = await supabase.from("users").select("role").eq("id", user.id).maybeSingle();
+              const { data: roleData } = await supabase.from("users").select("role, created_at").eq("id", user.id).maybeSingle();
               const userRole = (roleData?.role && roleData.role in ROLE_PLANS ? roleData.role : null) as RoleKey | null;
-              if (mounted) setState({ isPremium: true, isTrial: false, trialDaysRemaining: 0, isLoading: false, role: userRole });
+              if (mounted) {
+                setState({
+                  isPremium: true,
+                  isTrial: false,
+                  trialDaysRemaining: 0,
+                  isLoading: false,
+                  role: userRole,
+                  userCreatedAt: roleData?.created_at ?? null,
+                });
+              }
               return;
             }
           }
@@ -466,9 +514,18 @@ function usePricingSubscription(): SubscriptionState {
             });
 
             if (isActive) {
-              const { data: roleData } = await supabase.from("users").select("role").eq("id", user.id).maybeSingle();
+              const { data: roleData } = await supabase.from("users").select("role, created_at").eq("id", user.id).maybeSingle();
               const userRole = (roleData?.role && roleData.role in ROLE_PLANS ? roleData.role : null) as RoleKey | null;
-              if (mounted) setState({ isPremium: true, isTrial: false, trialDaysRemaining: 0, isLoading: false, role: userRole });
+              if (mounted) {
+                setState({
+                  isPremium: true,
+                  isTrial: false,
+                  trialDaysRemaining: 0,
+                  isLoading: false,
+                  role: userRole,
+                  userCreatedAt: roleData?.created_at ?? null,
+                });
+              }
               return;
             }
           }
@@ -486,23 +543,24 @@ function usePricingSubscription(): SubscriptionState {
         const userRole = (userData?.role && userData.role in ROLE_PLANS ? userData.role : null) as RoleKey | null;
 
         if (userData?.is_premium === true) {
-          if (mounted) setState({ isPremium: true, isTrial: false, trialDaysRemaining: 0, isLoading: false, role: userRole });
+          if (mounted) {
+            setState({
+              isPremium: true,
+              isTrial: false,
+              trialDaysRemaining: 0,
+              isLoading: false,
+              role: userRole,
+              userCreatedAt: userData?.created_at ?? null,
+            });
+          }
           return;
         }
 
-        let isTrialActive = false;
-        let trialDaysRemaining = 0;
-
-        if (userData?.created_at) {
-          const createdTime = new Date(userData.created_at).getTime();
-          const diffTime = Date.now() - createdTime;
-          const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-          const trialLimit = userRole === "teacher" ? 30 : 7;
-          if (diffDays >= 0 && diffDays < trialLimit) {
-            isTrialActive = true;
-            trialDaysRemaining = Math.max(0, (trialLimit - 1) - diffDays);
-          }
-        }
+        const trialEval = userData?.created_at
+          ? calculateDynamicPrice(100, userData.created_at, new Date(), userRole)
+          : null;
+        const isTrialActive = Boolean(trialEval?.isWithinTrialWindow);
+        const trialDaysRemaining = trialEval?.trialDaysRemaining ?? 0;
 
         if (mounted) {
           setState({
@@ -511,10 +569,20 @@ function usePricingSubscription(): SubscriptionState {
             trialDaysRemaining,
             isLoading: false,
             role: userRole,
+            userCreatedAt: userData?.created_at ?? null,
           });
         }
       } catch {
-        if (mounted) setState({ isPremium: false, isTrial: false, trialDaysRemaining: 0, isLoading: false, role: null });
+        if (mounted) {
+          setState({
+            isPremium: false,
+            isTrial: false,
+            trialDaysRemaining: 0,
+            isLoading: false,
+            role: null,
+            userCreatedAt: null,
+          });
+        }
       }
     }
 
@@ -534,7 +602,7 @@ function usePricingSubscription(): SubscriptionState {
 }
 
 export default function PricingPage() {
-  const { isPremium, isTrial, trialDaysRemaining, isLoading, role: userRole } = usePricingSubscription();
+  const { isPremium, isTrial, trialDaysRemaining, isLoading, role: userRole, userCreatedAt } = usePricingSubscription();
   const [selectedRole, setSelectedRole] = useState<RoleKey | null>("student");
 
   // Kullanıcının kayıtlı rolü varsa otomatik olarak sadece kendi rolünü seç ve göster
@@ -548,6 +616,9 @@ export default function PricingPage() {
     role: RoleKey;
     interval: "monthly" | "yearly";
     priceTry: number;
+    compareAtTry: number;
+    isWithinTrialWindow: boolean;
+    trialDays: number;
     planId: string;
   } | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
@@ -616,28 +687,40 @@ export default function PricingPage() {
       const targetRole: RoleKey = activeRole;
       const isYearly = Boolean(requestedPlan?.includes("yearly"));
       const interval = isYearly ? "yearly" : "monthly";
-      const priceTry = isYearly ? ROLE_PLANS[targetRole].yearly : ROLE_PLANS[targetRole].monthly;
+      const listPriceTry = isYearly ? ROLE_PLANS[targetRole].yearly : ROLE_PLANS[targetRole].monthly;
+      const pricing = userCreatedAt
+        ? calculateDynamicPrice(listPriceTry, userCreatedAt, new Date(), targetRole)
+        : null;
       const planId = requestedPlan || getPlanId(targetRole, interval);
 
       setModalState({
         role: targetRole,
         interval,
-        priceTry,
+        priceTry: pricing ? pricing.priceTry : listPriceTry,
+        compareAtTry: pricing ? pricing.compareAtTry : listPriceTry,
+        isWithinTrialWindow: Boolean(pricing?.isWithinTrialWindow),
+        trialDays: pricing?.trialDays ?? getTrialDaysForRole(targetRole),
         planId,
       });
     }
-  }, [userRole]);
+  }, [userCreatedAt, userRole]);
 
   function handleOpenModal(role: RoleKey, interval: "monthly" | "yearly") {
     setModalError(null);
     const planConfig = ROLE_PLANS[role];
-    const priceTry = interval === "yearly" ? planConfig.yearly : planConfig.monthly;
+    const listPriceTry = interval === "yearly" ? planConfig.yearly : planConfig.monthly;
+    const pricing = userCreatedAt
+      ? calculateDynamicPrice(listPriceTry, userCreatedAt, new Date(), role)
+      : null;
     const planId = getPlanId(role, interval);
 
     setModalState({
       role,
       interval,
-      priceTry,
+      priceTry: pricing ? pricing.priceTry : listPriceTry,
+      compareAtTry: pricing ? pricing.compareAtTry : listPriceTry,
+      isWithinTrialWindow: Boolean(pricing?.isWithinTrialWindow),
+      trialDays: pricing?.trialDays ?? getTrialDaysForRole(role),
       planId,
     });
   }
@@ -790,8 +873,8 @@ export default function PricingPage() {
 
             <p className="mt-4 text-base sm:text-lg font-bold text-slate-600">
               {userRole
-                ? "Hesabınıza özel avantajlı plan. İlk 7 gün içinde %50 indirim fırsatı!"
-                : "Rolünüze göre özel fiyatlandırma. İlk 7 gün içinde %50 indirim (Promo: ZIGO50)"}
+                ? `Hesabınıza özel avantajlı plan. İlk ${getTrialDaysForRole(userRole)} gün içinde %50 indirim fırsatı!`
+                : "Rolünüze göre özel fiyatlandırma. Öğrencilerde ilk 7 gün, öğretmenlerde ilk 30 gün %50 indirim (Promo: ZIGO50)"}
             </p>
 
             {isTrial && trialDaysRemaining > 0 && (
@@ -837,6 +920,7 @@ export default function PricingPage() {
               onOpenModal={handleOpenModal}
               onSelect={setSelectedRole}
               role={userRole}
+              userCreatedAt={userCreatedAt}
             />
           </div>
         ) : !isPremium && !isTrial ? (
@@ -850,6 +934,7 @@ export default function PricingPage() {
                 onOpenModal={handleOpenModal}
                 onSelect={setSelectedRole}
                 role={role as RoleKey}
+                userCreatedAt={userCreatedAt}
               />
             ))}
           </div>
@@ -869,6 +954,7 @@ export default function PricingPage() {
               onOpenModal={handleOpenModal}
               onSelect={setSelectedRole}
               role="student"
+              userCreatedAt={userCreatedAt}
             />
           </div>
         )}
@@ -1049,9 +1135,10 @@ export default function PricingPage() {
       {isNativeClient && modalState && (
         <GooglePlaySubscriptionModal
           basePriceTry={modalState.priceTry}
+          compareAtPriceTry={modalState.compareAtTry}
           errorMessage={modalError}
           isOpen={Boolean(modalState)}
-          isWithinTrialWindow={isTrial}
+          isWithinTrialWindow={modalState.isWithinTrialWindow}
           loading={modalLoading}
           onClose={() => {
             if (!modalLoading) setModalState(null);
@@ -1059,6 +1146,7 @@ export default function PricingPage() {
           onConfirm={handleConfirmGooglePlay}
           planId={modalState.planId}
           selectedInterval={modalState.interval}
+          trialDays={modalState.trialDays}
         />
       )}
     </div>

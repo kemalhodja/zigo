@@ -27,7 +27,32 @@ export async function GET() {
       );
     }
 
-    const data = await getLessonRequestsForUser(supabase, profile.id);
+    const rawData = await getLessonRequestsForUser(supabase, profile.id);
+    const shouldRedactForTeacher =
+      profile.role === "teacher" && !(await getUserSubscription(supabase, profile.id)).isPremium;
+
+    const data = shouldRedactForTeacher
+      ? rawData.map((item) =>
+          item.receiver_id === profile.id
+            ? {
+                ...item,
+                sender_id: "locked",
+                child_profile_id: null,
+                message_body: "",
+                isLocked: true,
+                sender: item.sender
+                  ? {
+                      full_name: "Veli (Zigo Plus ile Açılır)",
+                      role: "parent" as const,
+                      organization_type: null,
+                      is_verified: false,
+                    }
+                  : null,
+              }
+            : item,
+        )
+      : rawData;
+
     return NextResponse.json({ data });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Lesson requests could not be loaded.";

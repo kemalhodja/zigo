@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
+
+import { ACTIVE_CHILD_PROFILE_COOKIE } from "@/lib/server/active-child-profile";
 
 export const metadata: Metadata = {
   title: "Öğrenme Merkezi | Dersler, Soru Çözümleri ve Quizler",
@@ -63,7 +66,7 @@ function LearnSkeleton() {
 }
 
 type LearnPageProps = {
-  searchParams: Promise<{ from?: string; areaId?: string; quizId?: string }>;
+  searchParams: Promise<{ from?: string; areaId?: string; quizId?: string; childProfileId?: string }>;
 };
 
 export default async function LearnPage({ searchParams }: LearnPageProps) {
@@ -71,6 +74,7 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
   const params = await searchParams;
   const preferredAreaId = params.areaId ? Number.parseInt(params.areaId, 10) : null;
   const preferredQuizId = params.quizId ?? null;
+  const requestedChildId = params.childProfileId ?? (await cookies()).get(ACTIVE_CHILD_PROFILE_COOKIE)?.value ?? null;
   const fromMicro = params.from === "micro";
   const demoLessons = buildDemoLessons(messages.demo);
 
@@ -162,8 +166,13 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
     );
   }
 
+  const activeChildren = requestedChildId
+    ? children.filter((child) => child.id === requestedChildId)
+    : children;
+  const scopedChildren = activeChildren.length > 0 ? activeChildren : children;
+
   const childLearning = await Promise.all(
-    children.map(async (child) => ({
+    scopedChildren.map(async (child) => ({
       child,
       quizzes: await getChildMatchedQuizzes(supabase, child.id),
       videos: (await getChildPersonalizedFeed(supabase, child.id)).filter((post) =>

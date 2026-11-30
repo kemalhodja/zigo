@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { trackEvent } from "@/lib/client/analytics";
@@ -103,10 +104,10 @@ async function fetchTrialStatusUncached(): Promise<TrialSubscription> {
     }
 
     if (userData?.created_at) {
-      const diffDays = Math.floor((Date.now() - new Date(userData.created_at).getTime()) / (1000 * 60 * 60 * 24));
+      const diffDays = Math.floor(Math.max(0, Date.now() - new Date(userData.created_at).getTime()) / (1000 * 60 * 60 * 24));
       const trialLimit = userData.role === "teacher" ? 30 : 7;
       if (diffDays >= 0 && diffDays < trialLimit) {
-        return { isTrial: true, trialDaysRemaining: Math.max(0, (trialLimit - 1) - diffDays), isLoading: false };
+        return { isTrial: true, trialDaysRemaining: Math.max(0, trialLimit - diffDays), isLoading: false };
       }
     }
   } catch {
@@ -216,12 +217,12 @@ export function TrialBanner({
               <p className="text-xs font-bold opacity-90">Deneme süreniz içinde %50 indirim fırsatı (ZIGO50)</p>
             </div>
           </div>
-          <button
-            onClick={handleDismiss}
+          <Link
+            href="/pricing"
             className="tap-scale shrink-0 rounded-lg bg-white/20 px-3 py-1.5 text-xs font-black text-white hover:bg-white/30 transition-colors"
           >
             Abone Ol
-          </button>
+          </Link>
         </div>
       </div>
     );

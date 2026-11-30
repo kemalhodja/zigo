@@ -196,9 +196,19 @@ export async function getParentPrivateLessonPosts(
 export async function getBidsForLessonPost(
   supabase: SupabaseClient<Database>,
   postId: string,
-  _viewerId: string,
+  viewerId: string,
 ): Promise<PrivateLessonBidWithTeacher[]> {
-  const { data, error } = await looseFrom<PrivateLessonBidWithTeacher>(
+  const { data: postOwnerRow } = await looseFrom<{ parent_id: string }>(
+    supabase,
+    "private_lesson_posts",
+  )
+    .select("parent_id")
+    .eq("id", postId)
+    .maybeSingle();
+
+  const isPostOwner = postOwnerRow?.parent_id === viewerId;
+
+  const query = looseFrom<PrivateLessonBidWithTeacher>(
     supabase,
     "private_lesson_bids",
   )
@@ -214,8 +224,10 @@ export async function getBidsForLessonPost(
       )
     `,
     )
-    .eq("post_id", postId)
-    .order("created_at", { ascending: true });
+    .eq("post_id", postId);
+
+  const scopedQuery = isPostOwner ? query : query.eq("teacher_id", viewerId);
+  const { data, error } = await scopedQuery.order("created_at", { ascending: true });
 
   if (error) throw error;
   return (data || []) as PrivateLessonBidWithTeacher[];
@@ -312,10 +324,12 @@ export async function getMatchedLessonPostsForTeacher(
     if (!isPremium) {
       return {
         ...p,
-        description:
-          p.description.slice(0, 50) +
-          "... [Velinin tam mesajı ve iletişim detayları Zigo Plus ile açılır]",
-        parent: p.parent ? { ...p.parent, full_name: "Veli (Zigo Plus ile açılır)" } : null,
+        parent_id: "locked",
+        child_profile_id: null,
+        district: null,
+        description: "Velinin mesajı ve talebin tüm detayları Zigo Plus ile açılır.",
+        parent: p.parent ? { id: "locked", full_name: "Veli (Zigo Plus ile açılır)", avatar_url: null } : null,
+        child_profile: null,
         my_bid: null,
       };
     }
@@ -376,9 +390,24 @@ export async function createPrivateLessonBid(
     throw new DomainForbiddenError("Bu ilan maksimum teklif sayısına (5 teklif) ulaştığı için kapanmıştır.");
   }
 
-  // 3. Branş uygunluğu kontrolü
+  // 3. Branş uygunluğu kontrolü (esnek genel branş adı eşleşmesi dahil)
   const teacherAreaIds = await getUserInterestAreaIds(supabase, teacherId);
-  if (!teacherAreaIds.includes(post.area_id)) {
+  let hasMatchingArea = teacherAreaIds.includes(post.area_id);
+  if (!hasMatchingArea && teacherAreaIds.length > 0) {
+    const { data: allAreas } = await supabase.from("education_areas").select("id, area_name");
+    if (allAreas && allAreas.length > 0) {
+      const teacherGenericBranches = new Set(
+        allAreas
+          .filter((a) => teacherAreaIds.includes(a.id))
+          .map((a) => displayEducationAreaName(a.area_name)),
+      );
+      const targetArea = allAreas.find((a) => a.id === post.area_id);
+      if (targetArea && teacherGenericBranches.has(displayEducationAreaName(targetArea.area_name))) {
+        hasMatchingArea = true;
+      }
+    }
+  }
+  if (!hasMatchingArea) {
     throw new DomainForbiddenError("Bu ilan için uygun branşa sahip değilsiniz.");
   }
 

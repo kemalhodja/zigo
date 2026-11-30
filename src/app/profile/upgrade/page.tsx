@@ -7,6 +7,8 @@ import { toast } from "react-hot-toast";
 
 // AppShell imported but not yet used in this screen
 // import { AppShell } from "@/components/app-shell";
+import { parseOrganizationType } from "@/lib/domain/profiles";
+import { resolveAccountKindFromProfile } from "@/lib/domain/registration-account";
 import { createClient } from "@/lib/supabase/client";
 import type { UserRole } from "@/lib/supabase/database.types";
 
@@ -25,7 +27,7 @@ const ROLE_OPTIONS = [
     ],
     premiumBenefits: [
       "Sınırsız zeka oyunları salonu",
-      "Günlük 1 saat oyun süresi (08:00-22:00)",
+      "Zeka Oyunları Salonu (Günlük 2 saat, 08:00-22:00 erişim)",
       "Focus/Pomodoro ve özel çalışma planı",
       "Detaylı performans analitiği",
       "Kesintisiz odaklı öğrenme",
@@ -123,6 +125,7 @@ const ROLE_OPTIONS = [
 export default function RoleUpgradePage() {
   const router = useRouter();
   const [profileRole, setProfileRole] = useState<UserRole | null>(null);
+  const [currentAccountKind, setCurrentAccountKind] = useState<string>("");
   const [selectedRole, setSelectedRole] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
@@ -132,11 +135,20 @@ export default function RoleUpgradePage() {
       if (user) {
         supabase
           .from("users")
-          .select("role")
+          .select("role, organization_type")
           .eq("id", user.id)
           .single()
           .then(({ data }) => {
-            if (data) setProfileRole(data.role as UserRole);
+            if (data) {
+              const role = data.role as UserRole;
+              setProfileRole(role);
+              setCurrentAccountKind(
+                resolveAccountKindFromProfile({
+                  role,
+                  organizationType: parseOrganizationType(data.organization_type),
+                }),
+              );
+            }
           });
       }
     });
@@ -144,8 +156,8 @@ export default function RoleUpgradePage() {
 
   async function handleUpgrade() {
     if (!selectedRole) return;
-    if (selectedRole === profileRole) {
-      toast.error("Zaten bu roldesiniz.");
+    if (selectedRole === currentAccountKind || selectedRole === profileRole) {
+      toast.error("Zaten bu hesap türündesiniz.");
       return;
     }
 

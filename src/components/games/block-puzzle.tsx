@@ -213,6 +213,22 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
     } catch {}
   }, [history, isGameOver, playSound, STORAGE_KEY]);
 
+  useEffect(() => {
+    if (typeof window === "undefined" || isGameOver || board.length === 0 || options.length === 0) return;
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          board,
+          options,
+          score,
+          linesClearedTotal,
+          level,
+          isGameOver: false,
+        })
+      );
+    } catch {}
+  }, [board, options, score, linesClearedTotal, level, isGameOver, STORAGE_KEY]);
 
   useEffect(() => {
     if (isGameOver || options.length === 0 || board.length === 0) return;
@@ -225,6 +241,10 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
     const hasMove = options.some((opt) => opt !== null && canFitAnywhere(opt, board));
     if (!hasMove) {
       playSound("wrong");
+      if (typeof navigator !== "undefined" && navigator.vibrate) {
+        try { navigator.vibrate([40, 60, 40]); } catch {}
+      }
+      try { if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch {}
       setIsGameOver(true);
       confetti({
         particleCount: 80,
@@ -382,6 +402,10 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
 
   // Drag and Drop global listeners
   const dragStateRef = useRef(dragState);
+  const handleDropRef = useRef(handleDrop);
+  handleDropRef.current = handleDrop;
+  const playSoundRef = useRef(playSound);
+  playSoundRef.current = playSound;
 
   useEffect(() => {
     const applyDragState = (next: typeof dragState) => {
@@ -450,9 +474,15 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
       if (!prev.isDragging || prev.shape === null || prev.shapeIdx === null) return;
 
       if (prev.isValidDrop && prev.targetRow !== null && prev.targetCol !== null) {
-        handleDrop(prev.targetRow, prev.targetCol, prev.shape, prev.shapeIdx);
+        if (typeof navigator !== "undefined" && navigator.vibrate) {
+          try { navigator.vibrate(14); } catch {}
+        }
+        handleDropRef.current(prev.targetRow, prev.targetCol, prev.shape, prev.shapeIdx);
       } else {
-        playSound("error"); // Geçersiz bırakma durumunda hata sesi çal
+        playSoundRef.current("error"); // Geçersiz bırakma durumunda hata sesi çal
+        if (typeof navigator !== "undefined" && navigator.vibrate) {
+          try { navigator.vibrate([25, 35, 25]); } catch {}
+        }
       }
       applyDragState({ isDragging: false, shapeIdx: null, shape: null, x: 0, y: 0, offsetX: 0, offsetY: 0, touchOffsetY: 0, targetRow: null, targetCol: null, isValidDrop: false });
     };
@@ -474,6 +504,9 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
 
   const onPointerDownBlock = (e: React.PointerEvent, shape: ShapeType, idx: number) => {
     if (isGameOver || disabled) return;
+    if (typeof navigator !== "undefined" && navigator.vibrate) {
+      try { navigator.vibrate(8); } catch {}
+    }
     
     // Stabilite için pointer'ı yakala
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -542,16 +575,30 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
                 </button>
               )}
               {!isGameOver && (
-                <button 
-                  onClick={() => {
-                    setIsGameOver(true);
-                    handleGameFinish(scoreRef.current, linesClearedRef.current, levelRef.current);
-                  }}
-                  aria-label="Oyunu bitir"
-                  className="tap-scale bg-rose-500/80 hover:bg-rose-500 border border-rose-400/50 rounded-xl px-2 py-1 text-xs font-bold text-white transition-colors flex items-center gap-1"
-                >
-                  🛑 Bitir
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try { if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch {}
+                      initGame();
+                    }}
+                    aria-label="Oyunu sıfırla"
+                    className="tap-scale bg-slate-700/90 hover:bg-slate-600 border border-slate-600/80 rounded-xl px-2 py-1 text-xs font-bold text-white transition-colors flex items-center gap-1"
+                  >
+                    🔄
+                  </button>
+                  <button 
+                    onClick={() => {
+                      try { if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch {}
+                      setIsGameOver(true);
+                      handleGameFinish(scoreRef.current, linesClearedRef.current, levelRef.current);
+                    }}
+                    aria-label="Oyunu bitir"
+                    className="tap-scale bg-rose-500/80 hover:bg-rose-500 border border-rose-400/50 rounded-xl px-2 py-1 text-xs font-bold text-white transition-colors flex items-center gap-1"
+                  >
+                    🛑 Bitir
+                  </button>
+                </>
               )}
               <GameSoundToggle />
               <button 

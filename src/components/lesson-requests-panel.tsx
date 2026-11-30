@@ -430,9 +430,9 @@ export function LessonRequestsPanel({ role, viewerId, isSubscriber = true, child
                 {role === "teacher" && !isSubscriber ? (
                   <div className="mt-3 overflow-hidden rounded-2xl border border-amber-200/90 bg-gradient-to-br from-amber-50/80 via-white to-orange-50/70 p-4 shadow-xs">
                     <div className="relative">
-                      {/* Blurred teaser message */}
+                      {/* Blurred teaser placeholder (actual message is redacted server-side until subscribed) */}
                       <p className="select-none text-xs leading-5 font-medium text-slate-400 blur-[4px]">
-                        {item.message_body || "Merhaba hocam, çocuğum için haftalık 2 saat LGS hazırlık özel dersi almak istiyoruz. Hafta içi akşam veya hafta sonu saatleriniz uygun mudur? Dönüş yaparsanız çok seviniriz, teşekkürler."}
+                        Merhaba hocam, çocuğum için haftalık 2 saat LGS hazırlık özel dersi almak istiyoruz. Hafta içi akşam veya hafta sonu saatleriniz uygun mudur? Dönüş yaparsanız çok seviniriz, teşekkürler.
                       </p>
                       <div className="absolute inset-0 flex items-center justify-center">
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-night/85 px-3 py-1 text-[0.7rem] font-black text-amber-300 shadow-sm backdrop-blur-xs">
@@ -456,7 +456,7 @@ export function LessonRequestsPanel({ role, viewerId, isSubscriber = true, child
                       <ul className="space-y-1.5 text-[0.72rem] font-semibold text-slate-600">
                         <li className="flex items-center gap-1.5">
                           <span className="text-emerald-600 font-bold">✓</span>
-                          <span>Velinin mesajını, telefon numarasını ve ders beklentisini anında aç</span>
+                          <span>Velinin mesajını ve ders beklentisini anında aç</span>
                         </li>
                         <li className="flex items-center gap-1.5">
                           <span className="text-emerald-600 font-bold">✓</span>

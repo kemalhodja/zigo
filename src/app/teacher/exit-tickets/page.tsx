@@ -249,7 +249,7 @@ export default function ExitTicketsPage() {
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-black text-slate-900">Ders İçi Çıkış Bileti & Isı Haritası</h1>
                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[0.62rem] font-black text-amber-700 border border-amber-200">
-                  Son 5 Dk Ölçümü
+                  Etkileşimli Önizleme
                 </span>
               </div>
               <p className="text-xs text-slate-400 font-semibold">

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { shouldBlockSelfServeOrgCheckout } from "@/lib/domain/organization-sales";
 import { getCurrentProfile, parseOrganizationType } from "@/lib/domain/profiles";
+import { getTrialDaysForRole } from "@/lib/domain/subscription-campaign";
 import { areSubscriptionProductsCompatible } from "@/lib/domain/subscription-plans";
 import {
   isAllowedGooglePlayPackage,
@@ -99,14 +100,14 @@ export async function POST(request: Request) {
     const { data: existingPurchase } = await adminDb
       .from("google_play_purchases")
       .select("user_id")
-      .eq("purchase_token", body.purchaseToken)
+      .eq("purchase_token", token)
       .maybeSingle();
     if (existingPurchase && existingPurchase.user_id !== profile.id) {
       return NextResponse.json({ error: "Bu satın alma başka bir hesaba bağlı." }, { status: 409 });
     }
 
-    // 1. Record Google Play Purchase via RPC
-    const { data: rpcData, error: rpcError } = await supabase.rpc("record_google_play_purchase", {
+    // 1. Record Google Play Purchase via service-role RPC
+    const { data: rpcData, error: rpcError } = await adminDb.rpc("record_google_play_purchase", {
       p_user_id: profile.id,
       p_plan_id: resolvedPlanId,
       p_product_id: resolvedProductId,
@@ -166,7 +167,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       message: isTrial
-        ? "Google Play Zigo Plus 7 günlük denemeniz ve aboneliğiniz aktifleştirildi!"
+        ? `Google Play Zigo Plus ${getTrialDaysForRole(profile.role)} günlük denemeniz ve aboneliğiniz aktifleştirildi!`
         : "Google Play Zigo Plus aboneliğiniz başarıyla aktifleştirildi!",
       data: {
         userId: profile.id,

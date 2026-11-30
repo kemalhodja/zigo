@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { getCurrentProfile } from "@/lib/domain/profiles";
+import { getUserSubscription } from "@/lib/domain/subscription";
 import { createClient } from "@/lib/supabase/server";
 import { looseFrom } from "@/lib/supabase/untyped-tables";
 
@@ -12,6 +13,7 @@ type GameType =
   | "word_hunt_daily"
   | "zihin_avcisi"
   | "math_master"
+  | "jigsaw_drop"
   | "taboo"
   | "game_2048"
   | "sudoku";
@@ -24,6 +26,7 @@ const VALID_GAME_TYPES = new Set<string>([
   "word_hunt_daily",
   "zihin_avcisi",
   "math_master",
+  "jigsaw_drop",
   "taboo",
   "game_2048",
   "sudoku",
@@ -97,6 +100,14 @@ async function handlePost(req: NextRequest) {
   const supabase = await createClient();
   const profile = await getCurrentProfile(supabase);
   if (!profile) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const subscription = await getUserSubscription(supabase, profile.id);
+  if (!subscription.isPremium) {
+    return NextResponse.json(
+      { error: "Oyun ilerlemesi kaydetmek için Zigo Plus aboneliği gereklidir." },
+      { status: 403 },
+    );
+  }
 
   const body = await req.json() as { game_type: GameType; score: number; level?: number };
   const { game_type } = body;

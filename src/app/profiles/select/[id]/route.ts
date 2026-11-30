@@ -33,7 +33,9 @@ export async function GET(request: Request, context: RouteContext) {
   }
 
   const next = new URL(request.url).searchParams.get("next") ?? "/learn";
-  const redirectUrl = new URL(next.startsWith("/") ? next : "/learn", request.url);
+  const safeNext =
+    next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/learn";
+  const redirectUrl = new URL(safeNext, request.url);
   redirectUrl.searchParams.set("childProfileId", childProfileId);
 
   const response = NextResponse.redirect(redirectUrl);

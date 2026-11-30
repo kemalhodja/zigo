@@ -11,12 +11,12 @@ export const dynamic = "force-dynamic";
  * 1. Syncs remaining points for the current week.
  * 2. Processes promotions (top 5 move up) & relegations (bottom 5 move down).
  */
-export async function POST(request: Request) {
+async function handleLeagueReset(request: Request) {
   try {
     const authHeader = request.headers.get("authorization");
-    const cronSecret = process.env.CRON_SECRET;
+    const cronSecret = process.env.CRON_SECRET?.trim();
 
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -47,4 +47,12 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "Bilinmeyen hata";
     return NextResponse.json({ error: message }, { status: 500 });
   }
+}
+
+export async function GET(request: Request) {
+  return handleLeagueReset(request);
+}
+
+export async function POST(request: Request) {
+  return handleLeagueReset(request);
 }

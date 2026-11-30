@@ -8,9 +8,28 @@ export type GooglePlayPurchaseResult = {
   packageName?: string | null;
 };
 
+export type GooglePlayOfferInfo = {
+  productId: string;
+  basePlanId?: string;
+  offerId?: string;
+  offerToken?: string;
+  formattedPrice?: string;
+  priceAmountMicros?: number;
+  priceCurrencyCode?: string;
+  billingPeriod?: string;
+};
+
+export type GooglePlayProductInfo = {
+  productId?: string;
+  title?: string;
+  description?: string;
+  formattedPrice?: string;
+  offers?: GooglePlayOfferInfo[];
+};
+
 export type GooglePlayBridge = {
   purchaseSubscription: (payload: { productId: string; planId: string; offerToken?: string }) => Promise<GooglePlayPurchaseResult>;
-  getProducts?: (payload: { productIds: string[] }) => Promise<{ products?: Array<{ productId?: string }> }>;
+  getProducts?: (payload: { productIds: string[] }) => Promise<{ products?: GooglePlayProductInfo[] }>;
   restorePurchases?: () => Promise<{ purchases?: GooglePlayPurchaseResult[] }>;
   openSubscriptionsPage?: () => Promise<void>;
   openPlayStoreApp?: () => Promise<void>;
@@ -78,7 +97,7 @@ export function isGooglePlayBillingAvailable(): boolean {
   ) {
     return true;
   }
-  if (Boolean(win.androidBridge)) {
+  if (win.androidBridge) {
     return true;
   }
   if (win.ZigoPlayBilling?.purchaseSubscription) {
@@ -201,6 +220,77 @@ export async function restoreGooglePlayPurchases(): Promise<GooglePlayPurchaseRe
   }
 
   return [];
+}
+
+/**
+ * Queries Google Play Store for live configured price & currency of the selected plan/offer.
+ * Returns null safely on web or if the device bridge does not expose product details.
+ */
+export async function fetchGooglePlayOfferPrice({
+  productId,
+  planId,
+  offerId,
+}: {
+  productId: string;
+  planId: string;
+  offerId?: string;
+}): Promise<GooglePlayOfferInfo | null> {
+  if (typeof window === "undefined") return null;
+
+  const win = window as WindowWithCapacitor;
+  const pluginCandidate = win.Capacitor?.Plugins?.ZigoPlayBilling;
+  const bridge =
+    (pluginCandidate && pluginCandidate !== NativeZigoPlayBilling ? pluginCandidate : undefined) ||
+    win.ZigoPlayBilling ||
+    (isGooglePlayBillingAvailable() ? NativeZigoPlayBilling : undefined);
+
+  if (!bridge?.getProducts) {
+    return null;
+  }
+
+  const candidateIds = Array.from(
+    new Set([productId, planId, planId.replaceAll("-", "_"), "zigo_plus", "zigo-plus"].filter(Boolean)),
+  );
+
+  try {
+    const response = await bridge.getProducts({ productIds: candidateIds });
+    const products = response?.products ?? [];
+    const targetPlan = planId.toLowerCase();
+    const targetOffer = offerId?.toLowerCase();
+
+    const allOffers: GooglePlayOfferInfo[] = [];
+    for (const product of products) {
+      if (Array.isArray(product.offers) && product.offers.length > 0) {
+        allOffers.push(...product.offers);
+      } else if (product.productId && product.formattedPrice) {
+        allOffers.push({ productId: product.productId, formattedPrice: product.formattedPrice });
+      }
+    }
+
+    if (allOffers.length === 0) return null;
+
+    if (targetOffer) {
+      const exactOffer = allOffers.find(
+        (o) => (o.basePlanId ?? "").toLowerCase() === targetPlan && (o.offerId ?? "").toLowerCase() === targetOffer,
+      );
+      if (exactOffer) return exactOffer;
+    } else {
+      const baseOffer = allOffers.find(
+        (o) => (o.basePlanId ?? "").toLowerCase() === targetPlan && !(o.offerId ?? "").trim(),
+      );
+      if (baseOffer) return baseOffer;
+    }
+
+    return (
+      allOffers.find((o) => (o.basePlanId ?? "").toLowerCase() === targetPlan) ??
+      allOffers.find(
+        (o) => o.productId.toLowerCase() === targetPlan || o.productId.toLowerCase() === productId.toLowerCase(),
+      ) ??
+      null
+    );
+  } catch {
+    return null;
+  }
 }
 
 export async function openGooglePlaySubscriptionsPage(): Promise<void> {

@@ -52,18 +52,6 @@ export function AgendaManager({
 }: AgendaManagerProps) {
   const isAllowedRole = userRole === "student" || userRole === "parent" || isParentView;
 
-  if (!isAllowedRole) {
-    return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-        <span className="text-3xl mb-2 block">🗓️</span>
-        <h3 className="text-base font-black text-slate-800">Ders Programı Bulunmuyor</h3>
-        <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-          Ders programı özelliği yalnızca öğrenci ve veli hesapları için geçerlidir. Diğer kullanıcı rollerinde ders programı bulunmamaktadır.
-        </p>
-      </div>
-    );
-  }
-
   const [selectedChildId, setSelectedChildId] = useState<string | undefined>(
     targetUserId || (childProfiles[0]?.id ?? undefined)
   );
@@ -472,8 +460,8 @@ export function AgendaManager({
       triggerHaptic([20, 50, 30]);
       playSuccessChime();
       setXpCelebration({
-        message: `${targetHw?.subject || "Ödev"} başarıyla tamamlandı!`,
-        points: 15,
+        message: `${targetHw?.subject || "Ödev"} tamamlandı olarak işaretlendi!`,
+        points: 0,
       });
       setTimeout(() => setXpCelebration(null), 3500);
     } else {
@@ -532,6 +520,18 @@ export function AgendaManager({
 
   const lessonsForSelectedDay = getLessonsForDay(agenda.lessons, selectedDay);
   const nationalExams = getNationalExamTemplates();
+
+  if (!isAllowedRole) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
+        <span className="text-3xl mb-2 block">🗓️</span>
+        <h3 className="text-base font-black text-slate-800">Ders Programı Bulunmuyor</h3>
+        <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+          Ders programı özelliği yalnızca öğrenci ve veli hesapları için geçerlidir. Diğer kullanıcı rollerinde ders programı bulunmamaktadır.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-4 agenda-print-container">

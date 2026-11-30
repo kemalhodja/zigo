@@ -1791,7 +1791,7 @@ export const catalogTr = {
     connectionFailed: "Bağlantı hatası.",
     demoActivateFailed: "Demo aktivasyon başarısız.",
     androidFallback:
-      "Android uygulamasında abonelik yakında Google Play üzerinden açılacak. Şimdilik tarayıcıdan zigo web sitesinden abone olabilirsiniz.",
+      "Google Play faturalandırma penceresi açılamadı. Android uygulamasında güncel sürümü kullanın veya tarayıcı üzerinden web sitemizden abone olun.",
     orgTypeEyebrow: "Kurum türü",
     orgTypeTitle: "Branşlarınızın yanında kurum tipi",
     orgTypeDesc:

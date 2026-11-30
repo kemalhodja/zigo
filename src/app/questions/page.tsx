@@ -117,18 +117,18 @@ export default async function QuestionsPage() {
               {/* Snap & Solve Question Photo */}
               {question.image_url && (
                 <div className="pl-13">
-                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 max-w-sm">
+                  <a
+                    href={question.image_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-50 max-w-sm"
+                  >
                     <img
                       src={question.image_url}
                       alt={question.title}
                       className="max-h-72 w-full object-contain cursor-pointer transition hover:scale-102"
-                      onClick={() => {
-                        if (question.image_url) {
-                          window.open(question.image_url, "_blank");
-                        }
-                      }}
                     />
-                  </div>
+                  </a>
                 </div>
               )}
 

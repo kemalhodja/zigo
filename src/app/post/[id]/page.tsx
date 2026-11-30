@@ -107,7 +107,6 @@ export default async function PostDetailPage({ params, searchParams }: PostDetai
   }
 
   const supabase = await createClient();
-  const dbClient = (hasServiceRoleEnv() ? createAdminClient() : null) ?? supabase;
   const profile = await getCurrentProfile(supabase);
 
   // If it's a demo post, we shouldn't fetch from DB. Just return a mock or let it 404 cleanly without crashing.
@@ -121,11 +120,7 @@ export default async function PostDetailPage({ params, searchParams }: PostDetai
     );
   }
 
-  let post = await getSocialPostById(supabase, id, profile?.id);
-  
-  if (!post && dbClient !== supabase) {
-    post = await getSocialPostById(dbClient, id, profile?.id);
-  }
+  const post = await getSocialPostById(supabase, id, profile?.id);
 
   if (!post) notFound();
 

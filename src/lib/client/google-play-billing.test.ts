@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  fetchGooglePlayOfferPrice,
   isGooglePlayBillingAvailable,
   NativeZigoPlayBilling,
   purchaseGooglePlaySubscription,
@@ -173,6 +174,90 @@ describe("google-play-billing bridge", () => {
 
       const restored = await restoreGooglePlayPurchases();
       expect(restored).toEqual([]);
+
+      const offerPrice = await fetchGooglePlayOfferPrice({
+        productId: "zigo_plus",
+        planId: "student-monthly",
+      });
+      expect(offerPrice).toBeNull();
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.defineProperty(globalThis, "window", { value: originalWindow, configurable: true });
+      }
+    }
+  });
+
+  it("fetchGooglePlayOfferPrice prefers base offer when offerId is omitted and selects exact zigo_50_offer when requested", async () => {
+    const plugin = {
+      getProducts: vi.fn().mockResolvedValue({
+        products: [
+          {
+            productId: "zigo_plus",
+            offers: [
+              {
+                productId: "zigo_plus",
+                basePlanId: "student-monthly",
+                offerId: "zigo_50_offer",
+                offerToken: "promo-tok",
+                formattedPrice: "₺40,00",
+                priceAmountMicros: 40000000,
+                priceCurrencyCode: "TRY",
+              },
+              {
+                productId: "zigo_plus",
+                basePlanId: "student-monthly",
+                offerId: "",
+                offerToken: "base-tok",
+                formattedPrice: "₺79,00",
+                priceAmountMicros: 79000000,
+                priceCurrencyCode: "TRY",
+              },
+            ],
+          },
+        ],
+      }),
+    };
+
+    const originalWindow = globalThis.window;
+    Object.defineProperty(globalThis, "window", {
+      value: {
+        Capacitor: {
+          isNativePlatform: () => true,
+          getPlatform: () => "android",
+          Plugins: {
+            ZigoPlayBilling: plugin,
+          },
+        },
+      },
+      configurable: true,
+    });
+
+    try {
+      const baseOffer = await fetchGooglePlayOfferPrice({
+        productId: "zigo_plus",
+        planId: "student-monthly",
+      });
+      expect(baseOffer).toMatchObject({
+        basePlanId: "student-monthly",
+        offerToken: "base-tok",
+        formattedPrice: "₺79,00",
+        priceAmountMicros: 79000000,
+      });
+
+      const promoOffer = await fetchGooglePlayOfferPrice({
+        productId: "zigo_plus",
+        planId: "student-monthly",
+        offerId: "zigo_50_offer",
+      });
+      expect(promoOffer).toMatchObject({
+        basePlanId: "student-monthly",
+        offerId: "zigo_50_offer",
+        offerToken: "promo-tok",
+        formattedPrice: "₺40,00",
+        priceAmountMicros: 40000000,
+      });
     } finally {
       if (originalWindow === undefined) {
         delete (globalThis as { window?: unknown }).window;

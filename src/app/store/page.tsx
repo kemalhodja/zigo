@@ -121,7 +121,7 @@ export default async function StorePage({ searchParams }: StorePageProps) {
               </p>
             </div>
             <Link
-              href={profile.role === "parent" ? "/parent#zigo-plus" : "/student#zigo-plus"}
+              href={profile.role === "parent" ? "/parent#zigo-plus-plans" : "/student#zigo-plus-plans"}
               className="tap-scale shrink-0 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-night shadow-sm hover:bg-slate-100"
             >
               Abone Ol →

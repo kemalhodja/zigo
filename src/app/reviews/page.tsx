@@ -7,6 +7,7 @@ type ReviewCard = {
   id: string;
   question_text: string;
   options: string[];
+  correct_index?: number | null;
   due_at: string;
 };
 
@@ -169,7 +170,7 @@ export default function ReviewsPage() {
                   <div
                     key={oi}
                     className={`rounded-xl border p-3 text-sm font-bold ${
-                      oi === 0
+                      typeof state.card.correct_index === "number" && oi === state.card.correct_index
                         ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                         : "border-slate-200 text-slate-600"
                     }`}

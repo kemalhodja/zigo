@@ -39,7 +39,7 @@ export async function GET(request: Request) {
         ai_flagged,
         ai_flag_reason,
         moderation_priority,
-        is_visible,
+        is_discoverable,
         created_at,
         users!inner(full_name, role)
       `)
@@ -82,7 +82,7 @@ export async function GET(request: Request) {
         aiFlagReason: (post.ai_flag_reason as string | null) ?? null,
         moderationPriority: ((post.moderation_priority as string) ?? "normal") as "low" | "normal" | "high" | "critical",
         reportCount: reportCounts[post.id as string] ?? 0,
-        isVisible: (post.is_visible as boolean) ?? true,
+        isVisible: (post.is_discoverable as boolean) ?? true,
         createdAt: post.created_at as string,
       };
     });
@@ -105,19 +105,22 @@ export async function PATCH(request: Request) {
     if (payload.contentType === "post" || payload.contentType === "story" || payload.contentType === "reel") {
       const updates: Record<string, unknown> = {};
       if (payload.decision === "approved") {
-        updates.is_visible = true;
+        updates.is_discoverable = true;
         updates.moderation_priority = "low";
       } else if (payload.decision === "hidden" || payload.decision === "deleted") {
-        updates.is_visible = false;
+        updates.is_discoverable = false;
       } else if (payload.decision === "escalated") {
         updates.moderation_priority = "critical";
       }
 
       if (Object.keys(updates).length > 0) {
-        await asUntyped(auth.supabase)
+        const { error: updateError } = await asUntyped(auth.supabase)
           .from("social_posts")
           .update(updates)
           .eq("id", payload.contentId);
+        if (updateError) {
+          return NextResponse.json({ error: updateError.message }, { status: 400 });
+        }
       }
     }
 
@@ -158,19 +161,22 @@ export async function POST(request: Request) {
 
     if (payload.contentType === "post" || payload.contentType === "story" || payload.contentType === "reel") {
       if (payload.action === "bulk_approve") {
-        updates.is_visible = true;
+        updates.is_discoverable = true;
         updates.moderation_priority = "low";
       } else if (payload.action === "bulk_hide" || payload.action === "bulk_delete") {
-        updates.is_visible = false;
+        updates.is_discoverable = false;
       } else if (payload.action === "bulk_escalate") {
         updates.moderation_priority = "critical";
       }
 
       if (Object.keys(updates).length > 0) {
-        await asUntyped(auth.supabase)
+        const { error: bulkError } = await asUntyped(auth.supabase)
           .from("social_posts")
           .update(updates)
           .in("id", payload.contentIds);
+        if (bulkError) {
+          return NextResponse.json({ error: bulkError.message }, { status: 400 });
+        }
       }
     }
 

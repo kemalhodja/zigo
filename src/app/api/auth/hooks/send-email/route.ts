@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const secret = process.env.SEND_EMAIL_HOOK_SECRET?.trim();
   const hookSecret = request.headers.get("x-supabase-hook-secret")?.trim();
 
-  if (secret && hookSecret !== secret) {
+  if (!secret || hookSecret !== secret) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

@@ -164,8 +164,9 @@ export async function proxy(request: NextRequest) {
     }
 
     const next = request.nextUrl.searchParams.get("next");
-    const destination =
-      next?.startsWith("/") ? next : authGateRedirectPath("ready", adminOptions);
+    const safeNext =
+      next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : null;
+    const destination = safeNext ?? authGateRedirectPath("ready", adminOptions);
     return NextResponse.redirect(new URL(destination, request.url));
   }
 

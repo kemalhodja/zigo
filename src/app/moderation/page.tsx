@@ -161,7 +161,7 @@ export default async function ModerationPage({ searchParams }: ModerationPagePro
         </section>
       ) : null}
 
-      <AdminAdApprovalQueue />
+      {isAdmin ? <AdminAdApprovalQueue /> : null}
 
       <section className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto bg-white px-4 pb-3">
         {safetyLayers.map((layer) => (

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useToast } from "@/components/ui/toast-system";
 import { useAudio } from "@/hooks/use-audio";
+import { useGameProgress } from "@/hooks/use-game-progress";
 import {
   getAvailableCategories,
   getRandomTabooCard,
@@ -13,7 +14,7 @@ import {
 
 import { GameSoundToggle } from "./game-sound-toggle";
 
-export function ClassicTabooGame() {
+export function ClassicTabooGame({ userId = "guest" }: { userId?: string }) {
   const [gameState, setGameState] = useState<"setup" | "playing" | "round_end" | "game_over">("setup");
   
   // Game Settings
@@ -40,6 +41,7 @@ export function ClassicTabooGame() {
   const playedIdsRef = useRef<string[]>([]);
   
   const { playSound } = useAudio();
+  const { saveProgress } = useGameProgress({ gameType: "taboo", userId });
   const toast = useToast();
   const categories = ["Tümü", ...getAvailableCategories()];
 
@@ -56,7 +58,7 @@ export function ClassicTabooGame() {
     }
   }, []);
 
-  const STORAGE_KEY = "zigo_classic_taboo_match_v1";
+  const STORAGE_KEY = `zigo_classic_taboo_match_${userId}`;
 
   // Restore game state from localStorage on mount
   useEffect(() => {
@@ -72,14 +74,22 @@ export function ClassicTabooGame() {
           if (data.team1Name) setTeam1Name(data.team1Name);
           if (data.team2Name) setTeam2Name(data.team2Name);
           if (data.timeSetting) setTimeSetting(data.timeSetting);
-          if (data.passLimit) setPassLimit(data.passLimit);
+          if (data.passLimit !== undefined) setPassLimit(data.passLimit);
           if (data.selectedCategory) setSelectedCategory(data.selectedCategory);
+          if (typeof data.passesLeft === "number") setPassesLeft(data.passesLeft);
+          if (typeof data.timeLeft === "number") setTimeLeft(data.timeLeft);
+          if (data.currentCard) setCurrentCard(data.currentCard);
+          if (Array.isArray(data.playedIds)) playedIdsRef.current = data.playedIds;
+          if (data.gameState === "playing" || data.gameState === "round_end" || data.gameState === "setup") {
+            setGameState(data.gameState);
+          }
         }
       }
     } catch {
       // Ignored
     }
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [STORAGE_KEY]);
 
   // Save game progress
   useEffect(() => {
@@ -88,6 +98,7 @@ export function ClassicTabooGame() {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
+          gameState,
           scores,
           round,
           currentTurn,
@@ -96,19 +107,44 @@ export function ClassicTabooGame() {
           timeSetting,
           passLimit,
           selectedCategory,
+          passesLeft,
+          timeLeft,
+          currentCard,
+          playedIds: playedIdsRef.current,
         })
       );
     } catch {
       // Best effort
     }
-  }, [scores, round, currentTurn, team1Name, team2Name, timeSetting, passLimit, selectedCategory, gameState]);
+  }, [STORAGE_KEY, gameState, scores, round, currentTurn, team1Name, team2Name, timeSetting, passLimit, selectedCategory, passesLeft, timeLeft, currentCard]);
 
-  // Cleanup timer on unmount
+  const endRound = useCallback(() => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    playSound("error");
+    triggerHaptic("heavy");
+    setGameState("round_end");
+  }, [playSound, triggerHaptic]);
+
+  // Manage timer interval cleanly when gameState === "playing", pausing in background tab
   useEffect(() => {
+    if (gameState !== "playing") {
+      if (timerRef.current) clearInterval(timerRef.current);
+      return;
+    }
+    timerRef.current = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      setTimeLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, []);
+  }, [gameState]);
+
+  useEffect(() => {
+    if (gameState === "playing" && timeLeft <= 0) {
+      endRound();
+    }
+  }, [gameState, timeLeft, endRound]);
 
   const nextCard = useCallback(() => {
     const card = getRandomTabooCard(playedIdsRef.current, selectedCategory);
@@ -123,24 +159,6 @@ export function ClassicTabooGame() {
     setGameState("playing");
     triggerHaptic("medium");
     nextCard();
-    
-    if (timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          endRound();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  };
-
-  const endRound = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    playSound("error");
-    triggerHaptic("heavy");
-    setGameState("round_end");
   };
 
   const handleCorrect = () => {
@@ -205,24 +223,24 @@ export function ClassicTabooGame() {
     triggerHaptic("medium");
     if (currentTurn === "team1") {
       setCurrentTurn("team2");
+      setGameState("setup");
+    } else if (round >= 3) {
+      setGameState("game_over");
+      triggerHaptic("heavy");
+      const bestTeamScore = Math.max(0, scores.team1, scores.team2);
+      void saveProgress(bestTeamScore, round, { team1: scores.team1, team2: scores.team2 });
+      try {
+        if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY);
+      } catch {}
+      confetti({
+        particleCount: 150,
+        spread: 80,
+        origin: { y: 0.6 },
+        colors: ["#8b5cf6", "#ec4899", "#3b82f6", "#f59e0b"],
+      });
     } else {
-      // Both teams played this round
-      if (round >= 3) {
-        setGameState("game_over");
-        triggerHaptic("heavy");
-        confetti({
-          particleCount: 150,
-          spread: 80,
-          origin: { y: 0.6 },
-          colors: ["#8b5cf6", "#ec4899", "#3b82f6", "#f59e0b"],
-        });
-      } else {
-        setRound((prev) => prev + 1);
-        setCurrentTurn("team1");
-      }
-    }
-    
-    if (gameState !== "game_over") {
+      setRound((prev) => prev + 1);
+      setCurrentTurn("team1");
       setGameState("setup");
     }
   };

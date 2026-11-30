@@ -74,11 +74,19 @@ describe("POST /api/ai/chat", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("uses the safe local response when no OpenAI key is configured", async () => {
+  it("uses the safe local response when no OpenAI key is configured in non-production", async () => {
     const response = await POST(request({ messages: [{ role: "user", content: "Merhaba" }] }));
 
     expect(response.status).toBe(200);
     expect((await response.json()).content).toContain("Test");
+  });
+
+  it("returns 503 when no OpenAI key is configured in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_MOCK_AI", "");
+    const response = await POST(request({ messages: [{ role: "user", content: "Merhaba" }] }));
+
+    expect(response.status).toBe(503);
   });
 
   it("sends bounded, attributed requests and returns the provider reply", async () => {

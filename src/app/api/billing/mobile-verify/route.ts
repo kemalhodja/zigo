@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 
 import { getCurrentProfile } from "@/lib/domain/profiles";
+import { areSubscriptionProductsCompatible } from "@/lib/domain/subscription-plans";
 import { verifyAppleSubscription } from "@/lib/server/apple-iap";
-import { DEFAULT_GOOGLE_PLAY_PACKAGE_NAME, resolveTargetPackageName, verifyGooglePlaySubscription } from "@/lib/server/google-play";
+import { resolveTargetPackageName, verifyGooglePlaySubscription } from "@/lib/server/google-play";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
-import { createAdminClient, hasServiceRoleEnv } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
-    const dbClient = (hasServiceRoleEnv() ? createAdminClient() : null) ?? supabase;
+    const adminDb = createAdminClient();
+    if (!adminDb) {
+      return NextResponse.json({ error: "Satın alma kaydı için sunucu yapılandırması eksik." }, { status: 503 });
+    }
     const profile = await getCurrentProfile(supabase);
 
     if (!profile) {
@@ -44,37 +48,53 @@ export async function POST(request: Request) {
       token.startsWith("dummy_") ||
       token.startsWith("test_")
     ) {
-      if (process.env.NODE_ENV === "production") {
-        return NextResponse.json({ error: "Geçersiz veya test amaçlı satın alma fişi/tokenı." }, { status: 400 });
-      }
+      return NextResponse.json({ error: "Geçersiz veya test amaçlı satın alma fişi/tokenı." }, { status: 400 });
+    }
+
+    const { data: existingPurchase } = await adminDb
+      .from("google_play_purchases")
+      .select("user_id")
+      .eq("purchase_token", token)
+      .maybeSingle();
+    if (existingPurchase && existingPurchase.user_id !== profile.id) {
+      return NextResponse.json({ error: "Bu satın alma fişi başka bir hesaba bağlı." }, { status: 409 });
     }
 
     const planId = body.planId || body.productId || "zigo-plus-student-monthly";
     const now = new Date();
-    let expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    let expiresAt: string;
     let resolvedOrderId: string | null = body.orderId ?? null;
 
-    // ── Enforce Secure Verification ─────────────────────────────────────────
     if (body.platform === "ios") {
-      if (process.env.APPLE_IAP_SHARED_SECRET) {
-        try {
-          const verified = await verifyAppleSubscription(token);
-          expiresAt = verified.expiryTime;
-        } catch (err: unknown) {
-          const message = err instanceof Error ? err.message : "Bilinmeyen hata";
-          return NextResponse.json(
-            { error: `App Store doğrulama hatası: ${message}` },
-            { status: 400 },
-          );
-        }
-      } else {
+      if (!process.env.APPLE_IAP_SHARED_SECRET) {
         return NextResponse.json(
           { error: "Sunucu hatası: App Store paylaşılan sır (shared secret) yapılandırılmamış." },
           { status: 500 },
         );
       }
+      try {
+        const verified = await verifyAppleSubscription(token);
+        if (
+          verified.productId &&
+          !areSubscriptionProductsCompatible(verified.productId, body.productId || planId)
+        ) {
+          return NextResponse.json({ error: "Satın alınan ürün seçilen planla eşleşmiyor." }, { status: 400 });
+        }
+        expiresAt = verified.expiryTime;
+        if (new Date(expiresAt).getTime() <= now.getTime()) {
+          return NextResponse.json({ error: "App Store aboneliğinin süresi dolmuş." }, { status: 400 });
+        }
+        if (verified.transactionId) {
+          resolvedOrderId = verified.transactionId;
+        }
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Bilinmeyen hata";
+        return NextResponse.json(
+          { error: `App Store doğrulama hatası: ${message}` },
+          { status: 400 },
+        );
+      }
     } else {
-      // Android / Google Play (default)
       try {
         const packageName = resolveTargetPackageName(body.packageName);
         const verified = await verifyGooglePlaySubscription(
@@ -83,29 +103,35 @@ export async function POST(request: Request) {
           packageName,
         );
 
-        if (!verified.isValid) {
-          return NextResponse.json({ error: "Google Play aboneliği doğrulanamadı." }, { status: 400 });
+        const isCompatible =
+          areSubscriptionProductsCompatible(verified.productId, body.productId || planId) ||
+          areSubscriptionProductsCompatible(verified.basePlanId, planId);
+
+        if (!verified.isValid || !verified.expiryTimeIso || !isCompatible) {
+          return NextResponse.json({ error: "Google Play aboneliği doğrulanamadı veya planla eşleşmiyor." }, { status: 400 });
         }
 
-        if (verified.expiryTimeIso) {
-          expiresAt = verified.expiryTimeIso;
+        expiresAt = verified.expiryTimeIso;
+        if (new Date(expiresAt).getTime() <= now.getTime()) {
+          return NextResponse.json({ error: "Google Play aboneliğinin süresi dolmuş." }, { status: 400 });
         }
+
         if (verified.orderId) {
           resolvedOrderId = verified.orderId;
         }
 
-        // Call RPC for google play
-        await supabase.rpc("record_google_play_purchase", {
+        const { error: rpcError } = await adminDb.rpc("record_google_play_purchase", {
           p_user_id: profile.id,
-          p_plan_id: planId,
+          p_plan_id: verified.basePlanId || planId,
           p_product_id: verified.productId || body.productId || planId,
-          p_purchase_token: body.purchaseToken,
+          p_purchase_token: token,
           p_order_id: resolvedOrderId ?? undefined,
           p_package_name: packageName,
           p_expiry_time: expiresAt,
-        }).then(({ error }) => {
-          if (error) console.warn("record_google_play_purchase RPC:", error.message);
         });
+        if (rpcError) {
+          console.warn("record_google_play_purchase RPC:", rpcError.message);
+        }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "Bilinmeyen hata";
         return NextResponse.json(
@@ -115,8 +141,7 @@ export async function POST(request: Request) {
       }
     }
 
-    // Save subscription in database (user_subscriptions - schema: user_id, tier, current_period_end, updated_at)
-    const { error: upsertErr } = await (dbClient.from("user_subscriptions") as unknown as {
+    const { error: upsertErr } = await (adminDb.from("user_subscriptions") as unknown as {
       upsert: (data: Record<string, unknown>, opts: { onConflict: string }) => Promise<{ error: { message: string } | null }>;
     }).upsert(
       {
@@ -132,8 +157,7 @@ export async function POST(request: Request) {
       console.warn("user_subscriptions upsert notice:", upsertErr.message);
     }
 
-    // Update users.is_premium = true (the field getUserSubscription reads as fallback)
-    await (dbClient.from("users") as unknown as { update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<unknown> } })
+    await (adminDb.from("users") as unknown as { update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<unknown> } })
       .update({
         is_premium: true,
         ad_free_until: expiresAt,

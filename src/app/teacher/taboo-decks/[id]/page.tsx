@@ -110,7 +110,7 @@ export default function TabooDeckCards() {
       toast.error("Silme işlemi başarısız.");
     } else {
       toast.success("Kart silindi.");
-      setCards(prev => prev.filter(c => c.id !== id));
+      setCards(prev => prev.filter(c => c.id !== cardId));
     }
   };
 

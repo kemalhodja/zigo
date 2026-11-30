@@ -13,6 +13,7 @@ import type { ProfileDataResult } from "../profile-data";
 interface ProfileTabsContentProps {
   profile: ProfileDataResult;
   activeTab: "posts" | "reels" | "saved" | "market" | "agenda" | "subscriptions";
+  isSubscriber?: boolean;
   messages: Messages;
   parentChildProfiles: { id: string; name: string }[];
   teacherMatchedPosts: PrivateLessonPostWithDetails[];
@@ -29,6 +30,7 @@ function emptyProfilePrimaryHref(role: string): string {
 export function ProfileTabsContent({
   profile,
   activeTab,
+  isSubscriber = false,
   messages: m,
   parentChildProfiles,
   teacherMatchedPosts,
@@ -132,6 +134,7 @@ export function ProfileTabsContent({
         </section>
       ) : activeTab === "market" && profile.role === "teacher" ? (
         <TeacherLessonMarketplaceTab
+          isSubscriber={isSubscriber}
           posts={teacherMatchedPosts}
           teacherBranches={profile.branches}
         />

@@ -10,7 +10,6 @@ import {
 } from "@/lib/domain/sponsor-activation";
 import type { SponsorPackageDuration } from "@/lib/domain/sponsored-pricing";
 import {
-  resolveUserIdByStripeCustomer,
   resolveUserIdByStripeSubscription,
   verifyStripeWebhookSignature,
 } from "@/lib/domain/stripe-webhook";
@@ -129,18 +128,20 @@ export async function POST(request: Request) {
           object?.status === "incomplete_expired"))
     ) {
       const subscriptionId = object?.id;
-      const customerId = typeof object?.customer === "string" ? object.customer : undefined;
+      const isCreatorSub = object?.metadata?.kind === "creator_subscription";
 
-      const userId =
-        (subscriptionId ? await resolveUserIdByStripeSubscription(admin, subscriptionId) : null) ??
-        (customerId ? await resolveUserIdByStripeCustomer(admin, customerId) : null);
-
-      if (subscriptionId) {
+      if (subscriptionId && isCreatorSub) {
         await cancelCreatorSubscriptionByStripeId(admin, subscriptionId);
-      }
-
-      if (userId) {
-        await deactivateZigoPlus(admin, userId);
+      } else {
+        if (subscriptionId) {
+          await cancelCreatorSubscriptionByStripeId(admin, subscriptionId);
+        }
+        const userId = subscriptionId
+          ? await resolveUserIdByStripeSubscription(admin, subscriptionId)
+          : null;
+        if (userId) {
+          await deactivateZigoPlus(admin, userId);
+        }
       }
     }
 

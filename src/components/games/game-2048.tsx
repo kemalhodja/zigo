@@ -83,6 +83,9 @@ export function Game2048({ userId = "guest", onGameEnd }: Game2048Props) {
           setScore(data.score || 0);
           setHasWon2048(data.hasWon2048 || false);
           setContinueAfterWin(data.continueAfterWin || false);
+          if (Array.isArray(data.history)) {
+            setHistory(data.history.slice(-10));
+          }
         }
       }
     } catch {
@@ -90,9 +93,15 @@ export function Game2048({ userId = "guest", onGameEnd }: Game2048Props) {
     }
   }, [STORAGE_KEY]);
 
-  // Save state on change
+  // Save state on change (clear on game over so reload does not revive)
   useEffect(() => {
-    if (typeof window === "undefined" || isGameOver) return;
+    if (typeof window === "undefined") return;
+    if (isGameOver) {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {}
+      return;
+    }
     try {
       localStorage.setItem(
         STORAGE_KEY,
@@ -101,12 +110,13 @@ export function Game2048({ userId = "guest", onGameEnd }: Game2048Props) {
           score,
           hasWon2048,
           continueAfterWin,
+          history: history.slice(-10),
         })
       );
     } catch {
       // Local persistence is best effort.
     }
-  }, [STORAGE_KEY, board, score, hasWon2048, continueAfterWin, isGameOver]);
+  }, [STORAGE_KEY, board, score, hasWon2048, continueAfterWin, history, isGameOver]);
 
   const maxTile = getMaxTile(board);
 

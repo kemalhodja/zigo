@@ -160,7 +160,7 @@ export function HomeAgendaAlert({ viewerRole, targetUserId }: HomeAgendaAlertPro
                     Ödev Hatırlatıcısı
                   </span>
                   <span className="rounded-full bg-white px-2 py-0.5 text-[0.62rem] font-black text-orange-800">
-                    {hw.hoursLeft < 1 ? "&lt;1 saat" : `${hw.hoursLeft} saat`} kaldı
+                    {hw.hoursLeft < 1 ? "<1 saat" : `${hw.hoursLeft} saat`} kaldı
                   </span>
                 </div>
                 <h4 className="text-xs font-black text-white mt-0.5 truncate">{hw.subject}: {hw.title}</h4>

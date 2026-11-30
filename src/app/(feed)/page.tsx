@@ -4,6 +4,7 @@ import Link from "next/link";
 const AiMentorCard = dynamic(() => import("@/components/ai-mentor-card").then(mod => mod.AiMentorCard));
 import { HomeAgendaAlert } from "@/components/agenda/home-agenda-alert";
 import { PublicPreviewFeed } from "@/components/public-preview-feed";
+import { CustomShortcutsMobileStrip } from "@/components/shortcuts/custom-shortcuts-bar";
 import { allowDemoContent } from "@/lib/domain/demo-env";
 import { getCachedUserProfile } from "@/lib/domain/profiles.server";
 import { buildDemoPosts } from "@/lib/i18n/demo-feed";
@@ -66,6 +67,10 @@ export default async function HomePage() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
           </svg>
         </Link>
+      </div>
+
+      <div className="px-3 pt-2 lg:hidden">
+        <CustomShortcutsMobileStrip />
       </div>
 
       <StoryTray stories={stories} feedExtras={m.feedExtras} feedEnhancements={m.feedEnhancements} />

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 
+import { getSiteUrl } from "@/lib/domain/deploy-config";
 import { getCurrentProfile } from "@/lib/domain/profiles";
+import { isRegistrationAccountKind, resolveRegistrationAccount } from "@/lib/domain/registration-account";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createAdminClient, hasServiceRoleEnv } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -38,6 +40,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing accountKind" }, { status: 400 });
     }
 
+    const resolvedAccount = isRegistrationAccountKind(accountKind)
+      ? resolveRegistrationAccount(accountKind)
+      : null;
+    const targetRole = resolvedAccount ? resolvedAccount.role : accountKind;
+    const targetOrganizationType =
+      resolvedAccount?.organizationType ?? (organizationType?.trim() || null);
+
     let requiresPayment = false;
     let requestId: string | null = null;
     let feeAmount = 500;
@@ -62,8 +71,8 @@ export async function POST(request: Request) {
 
     try {
       const { error } = await looseRpc(supabase, "update_own_account_kind", {
-        next_role: accountKind,
-        next_organization_type: organizationType || undefined,
+        next_role: targetRole,
+        next_organization_type: targetOrganizationType || undefined,
       });
 
       if (error) {
@@ -83,20 +92,28 @@ export async function POST(request: Request) {
     }
 
     if (requiresPayment) {
-      const { data: requestData, error: requestError } = await looseRpc<string>(
+      const { data: requestData, error: requestError } = await looseRpc<{ id?: string } | string>(
         supabase,
         "request_role_change",
         {
-          next_role: accountKind,
-          next_organization_type: organizationType || null,
+          next_role: targetRole,
+          next_organization_type: targetOrganizationType,
         },
       );
 
       if (requestError) {
         return NextResponse.json({ error: requestError.message }, { status: 400 });
       }
-      
-      requestId = requestData || "";
+
+      requestId =
+        typeof requestData === "string"
+          ? requestData
+          : requestData && typeof requestData === "object" && "id" in requestData
+            ? (requestData.id ?? null)
+            : null;
+      if (!requestId) {
+        return NextResponse.json({ error: "Rol değişim talebi oluşturulamadı." }, { status: 500 });
+      }
 
       const dbAdmin = (hasServiceRoleEnv() ? createAdminClient() : supabase)!;
       await untypedFrom(dbAdmin, "role_change_requests")
@@ -111,7 +128,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const origin = request.headers.get("origin") || process.env.NEXT_PUBLIC_BASE_URL || "https://www.zigo.com.tr";
+      const origin = getSiteUrl();
       const session = await stripe.checkout.sessions.create({
         payment_method_types: ["card"],
         mode: "payment",
@@ -123,7 +140,7 @@ export async function POST(request: Request) {
               currency: "try",
               product_data: {
                 name: "Zigo Rol Değişimi",
-                description: `${profile.role} -> ${accountKind} geçiş ücreti`,
+                description: `${profile.role} -> ${targetRole} geçiş ücreti`,
               },
               unit_amount: feeAmount * 100,
             },

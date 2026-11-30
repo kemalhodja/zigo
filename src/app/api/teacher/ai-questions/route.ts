@@ -98,9 +98,15 @@ Yanıtı SADECE aşağıdaki JSON formatında ver, başka hiçbir metin ekleme:
   ]
 }`;
 
-    const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+    const OPENAI_API_KEY = process.env.OPENAI_API_KEY?.trim();
 
     if (!OPENAI_API_KEY) {
+      if (process.env.NODE_ENV === "production" && process.env.ALLOW_MOCK_AI !== "true") {
+        return NextResponse.json(
+          { error: "Yapay zekâ soru oluşturma servisi şu an yapılandırılmamış." },
+          { status: 503 },
+        );
+      }
       // Mock response for development
       const mockQuestions = Array.from({ length: effectiveCount }, (_, i) => ({
         text: `${topic} konusunda örnek soru ${i + 1}: Bu kavram hangi durumda geçerlidir?`,

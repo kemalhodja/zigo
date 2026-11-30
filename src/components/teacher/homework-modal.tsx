@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { BookOpen, Calendar, Check, Clock, Loader2, Sparkles, Users, X, AlertCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertCircle, BookOpen, Calendar, Check, Loader2, Sparkles, Users, X } from "lucide-react";
+
+import { createClient } from "@/lib/supabase/client";
 
 interface HomeworkModalProps {
   isOpen: boolean;
@@ -11,14 +13,19 @@ interface HomeworkModalProps {
   onSuccess?: () => void;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function HomeworkModal({
   isOpen,
   onClose,
-  quizId = "mock-quiz-id",
+  quizId = "",
   quizTitle = "Kazanım Pekiştirme Testi",
   onSuccess,
 }: HomeworkModalProps) {
-  const [selectedClasses, setSelectedClasses] = useState<string[]>(["8-A"]);
+  const [availableClasses, setAvailableClasses] = useState<
+    { id: string; name: string; count?: number; isPersistedGroup?: boolean }[]
+  >([]);
+  const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() + 3);
@@ -27,8 +34,44 @@ export function HomeworkModal({
   });
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loadingClasses, setLoadingClasses] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setLoadingClasses(true);
+    const supabase = createClient();
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from("class_groups")
+          .select("id, group_name, grade_level, classroom")
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (cancelled) return;
+        const rows = (data ?? []).map((cg) => ({
+          id: cg.id,
+          name:
+            cg.group_name ||
+            `${cg.grade_level}${cg.classroom ? `-${cg.classroom}` : ""}`.trim() ||
+            "Sınıf Grubu",
+          isPersistedGroup: true,
+        }));
+        setAvailableClasses(rows);
+        if (rows.length > 0 && selectedClasses.length === 0) {
+          setSelectedClasses([rows[0].id]);
+        }
+      } finally {
+        if (!cancelled) setLoadingClasses(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -40,13 +83,6 @@ export function HomeworkModal({
     }
   }
 
-  const availableClasses = [
-    { id: "8-A", name: "8-A Şubesi (LGS Hazırlık)", count: 26 },
-    { id: "8-B", name: "8-B Şubesi (LGS Hazırlık)", count: 24 },
-    { id: "7-A", name: "7-A Şubesi (Matematik)", count: 28 },
-    { id: "12-A", name: "12-A YKS Sayısal", count: 22 },
-  ];
-
   function toggleClass(id: string) {
     triggerHaptic("click");
     setSelectedClasses((prev) =>
@@ -57,7 +93,20 @@ export function HomeworkModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (selectedClasses.length === 0) {
-      setError("Lütfen en az bir sınıf seçin.");
+      setError("Lütfen en az bir sınıf grubu seçin.");
+      triggerHaptic("warn");
+      return;
+    }
+
+    if (!UUID_REGEX.test(quizId)) {
+      setError("Ödev atamak için önce kaydedilmiş geçerli bir quiz seçin.");
+      triggerHaptic("warn");
+      return;
+    }
+
+    const validClassUuids = selectedClasses.filter((id) => UUID_REGEX.test(id));
+    if (validClassUuids.length === 0) {
+      setError("Seçilen sınıf grubunun geçerli bir kimliği bulunamadı.");
       triggerHaptic("warn");
       return;
     }
@@ -67,32 +116,42 @@ export function HomeworkModal({
     triggerHaptic("click");
 
     try {
-      // Send to API
       const res = await fetch("/api/teacher/homework", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          quizId: quizId.includes("-") ? quizId : "00000000-0000-0000-0000-000000000001",
-          classGroupIds: selectedClasses.map(() => "00000000-0000-0000-0000-000000000002"),
+          quizId,
+          classGroupIds: validClassUuids,
           dueDate: new Date(dueDate).toISOString(),
           note: note.trim() || undefined,
         }),
       });
 
-      // Also persist to localStorage for instant offline access (Rule 5: State Persistence)
-      const existing = JSON.parse(localStorage.getItem("zigo_teacher_homeworks") || "[]");
-      existing.unshift({
-        id: "hw_" + Date.now(),
-        quizTitle,
-        quizId,
-        classes: selectedClasses,
-        dueDate,
-        note,
-        assignedAt: new Date().toISOString(),
-        totalStudents: selectedClasses.reduce((acc, c) => acc + (c.includes("8-A") ? 26 : 24), 0),
-        completedCount: 0,
-      });
-      localStorage.setItem("zigo_teacher_homeworks", JSON.stringify(existing));
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setError(body.error || "Ödev atanamadı. Lütfen sınıf ve quiz seçimini kontrol edin.");
+        triggerHaptic("warn");
+        return;
+      }
+
+      const selectedLabels = availableClasses
+        .filter((c) => validClassUuids.includes(c.id))
+        .map((c) => c.name);
+      try {
+        const existing = JSON.parse(localStorage.getItem("zigo_teacher_homeworks") || "[]");
+        existing.unshift({
+          id: "hw_" + Date.now(),
+          quizTitle,
+          quizId,
+          classes: selectedLabels.length > 0 ? selectedLabels : validClassUuids,
+          dueDate,
+          note,
+          assignedAt: new Date().toISOString(),
+          totalStudents: validClassUuids.length,
+          completedCount: 0,
+        });
+        localStorage.setItem("zigo_teacher_homeworks", JSON.stringify(existing));
+      } catch {}
 
       setSuccess(true);
       triggerHaptic("success");
@@ -102,14 +161,8 @@ export function HomeworkModal({
         onClose();
       }, 1500);
     } catch {
-      // Even if network API failed, local persistence succeeded
-      setSuccess(true);
-      triggerHaptic("success");
-      setTimeout(() => {
-        setSuccess(false);
-        onSuccess?.();
-        onClose();
-      }, 1500);
+      setError("Ağ hatası: Sunucuya bağlanılamadı ve ödev ataması kaydedilmedi.");
+      triggerHaptic("warn");
     } finally {
       setLoading(false);
     }
@@ -165,37 +218,48 @@ export function HomeworkModal({
                 <span>Hedef Sınıflar & Şubeler *</span>
               </label>
               <div className="mt-2 space-y-2">
-                {availableClasses.map((cls) => {
-                  const isChecked = selectedClasses.includes(cls.id);
-                  return (
-                    <button
-                      type="button"
-                      key={cls.id}
-                      onClick={() => toggleClass(cls.id)}
-                      className={`flex w-full items-center justify-between rounded-2xl border p-3 text-left transition ${
-                        isChecked
-                          ? "border-indigo-500 bg-indigo-50/70 text-indigo-900 shadow-2xs"
-                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className={`flex size-5 items-center justify-center rounded-lg border text-xs ${
-                            isChecked
-                              ? "border-indigo-600 bg-indigo-600 text-white"
-                              : "border-slate-300 bg-white"
-                          }`}
-                        >
-                          {isChecked && <Check className="size-3" />}
+                {loadingClasses ? (
+                  <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-500">
+                    <Loader2 className="size-4 animate-spin text-indigo-600" />
+                    <span>Sınıf grupları yükleniyor...</span>
+                  </div>
+                ) : availableClasses.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-500">
+                    Kayıtlı sınıf grubu bulunamadı. Önce Profil veya Panel ayarlarından okul ve sınıf bilgilerinizi seçin.
+                  </div>
+                ) : (
+                  availableClasses.map((cls) => {
+                    const isChecked = selectedClasses.includes(cls.id);
+                    return (
+                      <button
+                        type="button"
+                        key={cls.id}
+                        onClick={() => toggleClass(cls.id)}
+                        className={`flex w-full items-center justify-between rounded-2xl border p-3 text-left transition ${
+                          isChecked
+                            ? "border-indigo-500 bg-indigo-50/70 text-indigo-900 shadow-2xs"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <div
+                            className={`flex size-5 items-center justify-center rounded-lg border text-xs ${
+                              isChecked
+                                ? "border-indigo-600 bg-indigo-600 text-white"
+                                : "border-slate-300 bg-white"
+                            }`}
+                          >
+                            {isChecked && <Check className="size-3" />}
+                          </div>
+                          <span className="text-xs font-black">{cls.name}</span>
                         </div>
-                        <span className="text-xs font-black">{cls.name}</span>
-                      </div>
-                      <span className="text-[0.68rem] font-bold text-slate-400">
-                        {cls.count} Öğrenci
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span className="text-[0.68rem] font-bold text-slate-400">
+                          {cls.count !== undefined ? `${cls.count} Öğrenci` : "Sınıf Grubu"}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
 

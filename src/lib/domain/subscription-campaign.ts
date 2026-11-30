@@ -5,8 +5,18 @@ export const TEACHER_TRIAL_DAYS = 30;     // Öğretmen için 30 gün (1 ay)
 export const EARLY_BIRD_DISCOUNT_PERCENT = 50; // Deneme süresi içinde %50 indirim
 export const STANDARD_DISCOUNT_PERCENT = 0;    // Deneme süresinden sonra %0 (Tam Liste Fiyatı)
 
+const CREATOR_TRIAL_ROLES = new Set([
+  "teacher",
+  "institution",
+  "education_institution",
+  "platform",
+  "education_platform",
+  "publisher",
+]);
+
 export function getTrialDaysForRole(role?: string | null): number {
-  return role?.trim().toLowerCase() === "teacher" ? TEACHER_TRIAL_DAYS : SUBSCRIPTION_TRIAL_DAYS;
+  const normalized = role?.trim().toLowerCase() ?? "";
+  return CREATOR_TRIAL_ROLES.has(normalized) ? TEACHER_TRIAL_DAYS : SUBSCRIPTION_TRIAL_DAYS;
 }
 
 export const SUBSCRIPTION_CAMPAIGN = {

@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { getCurrentProfile } from "@/lib/domain/profiles";
-import { createClient } from "@/lib/supabase/server";
+import { requirePlatformAdmin } from "@/lib/domain/admin-auth";
 
 const schema = z.object({
   postId: z.string().uuid(),
@@ -12,9 +11,9 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const profile = await getCurrentProfile(supabase);
-    if (!profile) return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    const auth = await requirePlatformAdmin();
+    if ("error" in auth) return auth.error;
+    const { supabase } = auth;
     const body = schema.parse(await request.json());
     const rpc = supabase.rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
     const { error } = await rpc("moderate_private_lesson_post", {

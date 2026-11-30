@@ -13,7 +13,7 @@ const ALLOWED_TYPES = new Set([
   "image/webp",
   "image/gif",
 ]);
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB (avatars kovası ile uyumlu)
 const EXTENSION_BY_TYPE = new Map([
   ["image/jpeg", "jpg"],
   ["image/jpg", "jpg"],
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     }
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      return NextResponse.json({ error: "Görsel en fazla 10 MB olabilir." }, { status: 400 });
+      return NextResponse.json({ error: "Görsel en fazla 5 MB olabilir." }, { status: 400 });
     }
 
     if (!(await hasValidImageSignature(file))) {

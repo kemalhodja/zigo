@@ -46,10 +46,10 @@ export function BottomNav({
 
   return (
     <nav
-      className={`safe-bottom safe-x md:hidden fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md grid grid-cols-5 px-1 py-0.5 text-center zigo-nav-label ${roleNavClass} ${
+      className={`safe-bottom safe-x lg:hidden fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md md:max-w-lg grid grid-cols-5 px-1 py-0.5 text-center zigo-nav-label ${roleNavClass} ${
         variant === "overlay"
           ? "border-t border-white/10 bg-black/35 text-white backdrop-blur-md"
-          : "zigo-bottom-bar text-slate-500"
+          : "zigo-bottom-bar text-slate-300"
       }`}
       style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
     >
@@ -85,7 +85,7 @@ export function BottomNav({
             <span className={`role-nav-icon flex size-7 items-center justify-center transition-all duration-300 ${isActive ? "scale-110 drop-shadow-[0_0_8px_rgba(0,71,255,0.55)]" : ""}`}>
               <NavIcon active={isActive} name={item.icon} variant={variant} />
             </span>
-            <span className={`max-w-full truncate px-0.5 text-center text-[0.63rem] leading-tight ${isActive ? "font-bold text-white" : "font-semibold"}`}>
+            <span className={`max-w-full truncate px-0.5 text-center text-[0.63rem] leading-tight ${isActive ? (variant === "overlay" ? "font-bold text-white" : "font-bold") : "font-semibold"}`}>
               {item.label}
             </span>
             {item.href === "/notifications" && unreadCount > 0 ? (

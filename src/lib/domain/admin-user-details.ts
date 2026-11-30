@@ -455,10 +455,10 @@ export async function getUser360Details(
 
   const bankTransfers: User360BankTransfer[] = getRows(transfersRes).map((t) => ({
     id: String(t.id),
-    plan_slug: String(t.plan_slug || "zigo_plus_yearly"),
-    amount_krs: Number(t.amount_krs || 0),
+    plan_slug: String(t.plan_id || t.plan_slug || "zigo-plus-student-monthly"),
+    amount_krs: Number(t.amount_krs ?? (Number(t.amount_try || 0) * 100)),
     status: String(t.status || "pending"),
-    receipt_url: t.receipt_url ? String(t.receipt_url) : null,
+    receipt_url: t.receipt_storage_path ? String(t.receipt_storage_path) : (t.receipt_url ? String(t.receipt_url) : null),
     created_at: String(t.created_at),
     admin_note: t.admin_note ? String(t.admin_note) : null,
   }));

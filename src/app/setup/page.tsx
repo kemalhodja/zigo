@@ -11,7 +11,9 @@ import { SetupProgressTracker } from "@/components/setup-progress-tracker";
 import { SupabaseSetupCard } from "@/components/supabase-setup-card";
 import { WhatsAppSupportCard } from "@/components/whatsapp-support-card";
 import { hasSupabaseEnv } from "@/lib/config";
+import { isCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { getLiveGates } from "@/lib/domain/live-gates";
+import { createClient } from "@/lib/supabase/server";
 import { MIGRATION_FILES } from "@/lib/domain/migration-target";
 import { localizeLiveGates } from "@/lib/i18n/localize-live-gates";
 import { getServerMessages } from "@/lib/i18n/server";
@@ -30,6 +32,29 @@ const verificationCommands = [
 export default async function SetupPage() {
   const m = await getServerMessages();
   const s = m.ops.setupPage;
+  if (process.env.NODE_ENV === "production" && hasSupabaseEnv()) {
+    let isPlatformAdmin = false;
+    try {
+      const supabase = await createClient();
+      isPlatformAdmin = await isCurrentUserPlatformAdmin(supabase);
+    } catch {
+      isPlatformAdmin = false;
+    }
+    if (!isPlatformAdmin) {
+      return (
+        <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-crystal">Kurulum Konsolu</p>
+          <h1 className="mt-2 text-xl font-black text-night">Yönetici Yetkisi Gerekli</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            Canlı ortamda kurulum ve demo hesap bilgileri yalnızca platform yöneticilerine açıktır.
+          </p>
+          <Link className="mt-4 inline-flex rounded-lg bg-night px-4 py-2.5 text-sm font-black text-white" href="/">
+            Ana Sayfaya Dön
+          </Link>
+        </div>
+      );
+    }
+  }
   const liveReportRaw = await getLiveGates();
   const liveReport = localizeLiveGates(liveReportRaw, m.ops.liveGates);
 

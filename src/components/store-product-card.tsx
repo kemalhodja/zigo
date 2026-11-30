@@ -40,9 +40,8 @@ export function StoreProductCard({ product, mode, childrenProfiles = [], isSubsc
   const [message, setMessage] = useState(st.redeemDefault);
 
   const isOutOfStock = product.stock_count !== null && product.stock_count <= 0;
-  // If product requires parent approval, student cannot redeem it directly. Parent must do it.
-  const isStudentLocked = mode === "student" && product.requires_parent_approval;
-  const canRedeem = isSubscriber && !isStudentLocked && (mode === "student" || selectedChildId.length > 0);
+  // Öğrenci, veli onayı gerektiren ürünler için "pending_parent_approval" talebi gönderebilir.
+  const canRedeem = isSubscriber && (mode === "student" || selectedChildId.length > 0);
   const isRedeemed = status === "saved";
 
   async function redeem() {
@@ -155,21 +154,20 @@ export function StoreProductCard({ product, mode, childrenProfiles = [], isSubsc
       >
         {!isSubscriber
           ? "👑 Alışveriş İçin Abone Olun"
-          : isStudentLocked
-            ? "🔒 Sadece Veli Alabilir"
           : status === "saving"
             ? st.redeeming
             : isRedeemed
               ? st.redeemed
               : isOutOfStock
                 ? st.outOfStock
-                : st.redeemWithZigo}
+                : mode === "student" && product.requires_parent_approval
+                  ? "👨‍👩‍👧 Veli Onayına Gönder"
+                  : st.redeemWithZigo}
       </button>
 
       <p
-        className={`rounded-lg px-4 py-3 text-sm font-bold ${
-          status === "error" ? "bg-red-50 text-red-600" : status === "saved" ? "bg-emerald-50 text-emerald-600" : "bg-violet-50 text-crystal"
-        }`}
+        className={`rounded-lg px-4 py-3 text-sm font-bold ${status === "error" ? "bg-red-50 text-red-600" : status === "saved" ? "bg-emerald-50 text-emerald-600" : "bg-violet-50 text-crystal"
+          }`}
       >
         {message}
       </p>

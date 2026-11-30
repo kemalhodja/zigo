@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-type LimitReason = "night_ban" | "daily_limit" | null;
+type LimitReason = "night_ban" | "daily_limit" | "subscription_required" | "unauthenticated" | "error_fallback" | null;
 
 interface GameTimeLimitWallProps {
   backHref: string;
@@ -21,12 +21,15 @@ interface LimitStatus {
 
 async function fetchLimitStatus(): Promise<LimitStatus> {
   const r = await fetch("/api/games/check-limit");
-  if (!r.ok) return { allowed: true };
-  const data = await r.json();
-  if (!data.allowed && (data.reason === "unauthenticated" || data.reason === "not_student")) {
-    return { allowed: true };
+  const data = (await r.json().catch(() => null)) as LimitStatus | null;
+  if (!r.ok) {
+    return {
+      allowed: false,
+      reason: data?.reason ?? (r.status === 401 ? "unauthenticated" : r.status === 403 ? "subscription_required" : "error_fallback"),
+      message: data?.message ?? "Oyun erişimi şu anda doğrulanamadı.",
+    };
   }
-  return data as LimitStatus;
+  return data ?? { allowed: false, reason: "error_fallback", message: "Oyun erişimi doğrulanamadı." };
 }
 
 export function GameTimeLimitWall({ backHref, backLabel, children }: GameTimeLimitWallProps) {
@@ -38,7 +41,11 @@ export function GameTimeLimitWall({ backHref, backLabel, children }: GameTimeLim
       const data = await fetchLimitStatus();
       setStatus(data);
     } catch {
-      setStatus({ allowed: true });
+      setStatus({
+        allowed: false,
+        reason: "error_fallback",
+        message: "İnternet bağlantısı veya sunucu doğrulanamadığı için oyun erişimi duraklatıldı.",
+      });
     } finally {
       setLoading(false);
     }

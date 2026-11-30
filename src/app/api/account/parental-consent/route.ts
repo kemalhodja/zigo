@@ -36,6 +36,9 @@ export async function POST(request: Request) {
     if (!profile) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    if (profile.role !== "student") {
+      return NextResponse.json({ error: "Ebeveyn onam talebi yalnızca öğrenci hesapları için oluşturulabilir." }, { status: 403 });
+    }
 
     const admin = createAdminClient();
     if (!admin) {
@@ -43,6 +46,9 @@ export async function POST(request: Request) {
     }
 
     const body = requestSchema.parse(await request.json().catch(() => ({})));
+    if (profile.email && body.parentEmail.trim().toLowerCase() === profile.email.trim().toLowerCase()) {
+      return NextResponse.json({ error: "Veli e-postası öğrencinin kendi e-postası ile aynı olamaz." }, { status: 400 });
+    }
     const result = await createParentalConsentRequest(admin, profile.id, body.parentEmail);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: 400 });

@@ -46,19 +46,21 @@ export async function POST(request: Request) {
       password: body.password,
     });
 
-    // If login fails with invalid credentials, try the "+student" masked email.
+    // If login fails with invalid credentials, try role-masked sibling emails (+student, +teacher, +parent).
     if (error && error.message.toLowerCase().includes("invalid login credentials")) {
       const parts = body.email.split("@");
-      if (parts.length === 2 && !parts[0].includes("+student")) {
-        const maskedEmail = `${parts[0]}+student@${parts[1]}`;
-        const maskedAttempt = await supabase.auth.signInWithPassword({
-          email: maskedEmail,
-          password: body.password,
-        });
-        
-        if (!maskedAttempt.error) {
-          data = maskedAttempt.data;
-          error = null;
+      if (parts.length === 2 && !parts[0].includes("+")) {
+        for (const suffix of ["student", "teacher", "parent"] as const) {
+          const maskedEmail = `${parts[0]}+${suffix}@${parts[1]}`;
+          const maskedAttempt = await supabase.auth.signInWithPassword({
+            email: maskedEmail,
+            password: body.password,
+          });
+          if (!maskedAttempt.error) {
+            data = maskedAttempt.data;
+            error = null;
+            break;
+          }
         }
       }
     }

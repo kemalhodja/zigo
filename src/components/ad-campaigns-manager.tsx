@@ -27,7 +27,7 @@ export function AdCampaignsManager() {
 
   function fetchCampaigns() {
     setLoading(true);
-    fetch("/api/social/posts?limit=30")
+    fetch("/api/social/posts?limit=30&sponsored=mine")
       .then((res) => res.json())
       .then((data) => {
         if (data.data && Array.isArray(data.data)) {

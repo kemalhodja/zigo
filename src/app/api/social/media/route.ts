@@ -1,17 +1,88 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
 const pathSchema = z.string().trim().min(3).max(500).refine(
   (value) => !value.includes("..") && !value.startsWith("/") && !value.includes("\\"),
   "Invalid media path",
 );
 
-/** Redirect a media request to the public Storage URL. */
+/** Redirect an authorized media request to a short-lived signed URL (or public fallback). */
 export async function GET(request: Request) {
   const path = new URL(request.url).searchParams.get("path") ?? "";
   const parsed = pathSchema.safeParse(path);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid media path." }, { status: 400 });
+  }
+
+  const admin = createAdminClient();
+  if (admin) {
+    try {
+      const { data: uploadRow } = await (admin.from("media_uploads") as unknown as {
+        select: (cols: string) => {
+          eq: (col: string, val: string) => {
+            maybeSingle: () => Promise<{ data: { post_id?: string | null; owner_id?: string | null } | null }>;
+          };
+        };
+      })
+        .select("post_id, owner_id")
+        .eq("object_path", parsed.data)
+        .maybeSingle();
+
+      if (uploadRow?.post_id) {
+        const { data: post } = await admin
+          .from("social_posts")
+          .select("author_id, target_audience, followers_only, author:users!author_id ( role, is_private )")
+          .eq("id", uploadRow.post_id)
+          .maybeSingle();
+
+        const authorInfo = (post as unknown as {
+          author?: { role?: string | null; is_private?: boolean | null } | null;
+        })?.author;
+
+        const isRestricted =
+          Boolean((post as unknown as { followers_only?: boolean | null })?.followers_only) ||
+          post?.target_audience === "followers" ||
+          authorInfo?.role === "student" ||
+          authorInfo?.role === "parent" ||
+          Boolean(authorInfo?.is_private);
+
+        if (isRestricted && post?.author_id) {
+          const supabase = await createClient();
+          const { data: { user } } = await supabase.auth.getUser();
+          if (!user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+          }
+          if (user.id !== post.author_id) {
+            const { data: followRow } = await admin
+              .from("follows")
+              .select("id")
+              .eq("follower_id", user.id)
+              .eq("following_id", post.author_id)
+              .maybeSingle();
+            if (!followRow) {
+              return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            }
+          }
+        }
+      }
+
+      const { data: signed } = await admin.storage
+        .from("social-media")
+        .createSignedUrl(parsed.data, 3600);
+      if (signed?.signedUrl) {
+        return NextResponse.redirect(signed.signedUrl, {
+          status: 302,
+          headers: {
+            "Cache-Control": "private, max-age=300",
+          },
+        });
+      }
+    } catch {
+      // Fallback below
+    }
   }
 
   const supabaseUrl = (

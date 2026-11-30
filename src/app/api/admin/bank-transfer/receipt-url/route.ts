@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requirePlatformAdmin } from "@/lib/domain/admin-auth";
 import { getBankTransferRequestById } from "@/lib/domain/bank-transfer";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const querySchema = z.object({
   requestId: z.string().uuid(),
@@ -23,7 +24,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Bu talep için dekont yüklenmemiş." }, { status: 404 });
     }
 
-    const { data, error } = await auth.supabase.storage
+    const storageClient = createAdminClient() ?? auth.supabase;
+    const { data, error } = await storageClient.storage
       .from("billing-receipts")
       .createSignedUrl(transferRequest.receipt_storage_path, 60 * 10);
 

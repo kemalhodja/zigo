@@ -6,7 +6,6 @@ export const runtime = "edge";
 import { RateLimitExceededError } from "@/lib/domain/api-errors";
 import { authEmailSchema, enforceAuthRateLimit, verifyAuthRecaptcha } from "@/lib/server/auth-request";
 import {
-  FORGOT_PASSWORD_ACCOUNT_NOT_FOUND,
   FORGOT_PASSWORD_RATE_LIMIT,
   FORGOT_PASSWORD_SEND_FAILED,
   FORGOT_PASSWORD_SUCCESS,
@@ -54,7 +53,7 @@ export async function POST(request: Request) {
     }
 
     if (result.code === "ACCOUNT_NOT_FOUND") {
-      return NextResponse.json({ error: FORGOT_PASSWORD_ACCOUNT_NOT_FOUND, code: "ACCOUNT_NOT_FOUND" }, { status: 404 });
+      return NextResponse.json({ message: FORGOT_PASSWORD_SUCCESS });
     }
 
     if (result.code === "RATE_LIMITED") {

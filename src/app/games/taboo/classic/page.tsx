@@ -47,7 +47,7 @@ export default async function ClassicTabooPage() {
           {isPremium ? (
             <GameSessionTracker enabled={isStudent} userId={profile.id}>
               <Suspense fallback={<div className="animate-pulse h-[500px] bg-slate-100 rounded-3xl" />}>
-                <ClassicTabooGame />
+                <ClassicTabooGame userId={profile.id} />
               </Suspense>
             </GameSessionTracker>
           ) : (

@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLinkIcon, GlobeIcon, LockIcon, PlayIcon } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { SharedLinkPaywallModal } from "@/components/shared-link-paywall-modal";
 import { classifyExternalLink } from "@/lib/domain/social/link-helper";
@@ -331,19 +331,21 @@ function WebLinkCard({
     favicon: string | null;
   } | null>(null);
 
-  useState(() => {
-    // Only attempt preview for HTTP/HTTPS web links
-    if (cleanUrl.startsWith("http")) {
-      fetch(`/api/social/link-preview?url=${encodeURIComponent(cleanUrl)}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data && (data.title || data.description || data.image)) {
-            setMeta(data);
-          }
-        })
-        .catch(() => null);
-    }
-  });
+  useEffect(() => {
+    if (!allowed || !cleanUrl.startsWith("http")) return;
+    let active = true;
+    fetch(`/api/social/link-preview?url=${encodeURIComponent(cleanUrl)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && (data.title || data.description || data.image)) {
+          setMeta(data);
+        }
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [allowed, cleanUrl]);
 
   const handleClick = (e: React.MouseEvent) => {
     if (!allowed) {

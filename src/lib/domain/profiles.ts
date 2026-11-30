@@ -249,7 +249,14 @@ export async function updateUserProfile(
 
   if (error) throw error;
 
-  if (parsed.coverUrl !== undefined || parsed.isPrivate !== undefined || parsed.city !== undefined) {
+  if (
+    parsed.coverUrl !== undefined ||
+    parsed.isPrivate !== undefined ||
+    parsed.city !== undefined ||
+    parsed.websiteUrl === "" ||
+    parsed.youtubeUrl === "" ||
+    parsed.instagramUrl === ""
+  ) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -258,7 +265,18 @@ export async function updateUserProfile(
       if (parsed.coverUrl !== undefined) updatePayload.cover_url = parsed.coverUrl;
       if (parsed.isPrivate !== undefined) updatePayload.is_private = parsed.isPrivate;
       if (parsed.city !== undefined) updatePayload.city = parsed.city;
-      await supabase.from("users").update(updatePayload as unknown as Partial<Database["public"]["Tables"]["users"]["Update"]>).eq("id", user.id);
+      if (parsed.websiteUrl === "") updatePayload.website_url = null;
+      if (parsed.youtubeUrl === "") updatePayload.youtube_url = null;
+      if (parsed.instagramUrl === "") updatePayload.instagram_url = null;
+
+      const { error: directUpdateError } = await supabase
+        .from("users")
+        .update(updatePayload as unknown as Partial<Database["public"]["Tables"]["users"]["Update"]>)
+        .eq("id", user.id);
+
+      if (directUpdateError) {
+        throw directUpdateError;
+      }
 
       if (parsed.city !== undefined) {
         try {

@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getCurrentProfile } from "@/lib/domain/profiles";
-import { getUserSubscription } from "@/lib/domain/subscription";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -91,10 +90,16 @@ Yanıtı SADECE aşağıdaki JSON formatında ver, başka hiçbir metin ekleme:
   ]
 }`;
 
-    const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+    const OPENAI_API_KEY = process.env.OPENAI_API_KEY?.trim();
 
     if (!OPENAI_API_KEY) {
-      // Mock pedagogical MEB exam generator
+      if (process.env.NODE_ENV === "production" && process.env.ALLOW_MOCK_AI !== "true") {
+        return NextResponse.json(
+          { error: "Yapay zekâ yazılı sınav oluşturma servisi şu an yapılandırılmamış." },
+          { status: 503 },
+        );
+      }
+      // Mock pedagogical MEB exam generator (dev/explicit mock only)
       const mockQuestions = Array.from({ length: questionCount }, (_, i) => {
         const qPoints = i === 0 ? basePoint + remainder : basePoint;
         const halfPoints = Math.floor(qPoints / 2);

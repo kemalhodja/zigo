@@ -19,6 +19,8 @@ interface QuizPrintBookletModalProps {
   description?: string | null;
   targetGrade?: string | null;
   questions: PrintableQuestion[];
+  defaultShowAnswerKey?: boolean;
+  hideAnswerKeyToggle?: boolean;
 }
 
 export function QuizPrintBookletModal({
@@ -28,10 +30,12 @@ export function QuizPrintBookletModal({
   description,
   targetGrade = "Tüm Sınıflar",
   questions,
+  defaultShowAnswerKey = false,
+  hideAnswerKeyToggle = false,
 }: QuizPrintBookletModalProps) {
   const [schoolName, setSchoolName] = useState("T.C. MİLLİ EĞİTİM BAKANLIĞI / ZİGO AKADEMİ");
   const [examDuration, setExamDuration] = useState("40");
-  const [showAnswerKey, setShowAnswerKey] = useState(true);
+  const [showAnswerKey, setShowAnswerKey] = useState(defaultShowAnswerKey);
   const [showOpticalSheet, setShowOpticalSheet] = useState(true);
 
   if (!isOpen) return null;
@@ -63,18 +67,20 @@ export function QuizPrintBookletModal({
 
         {/* Print Configuration Controls */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => setShowAnswerKey((v) => !v)}
-            className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 font-bold transition ${
-              showAnswerKey
-                ? "border-emerald-500 bg-emerald-500/20 text-emerald-300"
-                : "border-slate-700 bg-slate-800 text-slate-400 hover:text-white"
-            }`}
-          >
-            {showAnswerKey ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
-            <span>Cevap Anahtarı & Çözümler</span>
-          </button>
+          {!hideAnswerKeyToggle && (
+            <button
+              type="button"
+              onClick={() => setShowAnswerKey((v) => !v)}
+              className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 font-bold transition ${
+                showAnswerKey
+                  ? "border-emerald-500 bg-emerald-500/20 text-emerald-300"
+                  : "border-slate-700 bg-slate-800 text-slate-400 hover:text-white"
+              }`}
+            >
+              {showAnswerKey ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+              <span>Cevap Anahtarı & Çözümler</span>
+            </button>
+          )}
 
           <button
             type="button"

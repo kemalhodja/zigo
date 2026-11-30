@@ -12,8 +12,9 @@ import {
 import type { EducationOrganizationType } from "@/lib/domain/education-organization";
 import { buildOrganizationSalesWhatsAppUrl } from "@/lib/domain/organization-sales";
 import {
-    isSubscriptionCampaignActive,
-    SUBSCRIPTION_CAMPAIGN,
+  getTrialDaysForRole,
+  isSubscriptionCampaignActive,
+  SUBSCRIPTION_CAMPAIGN,
 } from "@/lib/domain/subscription-campaign";
 import type { SubscriptionPlanGroup } from "@/lib/domain/subscription-plans";
 import { formatTryPrice } from "@/lib/domain/subscription-plans";
@@ -267,7 +268,7 @@ function PlanPriceRow({
   planId,
   intervalLabel,
   priceTry,
-  compareAtTry: _compareAtTry,
+  compareAtTry,
   playStoreOnly,
   campaignActive,
   userCreatedAt,
@@ -293,9 +294,12 @@ function PlanPriceRow({
   }, []);
 
   const currentInterval = intervalLabel.toLowerCase().includes("yıllık") || planId.toLowerCase().includes("yearly") ? "yearly" : "monthly";
+  const isTeacherPlan = planId.includes("teachers");
+  const trialDays = getTrialDaysForRole(isTeacherPlan ? "teacher" : "student");
+  const hasTrialDiscount = compareAtTry > priceTry;
   const isWithinTrialWindow = userCreatedAt
-    ? Math.ceil(Math.abs(new Date().getTime() - new Date(userCreatedAt).getTime()) / (1000 * 60 * 60 * 24)) <= 7
-    : true;
+    ? Math.floor(Math.abs(Date.now() - new Date(userCreatedAt).getTime()) / (1000 * 60 * 60 * 24)) <= trialDays
+    : hasTrialDiscount;
 
   async function subscribeGooglePlay(isPromoApplied: boolean = false) {
     setLoading(true);
@@ -392,6 +396,9 @@ function PlanPriceRow({
             ) : null}
           </div>
           <p className="mt-1 flex flex-wrap items-baseline gap-2">
+            {compareAtTry > priceTry ? (
+              <span className="text-sm font-bold text-white/50 line-through">{formatTryPrice(compareAtTry)}</span>
+            ) : null}
             <span className="text-lg font-black text-amber-300">{formatTryPrice(priceTry)}</span>
           </p>
         </div>
@@ -425,6 +432,7 @@ function PlanPriceRow({
       {(isNativePlay || playStoreOnly) && (
         <GooglePlaySubscriptionModal
           basePriceTry={priceTry}
+          compareAtPriceTry={compareAtTry}
           errorMessage={modalErrorMessage}
           isOpen={isSubscriptionModalOpen}
           isWithinTrialWindow={isWithinTrialWindow}
@@ -437,6 +445,7 @@ function PlanPriceRow({
           }}
           planId={planId}
           selectedInterval={currentInterval}
+          trialDays={trialDays}
         />
       )}
     </div>

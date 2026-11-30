@@ -117,6 +117,18 @@ describe("Exam Score Calculator", () => {
       expect(res2.tyt.isCalculable).toBe(true);
       expect(res2.say.isCalculable).toBe(false);
       expect(res2.say.uncalculatedReason).toContain("0.5 net");
+
+      // Completely blank / <= 0 net TYT must also enforce 0.5 net rule (even with AYT nets)
+      const zeroTytWithAyt = {
+        ...DEFAULT_YKS_STATE,
+        ayt: {
+          ...DEFAULT_YKS_STATE.ayt,
+          matematik: { correct: 15, wrong: 0 },
+        },
+      };
+      const res3 = calculateYksScore(zeroTytWithAyt);
+      expect(res3.tyt.isCalculable).toBe(false);
+      expect(res3.say.isCalculable).toBe(false);
     });
 
     it("calculates high scores on good nets", () => {

@@ -18,16 +18,15 @@ vi.mock("@/lib/supabase/admin", () => ({
     },
     from: (table: string) => {
       if (table === "media_uploads") {
+        const chain = {
+          is: () => chain,
+          eq: () => chain,
+          lt: () => chain,
+          order: () => chain,
+          limit: mockMediaUploadsQuery,
+        };
         return {
-          select: () => ({
-            is: () => ({
-              lt: () => ({
-                order: () => ({
-                  limit: mockMediaUploadsQuery,
-                }),
-              }),
-            }),
-          }),
+          select: () => chain,
           update: () => ({
             in: mockUpdateIn,
           }),

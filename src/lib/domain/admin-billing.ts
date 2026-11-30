@@ -24,46 +24,44 @@ export async function getActiveSubscriptions(
   const { data, error } = await supabase
     .from("user_subscriptions")
     .select(`
-      id,
       user_id,
-      plan_id,
-      status,
-      trial_ends_at,
+      tier,
+      stripe_customer_id,
+      stripe_subscription_id,
       current_period_end,
-      created_at,
+      updated_at,
       users!inner(id, full_name, email, role)
     `)
-    .in("status", ["active", "trialing"])
-    .order("created_at", { ascending: false })
+    .eq("tier", "zigo_plus")
+    .order("updated_at", { ascending: false })
     .limit(limit);
 
   if (error || !data) return [];
 
   return data.map((row) => {
     const user = Array.isArray(row.users) ? row.users[0] : row.users;
-    const expiryDate = row.current_period_end ?? row.trial_ends_at;
+    const expiryDate = row.current_period_end ?? null;
     const daysUntilExpiry = expiryDate
       ? Math.ceil((new Date(expiryDate).getTime() - Date.now()) / 86400000)
       : null;
 
-    // kaynak tespiti
     let source: ActiveSubscription["source"] = "unknown";
-    if (row.plan_id?.startsWith("stripe_")) source = "stripe";
-    else if (row.plan_id?.startsWith("bank_")) source = "bank_transfer";
-    else if (row.plan_id?.startsWith("admin_")) source = "admin_grant";
-    else if (row.plan_id?.startsWith("google_")) source = "google_play";
+    const stripeSub = String(row.stripe_subscription_id ?? "");
+    if (stripeSub.startsWith("bank:")) source = "bank_transfer";
+    else if (stripeSub.startsWith("admin") || row.stripe_customer_id === null && stripeSub === "") source = "admin_grant";
+    else if (row.stripe_customer_id || stripeSub) source = "stripe";
 
     return {
-      id: row.id,
+      id: row.user_id,
       userId: row.user_id,
       userFullName: (user as { full_name?: string })?.full_name ?? "—",
       userEmail: (user as { email?: string })?.email ?? "—",
       userRole: (user as { role?: string })?.role ?? "—",
-      planId: row.plan_id ?? "—",
-      status: row.status,
-      trialEndsAt: row.trial_ends_at ?? null,
+      planId: String(row.tier ?? "zigo_plus"),
+      status: "active",
+      trialEndsAt: null,
       currentPeriodEnd: row.current_period_end ?? null,
-      createdAt: row.created_at,
+      createdAt: String(row.updated_at ?? new Date().toISOString()),
       source,
       daysUntilExpiry,
     };

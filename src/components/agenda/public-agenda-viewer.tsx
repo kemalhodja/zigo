@@ -33,7 +33,7 @@ export function PublicAgendaViewer({ userId, userName = "Kullanıcı" }: PublicA
           <span className="text-xl">🗓️</span>
           <div>
             <h3 className="text-sm font-black text-night">{userName} · Haftalık Ders Programı</h3>
-            <p className="text-[0.68rem] text-slate-400">Herkese açık ders programı ve sınav takvimi</p>
+            <p className="text-[0.68rem] text-slate-400">Bu cihazdaki yerel ders programı ve sınav takvimi</p>
           </div>
         </div>
       </div>

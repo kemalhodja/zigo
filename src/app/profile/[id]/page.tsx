@@ -407,11 +407,7 @@ export default async function PublicProfilePage({ params, searchParams }: Public
               ) : null}
       </section>
 
-      {activeTab === "agenda" && (profile.role === "student" || profile.role === "parent") ? (
-        <section className="px-4 py-4">
-          <PublicAgendaViewer userId={profile.id} userName={profile.full_name} />
-        </section>
-      ) : isLockedPrivate ? (
+      {isLockedPrivate ? (
         <section className="-mx-4 border-t border-slate-100 bg-white px-6 py-16 text-center">
           <div className="mx-auto flex size-20 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 shadow-inner">
             <svg aria-hidden="true" className="size-9" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -432,6 +428,10 @@ export default async function PublicProfilePage({ params, searchParams }: Public
               showCount={false}
             />
           </div>
+        </section>
+      ) : activeTab === "agenda" && (profile.role === "student" || profile.role === "parent") ? (
+        <section className="px-4 py-4">
+          <PublicAgendaViewer userId={profile.id} userName={profile.full_name} />
         </section>
       ) : (
         <section className="-mx-4 grid grid-cols-3 gap-0.5 bg-white">

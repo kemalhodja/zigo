@@ -51,5 +51,40 @@ describe("ZigoPlusPlansSection contrast and surface safety", () => {
     expect(html).toContain("Aylık Plan");
     expect(html).toContain("Yıllık Plan");
   });
+
+  it("honors 30-day teacher trial window and renders crossed-out compareAtTry", () => {
+    const twentyDaysAgo = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000);
+    const html = renderToStaticMarkup(
+      <LocaleProvider initialLocale="tr">
+        <ZigoPlusPlansSection
+          groups={[
+            {
+              id: "teacher",
+              title: "Öğretmen Paketi",
+              subtitle: "Özel ders ve içerik üretici avantajları",
+              benefits: ["Sınırsız gönderi", "Özel ders talebi detayları"],
+              cancelPath: "/pricing",
+              plans: [
+                {
+                  id: "zigo-plus-teachers-monthly",
+                  interval: "monthly",
+                  intervalLabel: "Aylık Zigo Plus",
+                  priceTry: 75,
+                  compareAtTry: 149,
+                },
+              ],
+            },
+          ]}
+          userCreatedAt={twentyDaysAgo}
+        />
+      </LocaleProvider>,
+    );
+
+    expect(html).toContain("30 Gün Ücretsiz Deneme");
+    expect(html).toContain("%50 İNDİRİM FIRSATI");
+    expect(html).toContain("line-through");
+    expect(html).toContain("149");
+    expect(html).toContain("75");
+  });
 });
 

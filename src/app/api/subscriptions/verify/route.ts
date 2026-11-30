@@ -6,39 +6,17 @@ import {
   resolveTargetPackageName,
   verifyGooglePlaySubscription,
 } from "@/lib/server/google-play";
-import { createAdminClient, hasServiceRoleEnv } from "@/lib/supabase/admin";
+import { checkRateLimitAsync } from "@/lib/server/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /**
  * POST /api/subscriptions/verify
  * Body: { receipt?: string; purchaseToken?: string; productId: string; packageName?: string }
- *
- * Verifies a Google Play subscription receipt, upserts the subscription
- * record in Supabase, updates users.is_premium and returns the subscription data.
  */
 export async function POST(req: Request) {
   try {
-    const body = await req.json().catch(() => ({}));
-    const token = (body.receipt || body.purchaseToken || "").trim();
-    const productId = (body.productId || body.planId || "zigo-plus-student-monthly").trim();
-
-    if (!token || !productId) {
-      return NextResponse.json({ error: "receipt (veya purchaseToken) ve productId gerekli" }, { status: 400 });
-    }
-
-    if (
-      token.startsWith("sandbox_") ||
-      token.startsWith("dummy_") ||
-      token.startsWith("test_")
-    ) {
-      if (process.env.NODE_ENV === "production") {
-        return NextResponse.json({ error: "Geçersiz veya test amaçlı satın alma fişi/tokenı." }, { status: 400 });
-      }
-    }
-
     const supabase = await createClient();
-    const dbClient = (hasServiceRoleEnv() ? createAdminClient() : null) ?? supabase;
-
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -47,12 +25,45 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
     }
 
+    const rateLimit = await checkRateLimitAsync(`subscriptions-verify:${user.id}`, 10, 60_000);
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "Çok sık abonelik doğrulama isteği gönderildi." },
+        { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
+      );
+    }
+
+    const adminDb = createAdminClient();
+    if (!adminDb) {
+      return NextResponse.json({ error: "Sunucu yapılandırması eksik." }, { status: 503 });
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const token = String(body.receipt || body.purchaseToken || "").trim();
+    const productId = String(body.productId || body.planId || "zigo-plus-student-monthly").trim();
+
+    if (!token || !productId) {
+      return NextResponse.json({ error: "receipt (veya purchaseToken) ve productId gerekli" }, { status: 400 });
+    }
+
+    if (token.startsWith("sandbox_") || token.startsWith("dummy_") || token.startsWith("test_")) {
+      return NextResponse.json({ error: "Geçersiz veya test amaçlı satın alma fişi/tokenı." }, { status: 400 });
+    }
+
+    const { data: existingPurchase } = await adminDb
+      .from("google_play_purchases")
+      .select("user_id")
+      .eq("purchase_token", token)
+      .maybeSingle();
+    if (existingPurchase && existingPurchase.user_id !== user.id) {
+      return NextResponse.json({ error: "Bu satın alma fişi başka bir hesaba bağlı." }, { status: 409 });
+    }
+
     if (body.packageName && !isAllowedGooglePlayPackage(body.packageName)) {
       return NextResponse.json({ error: "Geçersiz Android paket adı." }, { status: 400 });
     }
     const packageName = resolveTargetPackageName(body.packageName);
 
-    // Verify with Google Play
     const verification = await verifyGooglePlaySubscription(token, productId, packageName);
 
     const isCompatible =
@@ -65,25 +76,21 @@ export async function POST(req: Request) {
 
     const now = new Date();
     const expiresAt = new Date(verification.expiryTimeIso);
-    if (expiresAt <= now) {
+    if (Number.isNaN(expiresAt.getTime()) || expiresAt <= now) {
       return NextResponse.json({ error: "Google Play aboneliğinin süresi dolmuş." }, { status: 400 });
     }
 
-    // 1. RPC to record the purchase
-    await supabase.rpc("record_google_play_purchase", {
+    await adminDb.rpc("record_google_play_purchase", {
       p_user_id: user.id,
-      p_plan_id: productId,
+      p_plan_id: verification.basePlanId || productId,
       p_product_id: verification.productId || productId,
       p_purchase_token: token,
       p_order_id: verification.orderId ?? undefined,
       p_package_name: packageName,
       p_expiry_time: expiresAt.toISOString(),
-    }).then(({ error }) => {
-      if (error) console.warn("record_google_play_purchase RPC:", error.message);
     });
 
-    // 2. Direct upsert to user_subscriptions (schema: user_id, tier, current_period_end, updated_at)
-    await (dbClient.from("user_subscriptions") as unknown as {
+    await (adminDb.from("user_subscriptions") as unknown as {
       upsert: (data: Record<string, unknown>, opts: { onConflict: string }) => Promise<{ error: { message: string } | null }>;
     }).upsert(
       {
@@ -93,12 +100,9 @@ export async function POST(req: Request) {
         updated_at: now.toISOString(),
       },
       { onConflict: "user_id" },
-    ).then(({ error }) => {
-      if (error) console.warn("user_subscriptions upsert:", error.message);
-    });
+    );
 
-    // 3. Update users.is_premium = true (the field getUserSubscription reads as fallback)
-    await (dbClient.from("users") as unknown as {
+    await (adminDb.from("users") as unknown as {
       update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<unknown> };
     })
       .update({ is_premium: true, ad_free_until: expiresAt.toISOString() })

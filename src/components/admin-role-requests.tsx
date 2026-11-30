@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Check, RefreshCw } from "lucide-react";
+import { AlertCircle, Check, RefreshCw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 
@@ -81,6 +81,28 @@ export function AdminRoleRequests() {
     }
   };
 
+  const handleReject = async (id: string) => {
+    setActionLoading(id);
+    try {
+      const rpcCaller = supabase.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => Promise<{ error: Error | null }>;
+      const { error } = await rpcCaller("reject_role_change_request", {
+        request_id: id,
+        note: "Yönetici tarafından reddedildi.",
+      });
+      if (error) throw error;
+      toast.success("Rol yükseltme talebi reddedildi.");
+      await fetchRequests();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Reddedilirken hata oluştu.";
+      toast.error(message);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex h-32 items-center justify-center">
@@ -128,25 +150,42 @@ export function AdminRoleRequests() {
               </p>
             </div>
             
-            <div className="flex items-center justify-end">
+            <div className="flex items-center justify-end gap-2">
               {(req.status === "pending" || req.status === "paid") && (
-                <button
-                  className="flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-black text-white hover:bg-emerald-600 disabled:opacity-50"
-                  disabled={actionLoading === req.id}
-                  onClick={() => handleApprove(req.id)}
-                  type="button"
-                >
-                  {actionLoading === req.id ? (
-                    <RefreshCw className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Check className="h-4 w-4" />
-                  )}
-                  Onayla
-                </button>
+                <>
+                  <button
+                    className="flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-2 text-xs font-black text-rose-600 hover:bg-rose-100 disabled:opacity-50"
+                    disabled={actionLoading === req.id}
+                    onClick={() => handleReject(req.id)}
+                    type="button"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    Reddet
+                  </button>
+                  <button
+                    className="flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-black text-white hover:bg-emerald-600 disabled:opacity-50"
+                    disabled={actionLoading === req.id || req.status !== "paid"}
+                    onClick={() => handleApprove(req.id)}
+                    title={req.status !== "paid" ? "Ödeme henüz tamamlanmadı" : undefined}
+                    type="button"
+                  >
+                    {actionLoading === req.id ? (
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Check className="h-4 w-4" />
+                    )}
+                    {req.status === "paid" ? "Onayla" : "Ödeme Bekliyor"}
+                  </button>
+                </>
               )}
               {req.status === "approved" && (
                 <span className="flex items-center gap-1 text-sm font-bold text-emerald-600">
                   <Check className="h-4 w-4" /> Onaylandı
+                </span>
+              )}
+              {req.status === "rejected" && (
+                <span className="flex items-center gap-1 text-sm font-bold text-rose-600">
+                  <X className="h-4 w-4" /> Reddedildi
                 </span>
               )}
             </div>

@@ -22,7 +22,7 @@ export const PipeCell = memo(function PipeCell({
   disabled,
 }: PipeCellProps) {
   if (type === "empty") {
-    return <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-slate-900/50 border border-white/5" />;
+    return <div className="w-full aspect-square max-w-[3.5rem] rounded-xl bg-slate-900/50 border border-white/5" />;
   }
 
   // Akış rengi: Enerji/Su akıyorsa cyan/mavi neon, akmıyorsa gri/slate
@@ -39,7 +39,7 @@ export const PipeCell = memo(function PipeCell({
       type="button"
       onClick={onClick}
       disabled={disabled || type === "source" || type === "target"}
-      className={`tap-scale w-12 h-12 sm:w-14 sm:h-14 rounded-2xl relative flex items-center justify-center transition-transform duration-300 select-none overflow-hidden ${
+      className={`tap-scale w-full aspect-square max-w-[3.5rem] rounded-2xl relative flex items-center justify-center transition-transform duration-300 select-none overflow-hidden ${
         type === "source"
           ? "bg-emerald-500 shadow-md ring-4 ring-emerald-200"
           : type === "target"

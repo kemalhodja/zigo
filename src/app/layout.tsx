@@ -9,9 +9,9 @@ import { cache } from "react";
 import { AppShell } from "@/components/app-shell";
 import { AuthSessionKeepAlive } from "@/components/auth-session-keepalive";
 import { OfflineIndicator } from "@/components/offline-indicator";
-import { JsonLd } from "@/components/seo/json-ld";
 import { AnalyticsProvider } from "@/components/providers/analytics-provider";
 import { ScrollReset } from "@/components/scroll-reset";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ToastProvider } from "@/components/ui/toast-system";
 
 const PwaInstallBanner = dynamic(
@@ -26,7 +26,9 @@ import { getUserInterestAreaIds } from "@/lib/domain/profiles";
 import { getCachedUserProfile } from "@/lib/domain/profiles.server";
 import { getRoleAccentLabel, getRoleThemeClass, getRoleThemeColor, type ViewerRole } from "@/lib/domain/role-theme";
 import { getUnreadNotificationCount } from "@/lib/domain/social";
+import { getUserSubscription } from "@/lib/domain/subscription";
 import { getTeacherInboxCount } from "@/lib/domain/teacher-inbox";
+import { type CustomShortcut, parseShortcutPreferences } from "@/lib/domain/user-shortcuts";
 import { LocaleProvider } from "@/lib/i18n/locale-context";
 import { getServerMessages } from "@/lib/i18n/server";
 import { getServerLocale } from "@/lib/i18n/server-locale";
@@ -164,7 +166,7 @@ export default async function RootLayout({
   ]);
 
   return (
-    <html lang="tr">
+    <html lang={locale}>
       <head>
         <meta name="color-scheme" content="light only" />
         <meta name="darkreader-lock" />
@@ -186,6 +188,7 @@ export default async function RootLayout({
             <PwaInstallBanner />
             <AppShell
               canCreateSocialPost={shellState.canCreateSocialPost}
+              initialShortcuts={shellState.initialShortcuts}
               isPreviewMode={!hasSupabaseEnv()}
               isPlatformAdmin={shellState.isPlatformAdmin}
               roleAccentLabel={getRoleAccentLabel(shellState.viewerRole, messages, {
@@ -193,6 +196,7 @@ export default async function RootLayout({
               })}
               teacherInboxCount={shellState.teacherInboxCount}
               unreadCount={shellState.unreadCount}
+              userId={shellState.userId}
               viewerRole={shellState.viewerRole}
             >
               {children}
@@ -217,35 +221,52 @@ export default async function RootLayout({
 
 const getShellState = cache(async () => {
   if (!hasSupabaseEnv()) {
-    return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined };
+    return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined, initialShortcuts: [] as CustomShortcut[] };
   }
 
   try {
     const profile = await getCachedUserProfile();
     if (!profile) {
-      return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined };
+      return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined, initialShortcuts: [] as CustomShortcut[] };
     }
 
     const supabase = await createClient();
     
-    const [teacherInboxCount, isPlatformAdmin, interestAreas, unreadCount] = await Promise.all([
+    const [teacherInboxCount, isPlatformAdmin, interestAreas, unreadCount, subscription] = await Promise.all([
       profile.role === "teacher" ? getTeacherInboxCount(supabase, profile.id) : Promise.resolve(0),
       isCurrentUserPlatformAdmin(supabase),
       profile.role === "teacher" && profile.is_verified ? getUserInterestAreaIds(supabase, profile.id) : Promise.resolve([]),
       getUnreadNotificationCount(supabase, profile.id),
+      getUserSubscription(supabase, profile.id),
     ]);
 
-    const canCreateSocialPost = profile.role === "teacher" && profile.is_verified && interestAreas.length > 0;
+    const isSubscribed = Boolean(subscription.isPremium || profile.is_premium === true);
+    const isCreatorOrgRole =
+      profile.role === "education_institution" ||
+      profile.role === "education_platform" ||
+      profile.role === "publisher";
+    const canCreateSocialPost =
+      !profile.social_interactions_blocked &&
+      ((profile.role === "teacher" && profile.is_verified && interestAreas.length > 0) ||
+        isCreatorOrgRole ||
+        ((profile.role === "student" || profile.role === "parent") && isSubscribed));
+    const viewerRole = profile.role as ViewerRole;
+    const initialShortcuts = parseShortcutPreferences(
+      (profile as { shortcut_preferences?: unknown }).shortcut_preferences,
+      viewerRole,
+      { canCreateSocialPost, isPlatformAdmin },
+    );
 
     return {
       canCreateSocialPost,
       unreadCount,
       teacherInboxCount,
-      viewerRole: profile.role as ViewerRole,
+      viewerRole,
       isPlatformAdmin,
       userId: profile.id,
+      initialShortcuts,
     };
   } catch {
-    return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined };
+    return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined, initialShortcuts: [] as CustomShortcut[] };
   }
 });

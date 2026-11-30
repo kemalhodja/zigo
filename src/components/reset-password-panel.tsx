@@ -279,7 +279,15 @@ export function ResetPasswordPanel() {
       };
 
       if (!response.ok) {
-        // Fallback: try direct browser client update if server API rejected
+        if (response.status === 400 || response.status === 422 || response.status === 429) {
+          if (typeof navigator !== "undefined" && navigator.vibrate) {
+            navigator.vibrate([40, 60, 40]);
+          }
+          setStatus("error");
+          setMessage(result.error || a.resetPasswordFailed);
+          return;
+        }
+        // Fallback only when server session cookie hasn't caught up with hash recovery
         const supabase = createClient();
         const { error: clientUpdateError } = await supabase.auth.updateUser({ password });
         if (clientUpdateError) {
@@ -303,7 +311,11 @@ export function ResetPasswordPanel() {
         navigator.vibrate(60);
       }
 
-      const redirectTo = result.redirectTo?.startsWith("/") ? result.redirectTo : "/onboarding";
+      const rawRedirect = result.redirectTo;
+      const redirectTo =
+        rawRedirect && rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") && !rawRedirect.startsWith("/\\")
+          ? rawRedirect
+          : "/onboarding";
       setStatus("success");
       setMessage(result.message || a.resetPasswordSuccess);
       router.refresh();

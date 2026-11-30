@@ -119,9 +119,16 @@ export function SudokuGame({ userId = "guest", onGameEnd }: SudokuGameProps) {
     startNewGame(difficulty);
   }, [STORAGE_KEY, startNewGame]);
 
-  // Auto save progress to localStorage
+  // Auto save progress to localStorage (and clear when won/lost to prevent reload revive)
   useEffect(() => {
-    if (typeof window === "undefined" || !isTimerRunning || isGameOver || hasWon) return;
+    if (typeof window === "undefined") return;
+    if (isGameOver || hasWon) {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {}
+      return;
+    }
+    if (!isTimerRunning) return;
     try {
       const serializableNotes: Record<string, number[]> = {};
       for (const [k, v] of Object.entries(notes)) {
@@ -145,11 +152,12 @@ export function SudokuGame({ userId = "guest", onGameEnd }: SudokuGameProps) {
     }
   }, [STORAGE_KEY, difficulty, initialBoard, board, solution, mistakes, seconds, hintsRemaining, notes, isTimerRunning, isGameOver, hasWon]);
 
-  // Timer
+  // Timer (pauses automatically when tab is backgrounded)
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
     if (isTimerRunning && !isGameOver && !hasWon) {
       interval = setInterval(() => {
+        if (typeof document !== "undefined" && document.hidden) return;
         setSeconds((prev) => prev + 1);
       }, 1000);
     }
@@ -302,9 +310,15 @@ export function SudokuGame({ userId = "guest", onGameEnd }: SudokuGameProps) {
     if (isBoardComplete(nextBoard, solution)) {
       setHasWon(true);
       setIsTimerRunning(false);
+      triggerHaptic("heavy");
       confetti({ particleCount: 150, spread: 80, origin: { y: 0.5 } });
+      const baseScore = difficulty === "easy" ? 500 : difficulty === "medium" ? 800 : 1200;
+      const timeBonus = Math.max(0, 600 - seconds);
+      const finalScore = Math.max(100, baseScore + timeBonus - mistakes * 100);
+      void saveProgress(finalScore, 1, { difficulty, seconds });
+      if (onGameEnd) onGameEnd(finalScore, { difficulty, timeSeconds: seconds });
     }
-  }, [selectedCell, isGameOver, hasWon, hintsRemaining, initialBoard, board, solution, playSound]);
+  }, [selectedCell, isGameOver, hasWon, hintsRemaining, initialBoard, board, solution, playSound, triggerHaptic, difficulty, seconds, mistakes, saveProgress, onGameEnd]);
 
   // Keyboard navigation
   useEffect(() => {

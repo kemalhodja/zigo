@@ -176,8 +176,8 @@ function institutionPlanGroup(userCreatedAt?: string | Date | null): Subscriptio
     benefits: INSTITUTION_BENEFITS,
     cancelPath: "/profile?billing=cancelled",
     plans: [
-      plan("zigo-plus-educational-institutions-monthly", "monthly", "Aylık", SUBSCRIPTION_LIST_PRICES.institution.monthly, userCreatedAt),
-      plan("zigo-plus-educational-institutions-yearly", "yearly", "Yıllık", SUBSCRIPTION_LIST_PRICES.institution.yearly, userCreatedAt),
+      plan("zigo-plus-educational-institutions-monthly", "monthly", "Aylık", SUBSCRIPTION_LIST_PRICES.institution.monthly, userCreatedAt, "teacher"),
+      plan("zigo-plus-educational-institutions-yearly", "yearly", "Yıllık", SUBSCRIPTION_LIST_PRICES.institution.yearly, userCreatedAt, "teacher"),
     ],
   };
 }
@@ -190,8 +190,8 @@ function platformPlanGroup(userCreatedAt?: string | Date | null): SubscriptionPl
     benefits: PLATFORM_BENEFITS,
     cancelPath: "/profile?billing=cancelled",
     plans: [
-      plan("zigo-plus-platform-monthly", "monthly", "Aylık", SUBSCRIPTION_LIST_PRICES.platform.monthly, userCreatedAt),
-      plan("zigo-plus-platform-yearly", "yearly", "Yıllık", SUBSCRIPTION_LIST_PRICES.platform.yearly, userCreatedAt),
+      plan("zigo-plus-platform-monthly", "monthly", "Aylık", SUBSCRIPTION_LIST_PRICES.platform.monthly, userCreatedAt, "teacher"),
+      plan("zigo-plus-platform-yearly", "yearly", "Yıllık", SUBSCRIPTION_LIST_PRICES.platform.yearly, userCreatedAt, "teacher"),
     ],
   };
 }
@@ -203,10 +203,9 @@ function publisherPlanGroup(userCreatedAt?: string | Date | null): SubscriptionP
     subtitle: "Yayın evi hesabı — branşlarla birlikte",
     benefits: PUBLISHER_BENEFITS,
     cancelPath: "/profile?billing=cancelled",
-    // Note: Assuming publisher plan IDs for Play Store based on pattern
     plans: [
-      plan("zigo-plus-publisher-monthly", "monthly", "Aylık", SUBSCRIPTION_LIST_PRICES.publisher.monthly, userCreatedAt),
-      plan("zigo-plus-publisher-yearly", "yearly", "Yıllık", SUBSCRIPTION_LIST_PRICES.publisher.yearly, userCreatedAt),
+      plan("zigo-plus-publisher-monthly", "monthly", "Aylık", SUBSCRIPTION_LIST_PRICES.publisher.monthly, userCreatedAt, "teacher"),
+      plan("zigo-plus-publisher-yearly", "yearly", "Yıllık", SUBSCRIPTION_LIST_PRICES.publisher.yearly, userCreatedAt, "teacher"),
     ],
   };
 }

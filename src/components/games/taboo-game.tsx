@@ -122,10 +122,14 @@ export function TabooGame({ userId = "guest" }: { userId?: string }) {
   const [duelData, setDuelData] = useState<DuelData | null>(null);
   const [isGeneratingDuel, setIsGeneratingDuel] = useState(false);
   const [duelLink, setDuelLink] = useState("");
+  const [passHistory, setPassHistory] = useState<
+    { card: TabooCard; description: string; score: number; combo: number }[]
+  >([]);
 
   const searchParams = useSearchParams();
   const supabase = createClient();
   const toast = useToast();
+  const TABOO_STORAGE_KEY = `zigo_ai_taboo_state_${userId}`;
   
   const categories = ["Tümü", ...getAvailableCategories()];
   
@@ -151,33 +155,75 @@ export function TabooGame({ userId = "guest" }: { userId?: string }) {
   const scoreRef = useRef(0);
   const playedIdsRef = useRef<string[]>([]);
 
+  // Restore saved active session on mount (skip when opening a specific duel/deck link)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (searchParams.get("duel") || searchParams.get("deck")) return;
+    try {
+      const raw = localStorage.getItem(TABOO_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved?.isPlaying && !saved?.isGameOver && saved?.currentCard && saved?.timeLeft > 0) {
+        setSelectedCategory(saved.selectedCategory || "Tümü");
+        setDifficulty(saved.difficulty === "zor" ? "zor" : "kolay");
+        setScore(saved.score || 0);
+        scoreRef.current = saved.score || 0;
+        setCombo(saved.combo || 0);
+        setTimeLeft(saved.timeLeft);
+        setCurrentCard(saved.currentCard);
+        setCurrentDescription(saved.currentDescription || getRandomDescription(saved.currentCard));
+        playedIdsRef.current = Array.isArray(saved.playedIds) ? saved.playedIds : [];
+        setIsPlaying(true);
+        setIsGameOver(false);
+      }
+    } catch {
+      // Best effort
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [TABOO_STORAGE_KEY]);
+
+  // Persist active session state to localStorage
+  useEffect(() => {
+    if (typeof window === "undefined" || !isPlaying || isGameOver || !currentCard) return;
+    try {
+      localStorage.setItem(
+        TABOO_STORAGE_KEY,
+        JSON.stringify({
+          isPlaying: true,
+          isGameOver: false,
+          selectedCategory,
+          difficulty,
+          score,
+          combo,
+          timeLeft,
+          currentCard,
+          currentDescription,
+          playedIds: playedIdsRef.current,
+        }),
+      );
+    } catch {
+      // Best effort
+    }
+  }, [TABOO_STORAGE_KEY, isPlaying, isGameOver, selectedCategory, difficulty, score, combo, timeLeft, currentCard, currentDescription]);
+
   // Start a new game
   const startGame = useCallback(() => {
     triggerHaptic("medium");
     setScore(0);
     scoreRef.current = 0;
     setCombo(0);
+    setPassHistory([]);
     playedIdsRef.current = [];
     setTimeLeft(ROUND_TIME);
     setIsPlaying(true);
     setIsGameOver(false);
     nextCard();
     
-    if (timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          endGame();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    
     setTimeout(() => {
       inputRef.current?.focus();
     }, 100);
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [triggerHaptic]);
 
   // Fetch duel or deck on mount
   useEffect(() => {
@@ -250,8 +296,61 @@ export function TabooGame({ userId = "guest" }: { userId?: string }) {
     setIsGameOver(true);
     triggerHaptic("heavy");
     if (timerRef.current) clearInterval(timerRef.current);
+    try {
+      if (typeof window !== "undefined") localStorage.removeItem(TABOO_STORAGE_KEY);
+    } catch {
+      // Best effort
+    }
     void saveProgress(scoreRef.current, 1, { finalCombo: combo });
-  }, [saveProgress, combo, triggerHaptic]);
+  }, [saveProgress, combo, triggerHaptic, TABOO_STORAGE_KEY]);
+
+  // Run countdown cleanly outside setState updater & pause when tab is hidden
+  useEffect(() => {
+    if (!isPlaying || isGameOver) {
+      if (timerRef.current) clearInterval(timerRef.current);
+      return;
+    }
+    timerRef.current = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      setTimeLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [isPlaying, isGameOver]);
+
+  useEffect(() => {
+    if (isPlaying && !isGameOver && timeLeft <= 0) {
+      endGame();
+    }
+  }, [isPlaying, isGameOver, timeLeft, endGame]);
+
+  const handlePass = useCallback(() => {
+    if (!isPlaying || !currentCard) return;
+    setPassHistory((prev) => [
+      ...prev.slice(-9),
+      { card: currentCard, description: currentDescription, score: scoreRef.current, combo },
+    ]);
+    playSound("error");
+    triggerHaptic("medium");
+    setCombo(0);
+    nextCard();
+  }, [isPlaying, currentCard, currentDescription, combo, playSound, triggerHaptic, nextCard]);
+
+  const handleUndoPass = useCallback(() => {
+    if (!isPlaying || passHistory.length === 0) return;
+    const last = passHistory[passHistory.length - 1];
+    setPassHistory((prev) => prev.slice(0, -1));
+    setCurrentCard(last.card);
+    setCurrentDescription(last.description);
+    setCombo(last.combo);
+    scoreRef.current = last.score;
+    setScore(last.score);
+    setGuessInput("");
+    playSound("pop");
+    triggerHaptic("light");
+    inputRef.current?.focus();
+  }, [isPlaying, passHistory, playSound, triggerHaptic]);
 
   const createDuel = async () => {
     setIsGeneratingDuel(true);
@@ -538,7 +637,7 @@ export function TabooGame({ userId = "guest" }: { userId?: string }) {
           <div className="flex-1 flex flex-col relative">
             {/* Draggable Card with Rotation + Stamp */}
             <DraggableCard
-              onSwipeLeft={() => { playSound("error"); triggerHaptic("medium"); setCombo(0); nextCard(); }}
+              onSwipeLeft={handlePass}
               onSwipeRight={() => {
                 if (difficulty === "zor" && !showHint) {
                   triggerHaptic("light");
@@ -621,13 +720,19 @@ export function TabooGame({ userId = "guest" }: { userId?: string }) {
                 )}
                 <span className="relative z-10">🎙️</span>
               </button>
+              {passHistory.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleUndoPass}
+                  title="Son Pası Geri Al"
+                  className="tap-scale mr-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1 text-[0.65rem] font-black text-amber-700 hover:bg-amber-100 transition-colors"
+                >
+                  ↩️ Geri Al
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => {
-                  playSound("error");
-                  setCombo(0);
-                  nextCard();
-                }}
+                onClick={handlePass}
                 title="Pas Geç (Kombo sıfırlanır)"
                 className="absolute right-12 top-2 bottom-2 px-2 bg-slate-200 text-slate-600 rounded-xl font-black text-[0.65rem] hover:bg-slate-300 transition-colors tap-scale flex items-center"
               >

@@ -48,11 +48,11 @@ export async function getTeacherReviewSummary(
     if (error || !data) {
       return {
         total_reviews: 0,
-        avg_rating: 5.0,
-        avg_clarity: 5.0,
-        avg_communication: 5.0,
-        avg_pedagogy: 5.0,
-        recommendation_rate: 100,
+        avg_rating: 0,
+        avg_clarity: 0,
+        avg_communication: 0,
+        avg_pedagogy: 0,
+        recommendation_rate: 0,
       };
     }
 
@@ -60,11 +60,11 @@ export async function getTeacherReviewSummary(
   } catch {
     return {
       total_reviews: 0,
-      avg_rating: 5.0,
-      avg_clarity: 5.0,
-      avg_communication: 5.0,
-      avg_pedagogy: 5.0,
-      recommendation_rate: 100,
+      avg_rating: 0,
+      avg_clarity: 0,
+      avg_communication: 0,
+      avg_pedagogy: 0,
+      recommendation_rate: 0,
     };
   }
 }

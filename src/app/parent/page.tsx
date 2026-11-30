@@ -54,10 +54,6 @@ export default async function ParentPage() {
   } = await getParentData();
   const d = messages.dashboard;
 
-  // Tüm çocukların aktivitelerinden gerçek 7 günlük grafik ve kategori kırılımı
-  const allActivities = Object.values(childActivityById).flat();
-  const { chartData, breakdownData } = buildParentActivityStats(allActivities);
-
   return (
     <div className="space-y-4 pb-3">
       <section className="-mx-4 sm:mx-0 border-b border-pink-100 bg-white px-4 pb-4 sm:rounded-2xl sm:border sm:shadow-xs sm:p-5">
@@ -109,7 +105,9 @@ export default async function ParentPage() {
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {children.map(child => {
-                  const focusPoints = childActivityById[child.id]?.reduce((acc, curr) => acc + (curr.points_awarded || 0), 0) || 0;
+                  const childActivities = childActivityById[child.id] ?? [];
+                  const focusPoints = childActivities.reduce((acc, curr) => acc + (curr.points_awarded || 0), 0);
+                  const childStats = buildParentActivityStats(childActivities);
                   return (
                     <div key={child.id} className="rounded-xl bg-white p-4 shadow-sm border border-indigo-100/50 relative overflow-hidden group">
                       <div className="flex items-center justify-between relative z-10">
@@ -123,9 +121,9 @@ export default async function ParentPage() {
                         </div>
                       </div>
                       
-                      {/* Görsel Grafik: Recharts */}
-                      <ParentChart data={chartData} />
-                      <ParentActivityBreakdown data={breakdownData} />
+                      {/* Görsel Grafik: Recharts (Çocuk bazlı) */}
+                      <ParentChart data={childStats.chartData} />
+                      <ParentActivityBreakdown data={childStats.breakdownData} />
                       
                       <div className="mt-4 pt-3 border-t border-slate-50 flex items-center justify-between relative z-10">
                         <div>
@@ -133,7 +131,7 @@ export default async function ParentPage() {
                           <p className="text-[0.7rem] text-slate-500 font-bold mt-0.5">+{focusPoints} XP kazanıldı</p>
                         </div>
                         {!isPremium && (
-                          <Link href="#zigo-plus" className="text-[0.65rem] font-black text-indigo-600 bg-indigo-50 px-2.5 py-1.5 rounded-lg flex items-center gap-1 hover:bg-indigo-100 transition-colors">
+                          <Link href="#zigo-plus-plans" className="text-[0.65rem] font-black text-indigo-600 bg-indigo-50 px-2.5 py-1.5 rounded-lg flex items-center gap-1 hover:bg-indigo-100 transition-colors">
                             <span>Detaylı Analiz</span>
                             <span>🔒</span>
                           </Link>

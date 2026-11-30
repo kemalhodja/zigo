@@ -96,7 +96,7 @@ export function ChildAreaSelector({
     setMessage("");
 
     try {
-      const response = await fetch("/api/children/areas", {
+      const response = await fetch("/api/children/interests", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

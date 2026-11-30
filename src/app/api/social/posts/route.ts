@@ -41,6 +41,7 @@ export async function GET(request: Request) {
     const rawLimit = Number(searchParams.get("limit") ?? 30);
     const rawOffset = Number(searchParams.get("offset") ?? 0);
     const cursor = searchParams.get("cursor");
+    const sponsoredFilter = searchParams.get("sponsored");
     const postTypeParam = searchParams.get("postType");
     const postTypes = postTypeParam
       ? postTypeParam.split(",").filter((value): value is "normal" | "quiz" | "micro" =>
@@ -49,6 +50,27 @@ export async function GET(request: Request) {
       : undefined;
     const limit = Number.isFinite(rawLimit) ? Math.min(50, Math.max(1, rawLimit)) : 30;
     const offset = Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 0;
+
+    if (sponsoredFilter === "mine") {
+      if (!profile) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      const { data: ownAds, error: ownAdsError } = await supabase
+        .from("social_posts")
+        .select(
+          "id, caption, sponsored_label, sponsored_status, sponsored_expires_at, sponsored_click_count, sponsored_target_url, created_at",
+        )
+        .eq("author_id", profile.id)
+        .not("sponsored_label", "is", null)
+        .not("sponsored_target_url", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (ownAdsError) {
+        return NextResponse.json({ error: ownAdsError.message }, { status: 400 });
+      }
+      return NextResponse.json({ data: ownAds ?? [] });
+    }
+
     const page = await getSocialFeed(supabase, profile?.id, {
       limit,
       cursor: cursor ?? undefined,

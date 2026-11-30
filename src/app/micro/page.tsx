@@ -497,6 +497,24 @@ async function getReels(activeFeed: "for-you" | "following", targetReelId?: stri
     ),
   );
 
+  const visiblePairs = reels
+    .map((reel, index) => ({ reel, isFollowingCreator: followingByReel[index] ?? false }))
+    .filter(({ reel, isFollowingCreator }) => {
+      const isOwn = Boolean(profile?.id && reel.author?.id === profile.id);
+      const isFollowersOnly =
+        Boolean((reel as unknown as { followers_only?: boolean | null }).followers_only) ||
+        reel.target_audience === "followers";
+      const isStudentOrParent = reel.author?.role === "student" || reel.author?.role === "parent";
+      if ((isFollowersOnly || isStudentOrParent) && !isOwn && !isFollowingCreator) {
+        return false;
+      }
+      return true;
+    });
+
+  reels = visiblePairs.map((item) => item.reel);
+  const visibleFollowing = visiblePairs.map((item) => item.isFollowingCreator);
+  if (reels.length === 0) return [];
+
   const subscribedCreatorMap = new Map<string, boolean>();
   if (profile?.id) {
     const creatorIds = Array.from(new Set(reels.map((r) => r.author?.id).filter(Boolean))) as string[];
@@ -509,7 +527,7 @@ async function getReels(activeFeed: "for-you" | "following", targetReelId?: stri
   }
 
   return reels.map((reel, index) => toReelItem(reel, index, m.actions.zigoCreator, m.microPage.newReelFallback, {
-    isFollowingCreator: followingByReel[index] ?? false,
+    isFollowingCreator: visibleFollowing[index] ?? false,
     viewerId: profile?.id,
     isSubscribedToCreator: reel.author?.id ? (subscribedCreatorMap.get(reel.author.id) ?? false) : false,
   }));

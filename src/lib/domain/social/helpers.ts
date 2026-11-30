@@ -25,7 +25,10 @@ export function filterPostsForAudience(
   return posts.filter((post) => {
     // Öğrenci ve veli gönderileri (veya followers-only gönderiler) genel akışta/keşfette başkalarına görünmez
     const isStudentOrParentAuthor = post.author?.role === "student" || post.author?.role === "parent";
-    if (post.target_audience === "followers" || isStudentOrParentAuthor) {
+    const isFollowersOnly =
+      post.target_audience === "followers" ||
+      Boolean((post as unknown as { followers_only?: boolean | null }).followers_only);
+    if (isFollowersOnly || isStudentOrParentAuthor) {
       // Yazarın kendisi veya takip edilenler akışındaki takipçisi görebilir
       if (isFollowingFeed) return true;
       if (viewerId && post.author_id === viewerId) return true;
@@ -88,10 +91,12 @@ export async function hydrateSocialPosts(
 
     if (profile) {
       viewerContext = { role: profile.role, city: profile.city, district: profile.district };
-      if (posts.some((p) => p.target_audience && p.target_audience !== "all")) {
-        allowedPosts = filterPostsForAudience(posts, viewerId, profile as never, isFollowingFeed);
-      }
+      allowedPosts = filterPostsForAudience(posts, viewerId, profile as never, isFollowingFeed);
+    } else {
+      allowedPosts = filterPostsForAudience(posts, viewerId, null, isFollowingFeed);
     }
+  } else {
+    allowedPosts = filterPostsForAudience(posts, undefined, null, false);
   }
 
   if (allowedPosts.length === 0) return [];

@@ -50,33 +50,45 @@ export async function getActiveGameSessions(
     .select(`
       user_id,
       game_type,
-      session_seconds,
-      total_seconds_today,
-      last_active_at,
+      updated_at,
       users!inner(full_name, email)
     `)
-    .gte("last_active_at", fiveMinutesAgo)
-    .order("last_active_at", { ascending: false })
+    .gte("updated_at", fiveMinutesAgo)
+    .order("updated_at", { ascending: false })
     .limit(100);
 
   if (error || !data) return [];
 
-  const now = new Date();
-  const hour = now.getHours();
+  const trDate = new Date(Date.now() + 3 * 3600_000);
+  const hour = trDate.getUTCHours();
+  const todayTrStr = trDate.toISOString().split("T")[0];
   const isNightWindow = hour >= 22 || hour < 8;
+
+  const userIds = Array.from(new Set(data.map((r) => r.user_id)));
+  const { data: usageRows } = userIds.length
+    ? await supabase
+        .from("game_daily_usage")
+        .select("user_id, seconds_played")
+        .eq("date", todayTrStr)
+        .in("user_id", userIds)
+    : { data: [] };
+  const usageMap = new Map<string, number>();
+  for (const u of usageRows ?? []) {
+    usageMap.set(u.user_id, (u.seconds_played as number) ?? 0);
+  }
 
   return data.map((row) => {
     const user = Array.isArray(row.users) ? row.users[0] : row.users;
-    const totalToday = row.total_seconds_today ?? 0;
+    const totalToday = usageMap.get(row.user_id) ?? 0;
 
     return {
       userId: row.user_id,
       userFullName: (user as { full_name?: string })?.full_name ?? "—",
       userEmail: (user as { email?: string })?.email ?? "—",
       gameType: row.game_type,
-      sessionSeconds: row.session_seconds ?? 0,
+      sessionSeconds: totalToday,
       totalTodaySeconds: totalToday,
-      lastActiveAt: row.last_active_at,
+      lastActiveAt: row.updated_at,
       isNightCurfewViolation: isNightWindow,
       isOverDailyLimit: totalToday >= 7200, // 120 dk = 7200 sn
       xpEarnedToday: 0,

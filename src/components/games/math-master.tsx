@@ -63,6 +63,28 @@ function randInt(min: number, max: number, rng: () => number = Math.random): num
   return min + Math.floor(rng() * (max - min + 1));
 }
 
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function triggerMathHaptic(type: "light" | "medium" | "heavy" | "error" = "light") {
+  if (typeof window !== "undefined" && "vibrate" in navigator) {
+    try {
+      if (type === "error") navigator.vibrate([40, 60, 40]);
+      else if (type === "heavy") navigator.vibrate(35);
+      else if (type === "medium") navigator.vibrate(18);
+      else navigator.vibrate(10);
+    } catch {
+      // Haptics not supported
+    }
+  }
+}
+
 function makeOptions(ans: number): number[] {
   const set = new Set<number>([ans]);
   const spread = Math.max(3, Math.round(Math.abs(ans) * 0.2));
@@ -77,7 +99,7 @@ function makeOptions(ans: number): number[] {
     const v = ans + spread + pad++;
     if (v !== ans && v >= 0) set.add(v);
   }
-  return Array.from(set).sort(() => Math.random() - 0.5);
+  return shuffleArray(Array.from(set));
 }
 
 type Grade8Question = { text: string; answer: number; topic: Grade8Topic };
@@ -206,36 +228,12 @@ export function MathMaster({ userId = "guest", onGameEnd }: MathMasterProps) {
     }
   }, [STORAGE_KEY, mode, score, currentLevel, lives, correctAnswers, streak, isGameOver]);
 
-  // Restore session state on mount
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const data = JSON.parse(saved);
-        if (data && data.mode && !data.isGameOver && data.lives > 0) {
-          setMode(data.mode);
-          setScore(data.score ?? 0);
-          scoreRef.current = data.score ?? 0;
-          setCurrentLevel(data.currentLevel ?? 1);
-          levelRef.current = data.currentLevel ?? 1;
-          setLives(data.lives ?? 3);
-          livesRef.current = data.lives ?? 3;
-          setCorrectAnswers(data.correctAnswers ?? 0);
-          correctRef.current = data.correctAnswers ?? 0;
-          setStreak(data.streak ?? 0);
-        }
-      }
-    } catch {
-      // Ignore parse errors.
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const floatIdRef = useRef(0);
+  const restoredSessionRef = useRef(false);
 
   // UI States for Polish
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [floatingText, setFloatingText] = useState<{ id: number; x: number; y: number; text: string }[]>([]);
-  const floatIdRef = useRef(0);
 
   const generateQuestion = useCallback((level: number, activeMode: Mode): Question => {
     if (activeMode === "grade8") {
@@ -296,7 +294,7 @@ export function MathMaster({ userId = "guest", onGameEnd }: MathMasterProps) {
       }
     }
 
-    const options = Array.from(optionsSet).sort(() => Math.random() - 0.5);
+    const options = shuffleArray(Array.from(optionsSet));
     return { text: qText, answer: ans, options };
   }, []);
 
@@ -321,8 +319,45 @@ export function MathMaster({ userId = "guest", onGameEnd }: MathMasterProps) {
     try { if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
   }, [generateQuestion, STORAGE_KEY]);
 
+  // Restore session state cleanly without wiping restored progress
   useEffect(() => {
-    if (mode) initGame(mode);
+    if (typeof window === "undefined") return;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (data && data.mode && !data.isGameOver && data.lives > 0) {
+          restoredSessionRef.current = true;
+          const savedLevel = data.currentLevel ?? 1;
+          setMode(data.mode);
+          setScore(data.score ?? 0);
+          scoreRef.current = data.score ?? 0;
+          setCurrentLevel(savedLevel);
+          levelRef.current = savedLevel;
+          setLives(data.lives ?? 3);
+          livesRef.current = data.lives ?? 3;
+          setCorrectAnswers(data.correctAnswers ?? 0);
+          correctRef.current = data.correctAnswers ?? 0;
+          setStreak(data.streak ?? 0);
+          setIsGameOver(false);
+          setIsPaused(false);
+          setQuestion(generateQuestion(savedLevel, data.mode));
+          setTimeLeft(100);
+        }
+      }
+    } catch {
+      // Ignore parse errors.
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!mode) return;
+    if (restoredSessionRef.current) {
+      restoredSessionRef.current = false;
+      return;
+    }
+    initGame(mode);
   }, [mode, initGame]);
 
   // Timer — yalnızca süreyi azaltır, yan etki içermez
@@ -351,6 +386,7 @@ export function MathMaster({ userId = "guest", onGameEnd }: MathMasterProps) {
 
   const handleWrongAnswer = () => {
     playSound("wrong");
+    triggerMathHaptic("error");
     setStreak(0);
     setIsShaking(true);
     setTimeout(() => setIsShaking(false), 500);
@@ -378,8 +414,10 @@ export function MathMaster({ userId = "guest", onGameEnd }: MathMasterProps) {
       // Streak milestone sesleri: 3, 5, 10 üst üste doğru
       if (newStreakCount === 3 || newStreakCount === 5 || newStreakCount === 10) {
         playSound("streak");
+        triggerMathHaptic("heavy");
       } else {
         playSound("coin");
+        triggerMathHaptic("light");
       }
 
       const timeBonus = Math.floor(timeLeft / 10);
