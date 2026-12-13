@@ -146,6 +146,186 @@ async function renderInfographicWebp({ badge, title, bullets, footer, paletteNam
   return sharp(Buffer.from(svg)).webp({ quality: 86 }).toBuffer();
 }
 
+async function renderComparisonWebp({ badge, title, leftTitle, leftItems, rightTitle, rightItems, footer, paletteName = "indigo" }) {
+  const p = PALETTES[paletteName] ?? PALETTES.indigo;
+  const titleLines = wrapText(title, 28).slice(0, 2);
+  let y = 235;
+  const titleSvg = titleLines
+    .map((line) => {
+      const el = `<text x="96" y="${y}" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="800" fill="#ffffff">${escapeXml(line)}</text>`;
+      y += 56;
+      return el;
+    })
+    .join("\n");
+
+  const topY = y + 26;
+  const colH = 950 - topY - 76;
+  const renderCol = (x, hdrColor, colTitle, items) => {
+    let iy = topY + 125;
+    const itemEls = (items ?? []).slice(0, 4).map((it) => {
+      const lines = wrapText(it, 20).slice(0, 2);
+      const t = lines
+        .map((ln, i) => `<text x="${x + 30}" y="${iy + i * 32}" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" fill="#1e293b">${escapeXml(ln)}</text>`)
+        .join("\n");
+      iy += Math.max(1, lines.length) * 32 + 28;
+      return `<circle cx="${x + 16}" cy="${iy - Math.max(1, lines.length) * 32 - 36}" r="5" fill="${hdrColor}"/>\n${t}`;
+    }).join("\n");
+    return `
+      <rect x="${x}" y="${topY}" width="424" height="${colH}" rx="28" fill="#ffffff" opacity="0.98"/>
+      <rect x="${x}" y="${topY}" width="424" height="76" rx="28" fill="${hdrColor}"/>
+      <rect x="${x}" y="${topY + 48}" width="424" height="28" fill="${hdrColor}"/>
+      <text x="${x + 212}" y="${topY + 48}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="800" fill="#ffffff">${escapeXml(colTitle)}</text>
+      ${itemEls}
+    `;
+  };
+
+  const svg = `
+  <svg width="1080" height="1080" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${p.bg1}"/>
+        <stop offset="100%" stop-color="${p.bg2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="1080" height="1080" fill="url(#cg)"/>
+    <rect x="96" y="102" width="440" height="50" rx="25" fill="${p.pill}" stroke="${p.accent}" stroke-opacity="0.45" stroke-width="2"/>
+    <text x="124" y="135" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="${p.accent}">${escapeXml(badge.toUpperCase())}</text>
+    ${titleSvg}
+    ${renderCol(96, p.bg2, leftTitle, leftItems)}
+    ${renderCol(560, "#0f172a", rightTitle, rightItems)}
+    <circle cx="540" cy="${topY + 38}" r="28" fill="#fbbf24" stroke="#ffffff" stroke-width="4"/>
+    <text x="540" y="${topY + 47}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="900" fill="#0f172a">VS</text>
+    <text x="96" y="1016" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="${p.accent}">ZIGO KARŞILAŞTIRMA KARTI • ${escapeXml(footer)}</text>
+  </svg>`;
+  return sharp(Buffer.from(svg)).webp({ quality: 86 }).toBuffer();
+}
+
+async function renderFormulaWebp({ badge, title, formulas, note, footer, paletteName = "slate" }) {
+  const p = PALETTES[paletteName] ?? PALETTES.slate;
+  const titleLines = wrapText(title, 28).slice(0, 2);
+  let y = 232;
+  const titleSvg = titleLines
+    .map((line) => {
+      const el = `<text x="96" y="${y}" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="800" fill="#ffffff">${escapeXml(line)}</text>`;
+      y += 56;
+      return el;
+    })
+    .join("\n");
+
+  let boxY = y + 26;
+  const formulaBoxes = (formulas ?? []).slice(0, 4).map((f) => {
+    const box = `
+      <rect x="96" y="${boxY}" width="888" height="122" rx="22" fill="#0f172a" fill-opacity="0.55" stroke="${p.accent}" stroke-opacity="0.45" stroke-width="2"/>
+      <text x="132" y="${boxY + 44}" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="${p.accent}">${escapeXml(f.label)}</text>
+      <text x="132" y="${boxY + 92}" font-family="Consolas, Courier New, monospace" font-size="34" font-weight="800" fill="#ffffff">${escapeXml(f.expr)}</text>
+    `;
+    boxY += 140;
+    return box;
+  }).join("\n");
+
+  const svg = `
+  <svg width="1080" height="1080" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="fg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#090d16"/>
+        <stop offset="100%" stop-color="${p.bg2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="1080" height="1080" fill="url(#fg)"/>
+    <rect x="96" y="102" width="440" height="50" rx="25" fill="#1e293b" stroke="${p.accent}" stroke-opacity="0.5" stroke-width="2"/>
+    <text x="124" y="135" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="${p.accent}">${escapeXml(badge.toUpperCase())}</text>
+    ${titleSvg}
+    ${formulaBoxes}
+    <rect x="96" y="${boxY + 8}" width="888" height="72" rx="18" fill="#ffffff" fill-opacity="0.12"/>
+    <text x="126" y="${boxY + 52}" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="600" fill="#f8fafc">💡 ${escapeXml(note ?? "Formülü ezberleme, birim analizinden türet!")}</text>
+    <text x="96" y="1018" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="${p.accent}">ZIGO FORMÜL KARTI • ${escapeXml(footer)}</text>
+  </svg>`;
+  return sharp(Buffer.from(svg)).webp({ quality: 86 }).toBuffer();
+}
+
+async function renderTimelineWebp({ badge, title, steps, footer, paletteName = "teal" }) {
+  const p = PALETTES[paletteName] ?? PALETTES.teal;
+  const titleLines = wrapText(title, 26).slice(0, 2);
+  let y = 232;
+  const titleSvg = titleLines
+    .map((line) => {
+      const el = `<text x="96" y="${y}" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="800" fill="#ffffff">${escapeXml(line)}</text>`;
+      y += 56;
+      return el;
+    })
+    .join("\n");
+
+  const cardY = y + 24;
+  const cardH = 956 - cardY - 64;
+  let sy = cardY + 62;
+  const stepEls = (steps ?? []).slice(0, 4).map((st, idx) => {
+    const descLines = wrapText(st.desc, 42).slice(0, 2);
+    const lineConn = idx < 3 ? `<line x1="168" y1="${sy + 18}" x2="168" y2="${sy + 126}" stroke="${p.accent}" stroke-width="4" stroke-dasharray="6,6"/>` : "";
+    const node = `
+      ${lineConn}
+      <circle cx="168" cy="${sy - 4}" r="24" fill="${p.bg2}"/>
+      <text x="168" y="${sy + 4}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#ffffff">${idx + 1}</text>
+      <text x="216" y="${sy - 10}" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="800" fill="${p.bg1}">${escapeXml(st.stepTitle)}</text>
+      ${descLines.map((ln, li) => `<text x="216" y="${sy + 26 + li * 30}" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="500" fill="#334155">${escapeXml(ln)}</text>`).join("\n")}
+    `;
+    sy += 136;
+    return node;
+  }).join("\n");
+
+  const svg = `
+  <svg width="1080" height="1080" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="tg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${p.bg1}"/>
+        <stop offset="100%" stop-color="${p.bg2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="1080" height="1080" fill="url(#tg)"/>
+    <rect x="96" y="102" width="440" height="50" rx="25" fill="${p.pill}" stroke="${p.accent}" stroke-opacity="0.45" stroke-width="2"/>
+    <text x="124" y="135" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="${p.accent}">${escapeXml(badge.toUpperCase())}</text>
+    ${titleSvg}
+    <rect x="96" y="${cardY}" width="888" height="${cardH}" rx="32" fill="#f8fafc"/>
+    ${stepEls}
+    <text x="96" y="1018" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="${p.accent}">ZIGO YOL HARİTASI • ${escapeXml(footer)}</text>
+  </svg>`;
+  return sharp(Buffer.from(svg)).webp({ quality: 86 }).toBuffer();
+}
+
+async function renderQuoteTipWebp({ badge, bigStat, statLabel, quote, footer, paletteName = "rose" }) {
+  const p = PALETTES[paletteName] ?? PALETTES.rose;
+  const quoteLines = wrapText(quote, 28).slice(0, 5);
+  let qy = 520;
+  const quoteSvg = quoteLines
+    .map((ln) => {
+      const el = `<text x="110" y="${qy}" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700" fill="#0f172a">${escapeXml(ln)}</text>`;
+      qy += 54;
+      return el;
+    })
+    .join("\n");
+
+  const svg = `
+  <svg width="1080" height="1080" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="qg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${p.bg1}"/>
+        <stop offset="100%" stop-color="${p.bg2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="1080" height="1080" fill="#f8fafc"/>
+    <rect x="0" y="0" width="1080" height="390" fill="url(#qg)"/>
+    <rect x="110" y="74" width="440" height="48" rx="24" fill="${p.pill}" stroke="${p.accent}" stroke-opacity="0.5" stroke-width="2"/>
+    <text x="138" y="105" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="${p.accent}">${escapeXml(badge.toUpperCase())}</text>
+    <text x="110" y="255" font-family="Segoe UI, Arial, sans-serif" font-size="112" font-weight="900" fill="#ffffff">${escapeXml(bigStat)}</text>
+    <text x="110" y="325" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="700" fill="${p.accent}">${escapeXml(statLabel)}</text>
+    <rect x="110" y="438" width="84" height="8" rx="4" fill="${p.bg2}"/>
+    ${quoteSvg}
+    <rect x="110" y="900" width="860" height="2" fill="#e2e8f0"/>
+    <text x="110" y="960" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="800" fill="${p.bg2}">${escapeXml(footer)}</text>
+    <text x="970" y="960" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#64748b">ZIGO • MİKRO REHBER</text>
+  </svg>`;
+  return sharp(Buffer.from(svg)).webp({ quality: 86 }).toBuffer();
+}
+
 async function renderAvatarWebp(fullName, role) {
   const parts = String(fullName).trim().split(/\s+/);
   const initials =
@@ -1823,6 +2003,669 @@ const POSTS = [
     hour: 20,
     visual: { type: "photo", photoKey: "reading_corner" },
   },
+
+  // ── 28 New Diverse Posts Using Comparison, Formula, Timeline & Quote-Tip Templates ──
+  {
+    authorKey: "teacher_mat_lgs",
+    areaName: "LGS Matematik",
+    title: "Özel Dik Üçgenler Formül Kartı",
+    caption:
+      "LGS Geometri ve Pisagor sorularında 3-4-5, 5-12-13, 8-15-17 ve 7-24-25 katlarını görür görmez tanımak size soru başına 40 saniye kazandırır!",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 0,
+    hour: 9,
+    visual: {
+      type: "formula",
+      badge: "LGS Geometri • Pisagor",
+      title: "Sınavda En Çok Çıkan Özel Dik Üçgenler",
+      formulas: [
+        { label: "3 - 4 - 5 Üçgeni ve Katları", expr: "3k - 4k - 5k  (6-8-10, 9-12-15)" },
+        { label: "5 - 12 - 13 Üçgeni", expr: "5k - 12k - 13k  (10-24-26)" },
+        { label: "8 - 15 - 17 ve 7 - 24 - 25", expr: "a² + b² = c²  (Hipotenüs = c)" },
+        { label: "İkizkenar Dik Üçgen (45°-45°-90°)", expr: "a - a - a√2" },
+      ],
+      note: "Hipotenüs her zaman 90° karşısındaki en uzun kenardır!",
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "teacher_fizik",
+    areaName: "YKS Fizik",
+    title: "TYT-AYT Fizik: İş, Güç ve Enerji Formül Özeti",
+    caption:
+      "Mekanik sorularında enerji korunumunu (İlk Enerji + Yapılan İş = Son Enerji) kurduğunuzda sürtünmeli yüzeylerde bile tek denklemle sonuca ulaşırsınız.",
+    postType: "micro",
+    targetGrade: "11. Sınıf",
+    daysAgo: 1,
+    hour: 12,
+    visual: {
+      type: "formula",
+      badge: "TYT-AYT Fizik • Mekanik",
+      title: "İş, Güç ve Enerji Formül Kartı",
+      formulas: [
+        { label: "Yapılan İş (Joule)", expr: "W = F · Δx · cos(θ)" },
+        { label: "Kinetik & Potansiyel Enerji", expr: "Ek = ½mv²   |   Ep = m·g·h" },
+        { label: "Mekanik Güç (Watt)", expr: "P = W / t = F · v" },
+        { label: "Enerji Korunumu", expr: "E_ilk ± W_sürtünme = E_son" },
+      ],
+      note: "Kuvvet harekete dik ise yapılan iş sıfırdır (W = 0)!",
+      palette: "sky",
+    },
+  },
+  {
+    authorKey: "teacher_kimya",
+    areaName: "YKS Kimya",
+    title: "İdeal Gaz Yasaları Tek Kartta",
+    caption:
+      "P·V = n·R·T denkleminde sabit olanları kapatarak Boyle, Charles ve Gay-Lussac yasalarının tamamını ezbersiz çıkarabilirsiniz. Sıcaklığı mutlaka Kelvin'e (t°C + 273) çevirin!",
+    postType: "micro",
+    targetGrade: "11. Sınıf",
+    daysAgo: 1,
+    hour: 15,
+    visual: {
+      type: "formula",
+      badge: "AYT Kimya • Gazlar",
+      title: "İdeal Gaz Denklemi & Dönüşümler",
+      formulas: [
+        { label: "İdeal Gaz Denklemi", expr: "P · V = n · R · T" },
+        { label: "Mutlak Sıcaklık (Kelvin)", expr: "T(K) = t(°C) + 273" },
+        { label: "R Sabiti Seçimi", expr: "R = 22,4 / 273  veya  0,082" },
+        { label: "Basınç-Yoğunluk İlişkisi", expr: "P · MA = d · R · T" },
+      ],
+      note: "Gaz sorularında sıcaklığı asla °C olarak bırakma!",
+      palette: "teal",
+    },
+  },
+  {
+    authorKey: "teacher_mat_yks",
+    areaName: "AYT Matematik",
+    title: "Türev Alma Kuralları Hızlı Başvuru Kartı",
+    caption:
+      "Bileşke fonksiyon türevinde (zincir kuralı) dıştan içe doğru türev alıp iç fonksiyonun türevini çarpmayı unutmayın.",
+    postType: "micro",
+    targetGrade: "12. Sınıf",
+    daysAgo: 2,
+    hour: 14,
+    visual: {
+      type: "formula",
+      badge: "AYT Matematik • Türev",
+      title: "Temel Türev Alma Kuralları",
+      formulas: [
+        { label: "Kuvvet Kuralı", expr: "d/dx (xⁿ) = n · xⁿ⁻¹" },
+        { label: "Çarpımın Türevi", expr: "(f · g)' = f'·g + f·g'" },
+        { label: "Bölümün Türevi", expr: "(f / g)' = (f'·g - f·g') / g²" },
+        { label: "Zincir (Bileşke) Kuralı", expr: "[f(g(x))]' = f'(g(x)) · g'(x)" },
+      ],
+      note: "Teğetin eğimi = o noktadaki 1. türev değeridir!",
+      palette: "violet",
+    },
+  },
+  {
+    authorKey: "plat_soruanaliz",
+    areaName: "YKS Genel Hazırlık",
+    title: "TYT vs AYT: İki Oturum Arasındaki Temel Farklar",
+    caption:
+      "TYT okuduğunu anlama, hız ve temel yorum becerisini ölçerken; AYT doğrudan alan bilgisi ve derin akademik hakimiyet ister. İkisine de aynı yöntemle değil, oturumun doğasına uygun çalışın.",
+    postType: "normal",
+    targetGrade: "YKS / TYT / AYT Hazırlık",
+    daysAgo: 0,
+    hour: 13,
+    visual: {
+      type: "comparison",
+      badge: "YKS Rehber • Karşılaştırma",
+      title: "TYT vs AYT Çalışma Stratejisi",
+      leftTitle: "TYT (%40 Etki)",
+      leftItems: [
+        "9-10. sınıf temel konular",
+        "Hız ve zaman baskısı yüksek",
+        "Paragraf + Problem belirleyici",
+        "Süreli deneme ile hızlan",
+      ],
+      rightTitle: "AYT (%60 Etki)",
+      rightItems: [
+        "11-12. sınıf derin alan bilgisi",
+        "Bilgi eksikliği direkt eler",
+        "Konu + özgün soru sentezi",
+        "Kavram haritası ile pekiştir",
+      ],
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "teacher_biyoloji",
+    areaName: "AYT Biyoloji",
+    title: "Fotosentez vs Oksijenli Solunum Karşılaştırması",
+    caption:
+      "AYT Biyoloji'de enerji dönüşümleri ünitesinin kalbi bu iki tepkimeyi nerede, hangi şartta gerçekleştiğini bilerek karşılaştırmaktır.",
+    postType: "micro",
+    targetGrade: "12. Sınıf",
+    daysAgo: 2,
+    hour: 11,
+    visual: {
+      type: "comparison",
+      badge: "AYT Biyoloji • Enerji",
+      title: "Fotosentez vs Oksijenli Solunum",
+      leftTitle: "FOTOSENTEZ",
+      leftItems: [
+        "Kloroplastta (ışık varlığında)",
+        "CO₂ + H₂O tüketilir",
+        "Besin (glikoz) + O₂ üretilir",
+        "Anabolik (yapım) tepkimedir",
+      ],
+      rightTitle: "OKSİJENLİ SOLUNUM",
+      rightItems: [
+        "Sitoplazma + Mitokondride",
+        "Gece-gündüz kesintisiz sürer",
+        "Glikoz + O₂ tüketilir, ATP üretilir",
+        "Katabolik (yıkım) tepkimedir",
+      ],
+      palette: "emerald",
+    },
+  },
+  {
+    authorKey: "teacher_pdr",
+    areaName: "Çalışma Teknikleri",
+    title: "Aktif Öğrenme vs Pasif Tekrar: Hangisi Kalıcı?",
+    caption:
+      "Sadece konu anlatım videosu izleyip altını çizmek pasif tekrardır ve 48 saatte %70 unutulur. Kendi cümlelerinle özet çıkarıp soru çözmek ise kalıcılığı 3 katına çıkarır.",
+    postType: "micro",
+    targetGrade: "Hepsi (Tüm Sınıflar)",
+    daysAgo: 1,
+    hour: 18,
+    visual: {
+      type: "comparison",
+      badge: "Verimli Çalışma • Bilimsel",
+      title: "Pasif Tekrar vs Aktif Öğrenme",
+      leftTitle: "PASİF (Düşük Verim)",
+      leftItems: [
+        "Sadece video izleyip geçmek",
+        "Tüm kitabın altını çizmek",
+        "Çözüme bakıp 'anladım' demek",
+        "Plansız saatlerce masa başı",
+      ],
+      rightTitle: "AKTİF (Yüksek Verim)",
+      rightItems: [
+        "Feynman tekniğiyle sesli anlat",
+        "Yanlışları hata defterine yaz",
+        "Aralıklı tekrar (1-3-7. gün)",
+        "25+5 Pomodoro ile tam odak",
+      ],
+      palette: "rose",
+    },
+  },
+  {
+    authorKey: "teacher_turkce",
+    areaName: "LGS Türkçe",
+    title: "Fiilimsiler (Eylemsiler): İsim-Fiil, Sıfat-Fiil, Zarf-Fiil",
+    caption:
+      "Fiilimsi eklerini ezberledikten sonra mutlaka 'ek alan sözcük cümlede hangi görevde kullanılmış' diye bakın. Kalıcı adlarla (dolma, kazma, giyecek) karıştırmayın!",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 3,
+    hour: 10,
+    visual: {
+      type: "comparison",
+      badge: "LGS Türkçe • Dil Bilgisi",
+      title: "Fiilimsiler vs Kalıcı İsim Ayrımı",
+      leftTitle: "FİİLİMSİ (Eylemsi)",
+      leftItems: [
+        "Olumsuzluk (-ma/-me) alabilir",
+        "Eylem anlamını korur",
+        "İsim-fiil: -ma, -ış, -mak",
+        "Sıfat-fiil: -an, -ası, -mez, -ar",
+      ],
+      rightTitle: "KALICI İSİM",
+      rightItems: [
+        "Olumsuzluk eki alamaz",
+        "Bir nesne/kavram adı olmuştur",
+        "Örn: 'Sarma', 'dolma', 'çakmak'",
+        "Cümlede yan cümlecik kurmaz",
+      ],
+      palette: "amber",
+    },
+  },
+  {
+    authorKey: "teacher_tarih",
+    areaName: "LGS İnkılap Tarihi",
+    title: "LGS & YKS Tarih: Kongreler ve TBMM Yol Haritası",
+    caption:
+      "Milli Mücadele'nin örgütlenme dönemini tek bir zaman akışında görerek kongrelerin kararlarını birbiriyle karıştırmadan öğrenebilirsiniz.",
+    postType: "normal",
+    targetGrade: "8. Sınıf",
+    daysAgo: 2,
+    hour: 13,
+    visual: {
+      type: "timeline",
+      badge: "Tarih • Kronoloji Akışı",
+      title: "Milli Mücadele Örgütlenme Adımları",
+      steps: [
+        { stepTitle: "Havza & Amasya (Mayıs-Haziran 1919)", desc: "Milli bilinci uyandırma ve mücadelenin yöntemini ilan etme" },
+        { stepTitle: "Erzurum Kongresi (Temmuz 1919)", desc: "Toplanışça bölgesel, aldığı kararlarca ulusal ilk kongre" },
+        { stepTitle: "Sivas Kongresi (Eylül 1919)", desc: "Tüm cemiyetler tek çatı altında toplandı, manda reddedildi" },
+        { stepTitle: "TBMM'nin Açılışı (23 Nisan 1920)", desc: "Milli egemenliğe dayalı yeni Türk devletinin temeli atıldı" },
+      ],
+      palette: "rose",
+    },
+  },
+  {
+    authorKey: "inst_cankaya",
+    areaName: "YKS Deneme Koçluğu",
+    title: "Her Denemeden Sonra Uygulanacak 4 Adımlı Analiz Döngüsü",
+    caption:
+      "Deneme çözmek tek başına net artırmaz; neti artıran şey deneme sonrası yaptığınız 30 dakikalık hata analizidir.",
+    postType: "normal",
+    targetGrade: "YKS / TYT / AYT Hazırlık",
+    daysAgo: 0,
+    hour: 16,
+    visual: {
+      type: "timeline",
+      badge: "Çankaya Akademi • Yol Haritası",
+      title: "Deneme Sonrası 4 Adımlı Analiz Döngüsü",
+      steps: [
+        { stepTitle: "1. Sıcak Kontrol (İlk 15 dk)", desc: "Boş ve yanlışları işaretle, çözümlere bakmadan tekrar dene" },
+        { stepTitle: "2. Hata Etiketleme", desc: "Her yanlışı 'Bilgi / Dikkat / Süre' kategorisine ayır" },
+        { stepTitle: "3. Hata Defterine Kayıt", desc: "Kök nedeni 1 cümleyle yaz, hafta sonu tekrar çöz" },
+        { stepTitle: "4. Mikro Telafi Testi", desc: "En çok yanlış çıkan 2 konudan 20'şer pekiştirme sorusu çöz" },
+      ],
+      palette: "teal",
+    },
+  },
+  {
+    authorKey: "inst_nilufer",
+    areaName: "LGS Çalışma Programı Koçluğu",
+    title: "LGS Son Aylarda Haftalık İlerleme Planı",
+    caption:
+      "Konular bittikten sonra panik yapmak yerine haftalık dengeyi 4 net adıma bölerek ilerlemek hem veliyi hem öğrenciyi rahatlatır.",
+    postType: "normal",
+    targetGrade: "LGS Hazırlık",
+    daysAgo: 3,
+    hour: 11,
+    visual: {
+      type: "timeline",
+      badge: "Nilüfer Etüt • LGS Yol Haritası",
+      title: "LGS Haftalık İdeal Çalışma Döngüsü",
+      steps: [
+        { stepTitle: "Pazartesi - Salı: Eksik Konu Kapatma", desc: "Geçen haftanın denemesinde çıkan eksik kazanımları çalış" },
+        { stepTitle: "Çarşamba - Perşembe: Yeni Nesil Pratik", desc: "Süreli paragraf + beceri temelli matematik/fen setleri" },
+        { stepTitle: "Cuma: Hata Defteri Tekrarı", desc: "Biriken yanlış soruları kapatarak tekrar çöz" },
+        { stepTitle: "Cumartesi: Tam Süreli Genel Deneme", desc: "09:30'da gerçek sınav saatinde oturum provası yap" },
+      ],
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "teacher_pdr",
+    areaName: "Sınav Stresi Yönetimi",
+    title: "Uzun Sorulardan Korkmayın: İpucu Oranı Daha Yüksektir",
+    caption:
+      "Öğrencilerin %70'i yarım sayfalık yeni nesil soruları görünce okumadan geçiyor. Oysa metin uzadıkça sorunun verdiği ipucu ve yönlendirme artar!",
+    postType: "micro",
+    targetGrade: "Hepsi (Tüm Sınıflar)",
+    daysAgo: 1,
+    hour: 9,
+    visual: {
+      type: "quote_tip",
+      badge: "Sınav Psikolojisi • Gerçek",
+      bigStat: "%70",
+      statLabel: "Uzun sorular daha fazla ipucu taşır",
+      quote: "Uzun metinli yeni nesil sorulardan korkma; aradığın cevabın anahtarı genellikle o hikayenin içinde gizlidir.",
+      footer: "Deniz Aydın • PDR & Sınav Koçu",
+      palette: "rose",
+    },
+  },
+  {
+    authorKey: "pub_prizma",
+    areaName: "TYT Matematik",
+    title: "25+5 Pomodoro Tekniği ile Odak Süreni İkiye Katla",
+    caption:
+      "Kesintisiz 2 saat masa başında oturup verim alamamak yerine 25 dakika tam odak + 5 dakika mola döngüsüyle günde 6 blokta çok daha fazla soru çözersin.",
+    postType: "micro",
+    targetGrade: "YKS / TYT / AYT Hazırlık",
+    daysAgo: 2,
+    hour: 17,
+    visual: {
+      type: "quote_tip",
+      badge: "Odak & Verimlilik • Pomodoro",
+      bigStat: "25+5",
+      statLabel: "Dakikalık tam odak çalışma bloğu",
+      quote: "45 dakikalık dağınık çalışmadansa telefonu başka odaya bırakıp yapılan 25 dakikalık saf odaklanma 2 kat verim sağlar.",
+      footer: "Prizma Akademi Yayıncılık",
+      palette: "amber",
+    },
+  },
+  {
+    authorKey: "plat_soruanaliz",
+    areaName: "LGS Soru Çözüm Stratejileri",
+    title: "90 Saniye Kuralı: Sınavda Zamanı Yönet",
+    caption:
+      "Bir soruda 90 saniyeden uzun süre ilerleyemiyorsan soruyu işaretle ve geç. İlk turu zamanında bitirmek sınav psikolojisini tamamen lehine çevirir.",
+    postType: "micro",
+    targetGrade: "LGS Hazırlık",
+    daysAgo: 3,
+    hour: 14,
+    visual: {
+      type: "quote_tip",
+      badge: "Zaman Yönetimi • Altın Kural",
+      bigStat: "90 sn",
+      statLabel: "Tek soruda maksimum ilk tur süresi",
+      quote: "Hiçbir soru diğerinden daha değerli değildir. Zor soruda inatlaşmak yerine tur atıp garanti netleri topla.",
+      footer: "SoruAnaliz Dijital Akademi",
+      palette: "violet",
+    },
+  },
+  {
+    authorKey: "teacher_ingilizce",
+    areaName: "İngilizce Temel Seviye",
+    title: "Günde Sadece 15 Dakika İngilizce Okuma & Dinleme",
+    caption:
+      "Haftada bir gün 3 saat çalışmak yerine her gün 15 dakika seviyenize uygun İngilizce hikaye okuyup dinlemek dil refleksini çok hızlı geliştirir.",
+    postType: "micro",
+    targetGrade: "7. Sınıf",
+    daysAgo: 4,
+    hour: 12,
+    visual: {
+      type: "quote_tip",
+      badge: "Dil Öğrenme • Tutarlılık",
+      bigStat: "15 dk",
+      statLabel: "Günlük düzenli İngilizce maruziyeti",
+      quote: "Dil bir ezber dersi değil, alışkanlıktır. Her gün 15 dakika sesli okuma + 5 yeni kelime cümlesi mucize yaratır.",
+      footer: "Melis Korkmaz • İngilizce Öğretmeni",
+      palette: "sky",
+    },
+  },
+  {
+    authorKey: "teacher_cografya",
+    areaName: "YKS Coğrafya",
+    title: "Türkiye İklim Tipleri ve Bitki Örtüsü Özeti",
+    caption:
+      "Akdeniz'de Maki, Karadeniz'de Orman, İç Anadolu'da Bozkır ve Erzurum-Kars'ta Çayır bitki örtüsü hakimdir. Yağış rejimi grafiklerini mutlaka kıyaslayın.",
+    postType: "micro",
+    targetGrade: "9. Sınıf",
+    daysAgo: 4,
+    hour: 16,
+    visual: {
+      type: "card",
+      badge: "TYT Coğrafya • İklim",
+      title: "Türkiye'de 4 Ana İklim & Bitki Örtüsü",
+      bullets: [
+        "Karadeniz: Her mevsim yağışlı • Bitki örtüsü Orman",
+        "Akdeniz: Yaz kurak, kış ılık/yağışlı • Maki & Kızılçam",
+        "Ilıman Karasal: İlkbahar yağışlı • Bozkır (Step)",
+        "Sert Karasal (Erzurum-Kars): Yaz yağışlı • Alpin Çayır",
+      ],
+      palette: "emerald",
+    },
+  },
+  {
+    authorKey: "teacher_edebiyat",
+    areaName: "YKS Edebiyat",
+    title: "Şiir Bilgisi: Redif ve Kafiye Farkı Nasıl Bulunur?",
+    caption:
+      "Önce dize sonlarındaki aynı görevdeki ekleri veya kelimeleri ayırın (o Redif'tir), kalan köklerdeki ses benzerliği ise Kafiye'dir!",
+    postType: "micro",
+    targetGrade: "11. Sınıf",
+    daysAgo: 5,
+    hour: 11,
+    visual: {
+      type: "comparison",
+      badge: "AYT Edebiyat • Şiir Bilgisi",
+      title: "Redif mi Kafiye mi? 2 Adımda Bul",
+      leftTitle: "REDİF (Görev Birliği)",
+      leftItems: [
+        "Aynı görevdeki ek veya kelimeler",
+        "Önce redif bulunur ve ayrılır",
+        "Yazılış ve anlam/görev aynıdır",
+        "Örn: 'gel-di' / 'bil-di' (-di redif)",
+      ],
+      rightTitle: "KAFİYE (Ses Benzerliği)",
+      rightItems: [
+        "Rediften sonra kalan ses benzerliği",
+        "1 ses: Yarım, 2 ses: Tam kafiye",
+        "3+ ses: Zengin kafiye",
+        "Anlam ve görev aynı olmak zorunda değil",
+      ],
+      palette: "amber",
+    },
+  },
+  {
+    authorKey: "teacher_sinif",
+    areaName: "1-4. Sınıf Türkçe",
+    title: "İlkokulda Okuma Sevgisi Kazandıran 3 Ev Etkinliği",
+    caption:
+      "Okumayı ödev olmaktan çıkarıp keyfe dönüştürmek için çocuğunuzun kendi kitabını seçmesine izin verin ve akşam 15 dakika birlikte okuyun.",
+    postType: "normal",
+    targetGrade: "2. Sınıf",
+    daysAgo: 5,
+    hour: 18,
+    visual: {
+      type: "timeline",
+      badge: "İlkokul Rehberi • Okuma",
+      title: "Okuma Alışkanlığı Kazandıran 4 Adım",
+      steps: [
+        { stepTitle: "1. Kendi Kitabını Seçsin", desc: "İlgi duyduğu konuyu seçen çocuk 3 kat daha istekli okur" },
+        { stepTitle: "2. Görünür Okuma Köşesi", desc: "Evin aydınlık bir köşesinde küçük bir kitaplık oluşturun" },
+        { stepTitle: "3. Birlikte Sesli Okuma", desc: "Sayfaları sırayla sesli okuyup karakterleri canlandırın" },
+        { stepTitle: "4. Sohbet Etme", desc: "'En sevdiğin sahne hangisiydi?' sorusuyla anlamayı pekiştirin" },
+      ],
+      palette: "amber",
+    },
+  },
+  {
+    authorKey: "teacher_bilisim",
+    areaName: "Yapay Zeka",
+    title: "Öğrenciler İçin Doğru Yapay Zeka Kullanımı",
+    caption:
+      "Yapay zekayı doğrudan ödev yaptırmak için değil, anlamadığınız bir konuyu 'Bana 8. sınıf seviyesinde örneklerle anlat ve 3 soru sor' diyerek kişisel tutor gibi kullanın!",
+    postType: "micro",
+    targetGrade: "10. Sınıf",
+    daysAgo: 0,
+    hour: 14,
+    visual: {
+      type: "comparison",
+      badge: "Dijital Okuryazarlık • YZ",
+      title: "Yapay Zeka Kullanımında Doğru vs Yanlış",
+      leftTitle: "YANLIŞ KULLANIM",
+      leftItems: [
+        "Ödevi kopyala-yapıştır yaptırmak",
+        "Çözümü okumadan cevabı almak",
+        "Kaynak doğrulaması yapmamak",
+        "Kendi düşünme sürecini atlamak",
+      ],
+      rightTitle: "DOĞRU KULLANIM",
+      rightItems: [
+        "Anlamadığın adımı sordurmak",
+        "Ek alıştırma sorusu üretmek",
+        "Kendi çözümünü kontrol ettirmek",
+        "Farklı bakış açıları istemek",
+      ],
+      palette: "sky",
+    },
+  },
+  {
+    authorKey: "inst_kadikoy",
+    areaName: "LGS Fen Bilimleri",
+    title: "DNA ve Genetik Kod: Nükleotid-Gen-Kromozom Sıralaması",
+    caption:
+      "Büyükten küçüğe 'KediGeni' (Kromozom > DNA > Gen > Nükleotid) kodlamasını unutmayın! Adenin karşısına Timin, Guanin karşısına Sitozin gelir.",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 4,
+    hour: 15,
+    visual: {
+      type: "formula",
+      badge: "8. Sınıf Fen • DNA & Genetik",
+      title: "DNA Yapısı ve Eşlenme Kuralları",
+      formulas: [
+        { label: "Büyükten Küçüğe Sıralama", expr: "Kromozom > DNA > Gen > Nükleotid" },
+        { label: "Organik Baz Eşleşmesi", expr: "A = T (2'li bağ)  |  G ≡ C (3'lü bağ)" },
+        { label: "Bir Nükleotidin Yapısı", expr: "Fosfat + Deoksiriboz Şekeri + Baz" },
+        { label: "Toplam Sayı Eşitliği", expr: "Nükleotid = Şeker = Fosfat = Baz" },
+      ],
+      note: "DNA kendini eşlerken 2 yeni DNA oluşur; kalıtsal yapı korunur!",
+      palette: "emerald",
+    },
+  },
+  {
+    authorKey: "inst_karsiyaka",
+    areaName: "1-4. Sınıf Fen Bilimleri",
+    title: "İlkokul ve Ortaokulda Doğa Gözlemi & Bilim Şenliği",
+    caption:
+      "Karşıyaka kampüsümüzde öğrencilerimiz güneş enerjili minik araçlar ve su arıtma düzenekleri tasarlayarak bilimsel yöntemi yaşayarak öğrendi.",
+    postType: "normal",
+    targetGrade: "5. Sınıf",
+    daysAgo: 6,
+    hour: 11,
+    visual: { type: "photo", photoKey: "science_lab" },
+  },
+  {
+    authorKey: "inst_kayseri",
+    areaName: "TYT Matematik",
+    title: "TYT Matematikte İlk 12 Soru Neden Kritik?",
+    caption:
+      "Temel kavramlar, tek-çift sayılar, bölme-bölünebilme, üslü ve köklü sayılardan oluşan ilk 12 soruyu 12-14 dakikada hatasız geçmek tüm sınavın özgüvenini belirler.",
+    postType: "micro",
+    targetGrade: "YKS / TYT / AYT Hazırlık",
+    daysAgo: 3,
+    hour: 18,
+    visual: {
+      type: "quote_tip",
+      badge: "Erciyes YKS • Hız Stratejisi",
+      bigStat: "12/12",
+      statLabel: "İlk 12 soruda tam isabet hedefi",
+      quote: "TYT Matematikte ilk 12 temel soruyu 15 dakikanın altında hatasız geçmek, problemlere en az 45 dakika kazandırır.",
+      footer: "Erciyes YKS Kamp ve Koçluk",
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "plat_kodlab",
+    areaName: "Lise Kodlama",
+    title: "Veri Yapılarına Giriş: Liste, Sözlük ve Küme Ne Zaman Kullanılır?",
+    caption:
+      "Python'da sıralı veriler için List, anahtar-değer eşleşmeleri için Dictionary, benzersiz elemanlar için Set kullanmak kodunuzu hem temiz hem çok hızlı yapar.",
+    postType: "micro",
+    targetGrade: "10. Sınıf",
+    daysAgo: 5,
+    hour: 16,
+    visual: {
+      type: "formula",
+      badge: "Python • Veri Yapıları",
+      title: "Python Temel Veri Yapıları Özeti",
+      formulas: [
+        { label: "List (Sıralı, Değiştirilebilir)", expr: "notlar = [85, 92, 78]" },
+        { label: "Dict (Anahtar-Değer)", expr: "ogrenci = {'ad': 'Arda', 'sinif': 8}" },
+        { label: "Set (Benzersiz Elemanlar)", expr: "benzersiz = {1, 2, 3}" },
+        { label: "Tuple (Değiştirilemez)", expr: "koordinat = (41.0, 29.0)" },
+      ],
+      note: "Arama hızı için Set ve Dict (O(1)) listeye göre çok hızlıdır!",
+      palette: "sky",
+    },
+  },
+  {
+    authorKey: "plat_dilkoprusu",
+    areaName: "Dil Öğrenme",
+    title: "İngilizcede En Çok Karıştırılan Tense Farkı: Present Perfect vs Past Simple",
+    caption:
+      "Eylem geçmişte belirli bir zamanda (yesterday, in 2022, two days ago) bittiyse Past Simple; etkisi devam ediyorsa veya zamanı belirsizse Present Perfect kullanın.",
+    postType: "micro",
+    targetGrade: "9. Sınıf",
+    daysAgo: 6,
+    hour: 14,
+    visual: {
+      type: "comparison",
+      badge: "İngilizce Dil Bilgisi",
+      title: "Past Simple vs Present Perfect",
+      leftTitle: "PAST SIMPLE (V2)",
+      leftItems: [
+        "Belirli bitmiş zaman (yesterday)",
+        "Geçmişte başladı ve bitti",
+        "Soru/Olumsuz: did / didn't + V1",
+        "Örn: I finished it 2 hours ago.",
+      ],
+      rightTitle: "PRESENT PERFECT (have/has V3)",
+      rightItems: [
+        "Zaman belirtilmez (already, yet)",
+        "Deneyim veya süregelen etki",
+        "since / for ile süre bildirir",
+        "Örn: I have just finished it.",
+      ],
+      palette: "teal",
+    },
+  },
+  {
+    authorKey: "pub_anadolu",
+    areaName: "LGS Türkçe",
+    title: "Cümlenin Ögeleri: Önce Yüklem, Sonra Özne!",
+    caption:
+      "Cümlenin ögelerini bulurken 'YÖN' sırasını izleyin: 1) Yüklem, 2) Özne, 3) Nesne, 4) Tümleçler. Tamlamaları ve fiilimsi gruplarını asla bölmeyin!",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 4,
+    hour: 13,
+    visual: {
+      type: "timeline",
+      badge: "Anadolu Yayınları • Dil Bilgisi",
+      title: "Cümlenin Ögelerini Bulmada YÖN Sırası",
+      steps: [
+        { stepTitle: "1. Yüklemi Bul", desc: "Cümlenin yargı bildiren temel direğini doğru belirle" },
+        { stepTitle: "2. Özneyi Bul (Kim? / Ne?)", desc: "Yükleme 'kim/ne' sorusunu sor; belirtisiz nesneyle karıştırma" },
+        { stepTitle: "3. Nesneyi Bul (Neyi? / Kimi?)", desc: "Belirtili (-i) ve belirtisiz nesneyi tespit et" },
+        { stepTitle: "4. Tümleçleri Ayır", desc: "Yer tamlayıcısı (-e/-de/-den) ve zarf tümlecini (Nasıl? Ne zaman?) bul" },
+      ],
+      palette: "amber",
+    },
+  },
+  {
+    authorKey: "pub_okyanus_otesi",
+    areaName: "Kitap ve Okuma",
+    title: "Ortaokul Öğrencileri İçin Aylık Okuma Hedefi",
+    caption:
+      "Her ay farklı türlerden (bilim-kurgu, tarih, biyografi, macera) en az 2 kitap okumak hem sözel mantık hızını hem de yazma becerisini geliştirir.",
+    postType: "normal",
+    targetGrade: "6. Sınıf",
+    daysAgo: 7,
+    hour: 16,
+    visual: { type: "photo", photoKey: "books_study" },
+  },
+  {
+    authorKey: "pub_kuzey",
+    areaName: "YKS Biyoloji",
+    title: "TYT Biyoloji: Canlıların Ortak Özellikleri & Temel Bileşenler",
+    caption:
+      "Her yıl TYT'de mutlaka 1-2 soru getiren Temel Bileşenler ünitesinde Karbonhidrat, Yağ, Protein ve Enzimlerin görevlerini karşılaştırmalı tabloyla tekrar edin.",
+    postType: "micro",
+    targetGrade: "9. Sınıf",
+    daysAgo: 7,
+    hour: 12,
+    visual: {
+      type: "card",
+      badge: "Kuzey Yıldızı • TYT Biyoloji",
+      title: "Organik Bileşenlerin Enerji & Yapı Sırası",
+      bullets: [
+        "Enerji kullanım sırası: Karbonhidrat → Yağ → Protein",
+        "1 gramda en çok enerji veren: Yağlar (Lipitler)",
+        "Yapıya en çok katılan & düzenleyici: Proteinler",
+        "Enzimler tepkimeyi hızlandırır, aktivasyon enerjisini düşürür",
+      ],
+      palette: "emerald",
+    },
+  },
+  {
+    authorKey: "stu_zeynep_s",
+    areaName: "7. Sınıf Matematik",
+    title: "7. sınıf rasyonel sayılar tekrar notlarım",
+    caption:
+      "Bugün payda eşitleme ve çok adımlı rasyonel sayı işlemlerinden 30 soru çözdüm, neredeyse hiç işlem hatam kalmadı!",
+    postType: "normal",
+    targetGrade: "7. Sınıf",
+    isDiscoverable: false,
+    followersOnly: true,
+    targetAudience: "followers",
+    daysAgo: 2,
+    hour: 17,
+    visual: { type: "photo", photoKey: "math_desk" },
+  },
 ];
 
 // ── Realistic Approved Comments ───────────────────────────────────────────────
@@ -2088,6 +2931,51 @@ async function main() {
         title: post.visual.title,
         bullets: post.visual.bullets,
         footer: authorProfile.fullName,
+        paletteName: post.visual.palette,
+      });
+      const cardPath = `community/cards/${String(idx + 1).padStart(2, "0")}-${slugifyPath(post.title)}.webp`;
+      mediaUrl = await uploadWebp(sb, "social-media", cardPath, cardBuf);
+    } else if (post.visual?.type === "comparison") {
+      const cardBuf = await renderComparisonWebp({
+        badge: post.visual.badge,
+        title: post.visual.title,
+        leftTitle: post.visual.leftTitle,
+        leftItems: post.visual.leftItems,
+        rightTitle: post.visual.rightTitle,
+        rightItems: post.visual.rightItems,
+        footer: authorProfile.fullName,
+        paletteName: post.visual.palette,
+      });
+      const cardPath = `community/cards/${String(idx + 1).padStart(2, "0")}-${slugifyPath(post.title)}.webp`;
+      mediaUrl = await uploadWebp(sb, "social-media", cardPath, cardBuf);
+    } else if (post.visual?.type === "formula") {
+      const cardBuf = await renderFormulaWebp({
+        badge: post.visual.badge,
+        title: post.visual.title,
+        formulas: post.visual.formulas,
+        note: post.visual.note,
+        footer: authorProfile.fullName,
+        paletteName: post.visual.palette,
+      });
+      const cardPath = `community/cards/${String(idx + 1).padStart(2, "0")}-${slugifyPath(post.title)}.webp`;
+      mediaUrl = await uploadWebp(sb, "social-media", cardPath, cardBuf);
+    } else if (post.visual?.type === "timeline") {
+      const cardBuf = await renderTimelineWebp({
+        badge: post.visual.badge,
+        title: post.visual.title,
+        steps: post.visual.steps,
+        footer: authorProfile.fullName,
+        paletteName: post.visual.palette,
+      });
+      const cardPath = `community/cards/${String(idx + 1).padStart(2, "0")}-${slugifyPath(post.title)}.webp`;
+      mediaUrl = await uploadWebp(sb, "social-media", cardPath, cardBuf);
+    } else if (post.visual?.type === "quote_tip") {
+      const cardBuf = await renderQuoteTipWebp({
+        badge: post.visual.badge,
+        bigStat: post.visual.bigStat,
+        statLabel: post.visual.statLabel,
+        quote: post.visual.quote,
+        footer: post.visual.footer ?? authorProfile.fullName,
         paletteName: post.visual.palette,
       });
       const cardPath = `community/cards/${String(idx + 1).padStart(2, "0")}-${slugifyPath(post.title)}.webp`;
