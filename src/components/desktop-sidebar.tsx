@@ -250,7 +250,7 @@ export function DesktopSidebar({
   return (
     <aside
       aria-label="Masaüstü Gezinme Menüsü"
-      className="hidden lg:flex flex-col w-64 shrink-0 sticky top-4 h-[calc(100vh-2rem)] select-none"
+      className="hidden lg:flex flex-col w-64 shrink-0 self-start sticky top-4 h-[calc(100vh-2rem)] select-none"
     >
       <div className="flex flex-col h-full rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-sm backdrop-blur-xl justify-between overflow-y-auto no-scrollbar">
         {/* Brand Header */}

@@ -200,12 +200,12 @@ export function AppShell({
       viewerRole={viewerRole}
     >
       <div
-        className={`safe-screen safe-x zigo-shell-bg mx-auto flex w-full min-w-0 flex-col lg:flex-row lg:max-w-7xl lg:items-start lg:gap-8 lg:px-6 lg:py-6 lg:min-h-screen ${
+        className={`safe-screen safe-x zigo-shell-bg mx-auto flex w-full min-w-0 flex-col lg:flex-row lg:max-w-7xl lg:items-start lg:gap-8 lg:px-6 lg:py-6 lg:min-h-screen lg:overflow-visible ${
           pathname === "/"
             ? "max-w-full"
             : isImmersive
               ? "max-w-md relative bg-night lg:max-w-7xl"
-              : "max-w-md lg:max-w-7xl overflow-x-hidden md:my-6 md:min-h-[calc(100vh-3rem)] md:rounded-[2rem] md:border md:border-white/8 md:shadow-[0_32px_80px_rgba(0,0,0,0.45),0_0_0_1px_rgba(0,71,255,0.08)] lg:my-0 lg:rounded-none lg:border-none lg:shadow-none lg:overflow-visible"
+              : "max-w-md lg:max-w-7xl overflow-x-clip md:my-6 md:min-h-[calc(100vh-3rem)] md:rounded-[2rem] md:border md:border-white/8 md:shadow-[0_32px_80px_rgba(0,0,0,0.45),0_0_0_1px_rgba(0,71,255,0.08)] lg:my-0 lg:rounded-none lg:border-none lg:shadow-none lg:overflow-visible"
         } ${getRoleThemeClass(viewerRole)}`}
       >
       {/* Desktop Persistent Left Navigation Sidebar (Hidden on Mobile/Tablet) */}

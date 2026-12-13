@@ -32,7 +32,7 @@ html.dark-theme {
 }
 
 html {
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -52,7 +52,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
   font-size: var(--zigo-text-body);
   line-height: var(--zigo-leading-normal);
