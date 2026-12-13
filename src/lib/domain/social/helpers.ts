@@ -415,16 +415,20 @@ export async function countPostShares(supabase: SupabaseClient<Database>, postId
 }
 
 export function rankSocialPosts(posts: SocialFeedPost[]) {
-  const sorted = [...posts].sort((first, second) => second.ranking_score - first.ranking_score);
+  const byNewest = (first: SocialFeedPost, second: SocialFeedPost) => {
+    const timeDiff = new Date(second.created_at).getTime() - new Date(first.created_at).getTime();
+    if (timeDiff !== 0) return timeDiff;
+    return second.ranking_score - first.ranking_score;
+  };
 
   // Reklam olan ve organik olan içerikleri ayır
   const isAd = (p: SocialFeedPost) => Boolean(p.is_sponsored_active || p.has_sponsored);
-  const ads = sorted.filter(isAd);
-  const organic = sorted.filter((p) => !isAd(p));
+  const ads = [...posts].filter(isAd).sort((a, b) => b.ranking_score - a.ranking_score);
+  const organic = [...posts].filter((p) => !isAd(p)).sort(byNewest);
 
-  // Eğer hiç reklam yoksa veya sadece reklam varsa mevcut sıralamayı koru
+  // Eğer hiç reklam yoksa veya sadece reklam varsa en yeni gönderi en üstte olacak şekilde döndür
   if (ads.length === 0 || organic.length === 0) {
-    return sorted;
+    return organic.length > 0 ? organic : ads;
   }
 
   // Farklı reklamları öne alacak şekilde benzersiz yazar/kampanya sırasına diz
