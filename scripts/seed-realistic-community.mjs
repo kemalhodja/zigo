@@ -357,6 +357,130 @@ async function renderAvatarWebp(fullName, role) {
   return sharp(Buffer.from(svg)).webp({ quality: 88 }).toBuffer();
 }
 
+async function renderDiagramWebp({ badge, title, diagramType, captionLine, subPoints, footer, paletteName = "indigo" }) {
+  const p = PALETTES[paletteName] ?? PALETTES.indigo;
+  const titleLines = wrapText(title, 28).slice(0, 2);
+  let y = 218;
+  const titleSvg = titleLines
+    .map((line) => {
+      const el = `<text x="96" y="${y}" font-family="Segoe UI, Arial, sans-serif" font-size="42" font-weight="800" fill="#ffffff">${escapeXml(line)}</text>`;
+      y += 52;
+      return el;
+    })
+    .join("\n");
+
+  const boxY = y + 20;
+  let diagramSvg = "";
+  if (diagramType === "triangle") {
+    diagramSvg = `
+      <polygon points="220,560 220,340 520,560" fill="${p.bg2}" fill-opacity="0.14" stroke="${p.bg2}" stroke-width="6" stroke-linejoin="round"/>
+      <rect x="220" y="530" width="30" height="30" fill="none" stroke="${p.bg2}" stroke-width="4"/>
+      <text x="176" y="460" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="800" fill="${p.bg1}">3k</text>
+      <text x="360" y="600" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="800" fill="${p.bg1}">4k</text>
+      <text x="395" y="425" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="900" fill="#e11d48">5k (Hipotenüs)</text>
+    `;
+  } else if (diagramType === "parabola") {
+    diagramSvg = `
+      <line x1="180" y1="480" x2="540" y2="480" stroke="#64748b" stroke-width="3"/>
+      <line x1="360" y1="330" x2="360" y2="600" stroke="#64748b" stroke-width="3"/>
+      <path d="M 230 350 Q 360 610 490 350" fill="none" stroke="${p.bg2}" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="360" cy="480" r="8" fill="#e11d48"/>
+      <text x="520" y="468" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#475569">x</text>
+      <text x="372" y="346" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#475569">y</text>
+      <text x="374" y="520" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#e11d48">Tepe Noktası T(r,k)</text>
+    `;
+  } else if (diagramType === "velocity_graph") {
+    diagramSvg = `
+      <line x1="180" y1="560" x2="540" y2="560" stroke="#334155" stroke-width="4"/>
+      <line x1="180" y1="340" x2="180" y2="560" stroke="#334155" stroke-width="4"/>
+      <polygon points="180,560 180,410 490,360 490,560" fill="${p.bg2}" fill-opacity="0.18"/>
+      <line x1="180" y1="410" x2="490" y2="360" stroke="${p.bg2}" stroke-width="6" stroke-linecap="round"/>
+      <text x="148" y="355" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800" fill="#0f172a">v</text>
+      <text x="525" y="585" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800" fill="#0f172a">t</text>
+      <text x="335" y="495" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="800" fill="${p.bg1}">Alan = Δx (Yol)</text>
+      <text x="335" y="365" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#e11d48">Eğim = a (İvme)</text>
+    `;
+  } else if (diagramType === "dna") {
+    diagramSvg = `
+      <path d="M 210 350 C 290 350, 290 450, 210 450 C 130 450, 130 550, 210 550" fill="none" stroke="${p.bg2}" stroke-width="7"/>
+      <path d="M 410 350 C 330 350, 330 450, 410 450 C 490 450, 490 550, 410 550" fill="none" stroke="#0d9488" stroke-width="7"/>
+      <line x1="210" y1="365" x2="410" y2="365" stroke="#f59e0b" stroke-width="6"/>
+      <line x1="255" y1="405" x2="365" y2="405" stroke="#e11d48" stroke-width="6"/>
+      <line x1="210" y1="450" x2="410" y2="450" stroke="#f59e0b" stroke-width="6"/>
+      <line x1="165" y1="500" x2="455" y2="500" stroke="#6366f1" stroke-width="6"/>
+      <text x="310" y="395" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="800" fill="#0f172a">A — T</text>
+      <text x="310" y="490" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="800" fill="#0f172a">G ≡ C</text>
+    `;
+  } else if (diagramType === "atom") {
+    diagramSvg = `
+      <circle cx="340" cy="460" r="28" fill="#e11d48"/>
+      <text x="340" y="468" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#ffffff">p⁺ n⁰</text>
+      <ellipse cx="340" cy="460" rx="140" ry="52" transform="rotate(25 340 460)" fill="none" stroke="${p.bg2}" stroke-width="4"/>
+      <ellipse cx="340" cy="460" rx="140" ry="52" transform="rotate(-35 340 460)" fill="none" stroke="#0284c7" stroke-width="4"/>
+      <ellipse cx="340" cy="460" rx="140" ry="52" transform="rotate(85 340 460)" fill="none" stroke="#0d9488" stroke-width="4"/>
+      <circle cx="465" cy="515" r="11" fill="#f59e0b"/>
+      <circle cx="230" cy="390" r="11" fill="#f59e0b"/>
+      <circle cx="340" cy="320" r="11" fill="#f59e0b"/>
+    `;
+  } else if (diagramType === "pressure") {
+    diagramSvg = `
+      <rect x="200" y="485" width="280" height="58" rx="10" fill="#94a3b8"/>
+      <rect x="275" y="410" width="130" height="75" rx="12" fill="${p.bg2}"/>
+      <line x1="340" y1="325" x2="340" y2="396" stroke="#e11d48" stroke-width="8" stroke-linecap="round"/>
+      <polygon points="340,406 324,382 356,382" fill="#e11d48"/>
+      <text x="370" y="365" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="900" fill="#e11d48">F (Kuvvet)</text>
+      <text x="340" y="456" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="800" fill="#ffffff">P = F / S</text>
+      <text x="340" y="576" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#334155">Yüzey Alanı (S) azalırsa Basınç (P) artar</text>
+    `;
+  } else if (diagramType === "cell") {
+    diagramSvg = `
+      <rect x="195" y="345" width="290" height="225" rx="46" fill="#dcfce7" stroke="#059669" stroke-width="8"/>
+      <circle cx="310" cy="445" r="48" fill="#6366f1" fill-opacity="0.85"/>
+      <text x="310" y="453" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#ffffff">Çekirdek</text>
+      <ellipse cx="420" cy="405" rx="34" ry="18" fill="#059669"/>
+      <ellipse cx="410" cy="505" rx="32" ry="16" fill="#f59e0b"/>
+      <text x="415" y="550" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#065f46">Kloroplast &amp; Mitokondri</text>
+    `;
+  } else {
+    diagramSvg = `
+      <circle cx="340" cy="455" r="105" fill="none" stroke="#e2e8f0" stroke-width="18"/>
+      <circle cx="340" cy="455" r="105" fill="none" stroke="${p.bg2}" stroke-width="18" stroke-dasharray="495 165" stroke-linecap="round"/>
+      <text x="340" y="468" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="900" fill="${p.bg1}">25:00</text>
+      <text x="340" y="505" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#64748b">ODAK SÜRESİ</text>
+    `;
+  }
+
+  let py = boxY + 90;
+  const pointsSvg = (subPoints ?? []).slice(0, 3).map((pt) => {
+    const lines = wrapText(pt, 22).slice(0, 2);
+    const el = lines.map((ln, i) => `<text x="590" y="${py + i * 32}" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#0f172a">${escapeXml(ln)}</text>`).join("\n");
+    py += Math.max(1, lines.length) * 32 + 34;
+    return `<circle cx="570" cy="${py - Math.max(1, lines.length) * 32 - 42}" r="6" fill="${p.bg2}"/>\n${el}`;
+  }).join("\n");
+
+  const svg = `
+  <svg width="1080" height="1080" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="dg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${p.bg1}"/>
+        <stop offset="100%" stop-color="${p.bg2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="1080" height="1080" fill="url(#dg)"/>
+    <rect x="96" y="96" width="440" height="50" rx="25" fill="${p.pill}" stroke="${p.accent}" stroke-opacity="0.45" stroke-width="2"/>
+    <text x="124" y="129" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="${p.accent}">${escapeXml(badge.toUpperCase())}</text>
+    ${titleSvg}
+    <rect x="96" y="${boxY}" width="888" height="${950 - boxY - 64}" rx="32" fill="#ffffff"/>
+    ${diagramSvg}
+    <line x1="548" y1="${boxY + 50}" x2="548" y2="${950 - 110}" stroke="#e2e8f0" stroke-width="3"/>
+    ${pointsSvg}
+    <rect x="126" y="${950 - 148}" width="828" height="56" rx="16" fill="#f1f5f9"/>
+    <text x="540" y="${950 - 112}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="${p.bg1}">${escapeXml(captionLine)}</text>
+    <text x="96" y="1018" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="${p.accent}">ZIGO GÖRSEL DİYAGRAM • ${escapeXml(footer)}</text>
+  </svg>`;
+  return sharp(Buffer.from(svg)).webp({ quality: 86 }).toBuffer();
+}
+
 const PHOTO_SOURCES = {
   math_desk: join(ARTIFACT_DIR, "math_desk_1797198935972.jpg"),
   science_lab: join(ARTIFACT_DIR, "science_lab_1797198931352.jpg"),
@@ -364,6 +488,12 @@ const PHOTO_SOURCES = {
   books_study: join(ARTIFACT_DIR, "books_study_1797198937937.jpg"),
   reading_corner: join(ARTIFACT_DIR, "reading_corner_1797198980702.jpg"),
   classroom_graphs: join(ARTIFACT_DIR, "classroom_graphs_jpg_1797198983686.jpg"),
+  physics_optics: join(ARTIFACT_DIR, "physics_optics_1797201281983.jpg"),
+  chemistry_lab: join(ARTIFACT_DIR, "chemistry_lab_1797201253239.jpg"),
+  geometry_solids: join(ARTIFACT_DIR, "geometry_solids_1797201253399.jpg"),
+  biology_microscope: join(ARTIFACT_DIR, "biology_microscope_1797201255704.jpg"),
+  history_map: join(ARTIFACT_DIR, "history_map_1797201256162.jpg"),
+  campus_library: join(ARTIFACT_DIR, "campus_library_1797201258261.jpg"),
 };
 
 // ── 40 Realistic Turkish Community Profiles ───────────────────────────────────
@@ -806,6 +936,202 @@ const PROFILES = [
     areaNames: ["TYT Türkçe", "YKS Biyoloji", "YKS Kimya"],
     reputationScore: 87,
     level: 10,
+  },
+
+  // ── +6 Ek Öğretmen (Farklı İller & Branşlar) ────────────────────────────────
+  {
+    key: "teacher_geometri",
+    email: "tolga.avci.geo@community.zigo.app",
+    fullName: "Tolga Avcı",
+    role: "teacher",
+    isVerified: true,
+    isPremium: true,
+    city: "Kocaeli",
+    district: "İzmit",
+    schoolName: "İzmit Fen Lisesi",
+    gradeLevel: "YKS / TYT / AYT Hazırlık",
+    bio: "Geometri Öğretmeni | Katı cisimler, çemberde açı ve analitik geometri görselleştirmeleri.",
+    areaNames: ["YKS Matematik", "AYT Matematik", "LGS Matematik"],
+    reputationScore: 91,
+    level: 10,
+  },
+  {
+    key: "teacher_felsefe",
+    email: "pelin.eren.felsefe@community.zigo.app",
+    fullName: "Pelin Eren",
+    role: "teacher",
+    isVerified: true,
+    isPremium: true,
+    city: "Muğla",
+    district: "Menteşe",
+    schoolName: "Muğla Anadolu Lisesi",
+    gradeLevel: "11. Sınıf",
+    bio: "Felsefe Grubu Öğretmeni | TYT Felsefe kavramları, mantık ve eleştirel düşünme pratikleri.",
+    areaNames: ["YKS Felsefe", "Felsefe ve Mantık", "TYT Sosyal Bilimler"],
+    reputationScore: 79,
+    level: 8,
+  },
+  {
+    key: "teacher_almanca",
+    email: "hakan.uzun.de@community.zigo.app",
+    fullName: "Hakan Uzun",
+    role: "teacher",
+    isVerified: true,
+    isPremium: false,
+    city: "Denizli",
+    district: "Pamukkale",
+    schoolName: "Pamukkale Anadolu Lisesi",
+    gradeLevel: "9-12. Sınıf Almanca",
+    bio: "Almanca Öğretmeni | Artikel (der/die/das) ipuçları ve günlük diyalog kalıpları.",
+    areaNames: ["9-12. Sınıf Almanca", "5-8. Sınıf Almanca", "Dil Öğrenme"],
+    reputationScore: 72,
+    level: 7,
+  },
+  {
+    key: "teacher_kpss",
+    email: "sinan.acar.kpss@community.zigo.app",
+    fullName: "Sinan Acar",
+    role: "teacher",
+    isVerified: true,
+    isPremium: true,
+    city: "Diyarbakır",
+    district: "Kayapınar",
+    schoolName: "Kayapınar Akademi",
+    gradeLevel: "Hepsi (Tüm Sınıflar)",
+    bio: "KPSS & DGS Matematik | Sayısal mantık, tablo-grafik yorumlama ve hızlı işlem teknikleri.",
+    areaNames: ["KPSS Genel Yetenek", "DGS Matematik", "ALES Sayısal"],
+    reputationScore: 88,
+    level: 9,
+  },
+  {
+    key: "teacher_muzik",
+    email: "dilara.san.muzik@community.zigo.app",
+    fullName: "Dilara Şan",
+    role: "teacher",
+    isVerified: true,
+    isPremium: false,
+    city: "Eskişehir",
+    district: "Odunpazarı",
+    schoolName: "Odunpazarı Güzel Sanatlar Lisesi",
+    gradeLevel: "5. Sınıf",
+    bio: "Müzik & Sanat Eğitimi | Ritim duygusu, nota okuma ve odaklanmayı artıran dinleme önerileri.",
+    areaNames: ["Sanat ve Müzik", "5-8. Sınıf Müzik"],
+    reputationScore: 69,
+    level: 7,
+  },
+  {
+    key: "teacher_ozelegitim",
+    email: "nihal.kaya.ozel@community.zigo.app",
+    fullName: "Nihal Kaya",
+    role: "teacher",
+    isVerified: true,
+    isPremium: true,
+    city: "Kayseri",
+    district: "Talas",
+    schoolName: "Talas RAM",
+    gradeLevel: "1-4. Sınıf",
+    bio: "Özel Eğitim Uzmanı | Disleksi farkındalığı, çok duyulu okuma ve dikkat geliştirme oyunları.",
+    areaNames: ["Özel Eğitim Desteği", "İlkokul Okuma-Yazma"],
+    reputationScore: 90,
+    level: 9,
+  },
+
+  // ── +2 Ek Kurum, +2 Ek Platform, +2 Ek Yayınevi ───────────────────────────
+  {
+    key: "inst_gaziantep",
+    email: "bilgi@antepfenbilimleri.community.zigo.app",
+    fullName: "Gaziantep Fen Bilimleri Kursu",
+    role: "education_institution",
+    organizationType: "kurs",
+    isVerified: true,
+    isPremium: true,
+    city: "Gaziantep",
+    district: "Şehitkamil",
+    gradeLevel: "LGS Hazırlık",
+    bio: "Gaziantep'te LGS & YKS birebir koçluk, haftalık deneme ve eksik tamamlama atölyeleri.",
+    areaNames: ["LGS Matematik", "LGS Fen Bilimleri"],
+    reputationScore: 89,
+    level: 10,
+  },
+  {
+    key: "inst_kocaeli_stem",
+    email: "atolye@kocaelistem.community.zigo.app",
+    fullName: "Kocaeli STEM ve Robotik Akademi",
+    role: "education_institution",
+    organizationType: "egitim_kurumu",
+    isVerified: true,
+    isPremium: true,
+    city: "Kocaeli",
+    district: "Gebze",
+    gradeLevel: "8. Sınıf",
+    bio: "Maker atölyesi, 3D tasarım, algoritma ve fen deneyleriyle uygulamalı eğitim merkezi.",
+    areaNames: ["Robotik ve STEM", "Ortaokul Robotik"],
+    reputationScore: 87,
+    level: 10,
+  },
+  {
+    key: "plat_kpss_ales",
+    email: "destek@kpsszirve.community.zigo.app",
+    fullName: "KPSS & ALES Hazırlık Platformu",
+    role: "education_platform",
+    organizationType: "egitim_platformu",
+    isVerified: true,
+    isPremium: true,
+    city: "Ankara",
+    district: "Kızılay",
+    gradeLevel: "Hepsi (Tüm Sınıflar)",
+    bio: "KPSS Genel Yetenek-Genel Kültür, ALES ve DGS için güncel konu özetleri ve çıkmış soru analizleri.",
+    areaNames: ["KPSS Genel Kültür", "KPSS Genel Yetenek", "ALES Sayısal"],
+    reputationScore: 93,
+    level: 11,
+  },
+  {
+    key: "plat_lgs_kulubu",
+    email: "merhaba@lgskulubu.community.zigo.app",
+    fullName: "LGS Deneme Kulübü Online",
+    role: "education_platform",
+    organizationType: "egitim_platformu",
+    isVerified: true,
+    isPremium: true,
+    city: "İstanbul",
+    district: "Bakırköy",
+    gradeLevel: "LGS Hazırlık",
+    bio: "8. sınıf öğrencilerine özel haftalık LGS analizleri, MEB örnek soru çözümleri ve koçluk.",
+    areaNames: ["LGS Deneme Koçluğu", "LGS Matematik", "LGS Fen Bilimleri"],
+    reputationScore: 91,
+    level: 11,
+  },
+  {
+    key: "pub_bilgi_koprusu",
+    email: "editor@bilgikoprusu.community.zigo.app",
+    fullName: "Bilgi Köprüsü Yayınları",
+    role: "publisher",
+    organizationType: "yayinevi",
+    isVerified: true,
+    isPremium: true,
+    city: "İzmir",
+    district: "Konak",
+    gradeLevel: "YKS / TYT / AYT Hazırlık",
+    bio: "Kavram haritalı konu özetleri, AYT Fizik-Kimya-Biyoloji soru bankaları.",
+    areaNames: ["AYT Fizik", "AYT Kimya", "AYT Biyoloji"],
+    reputationScore: 88,
+    level: 10,
+  },
+  {
+    key: "pub_akademik_zirve",
+    email: "yayin@akademikzirve.community.zigo.app",
+    fullName: "Akademik Zirve Yayınevi",
+    role: "publisher",
+    organizationType: "yayinevi",
+    isVerified: true,
+    isPremium: true,
+    city: "Bursa",
+    district: "Osmangazi",
+    gradeLevel: "İlkokul",
+    bio: "İlkokul 1-4. sınıf okuma setleri, dikkat geliştirme ve zihinden matematik kitapları.",
+    areaNames: ["1-4. Sınıf Türkçe", "4. Sınıf Matematik"],
+    reputationScore: 85,
+    level: 9,
   },
 
   // ── 9 Öğrenci ───────────────────────────────────────────────────────────────
@@ -2666,6 +2992,552 @@ const POSTS = [
     hour: 17,
     visual: { type: "photo", photoKey: "math_desk" },
   },
+
+  // ── +26 Topic-Matched Posts (Unique Photos + Custom Diagrams) ──────────────
+  {
+    authorKey: "teacher_fizik",
+    areaName: "YKS Fizik",
+    title: "Optik: Işığın Kırılması ve Prizmada Renklerine Ayrılması",
+    caption:
+      "Beyaz ışık cam prizmadan geçerken en az kırmızı, en çok mor ışık kırılır. İnce kenarlı mercek ışığı asal eksende toplarken, kalın kenarlı mercek dağıtır.",
+    postType: "normal",
+    targetGrade: "10. Sınıf",
+    daysAgo: 0,
+    hour: 10,
+    visual: { type: "photo", photoKey: "physics_optics" },
+  },
+  {
+    authorKey: "teacher_kimya",
+    areaName: "YKS Kimya",
+    title: "Kimyasal Bağlar ve Molekül Geometrisi",
+    caption:
+      "İyonik bağ elektron alışverişiyle metal-ametal arasında, kovalent bağ ise elektron ortaklaşmasıyla ametaller arasında kurulur. VSEPR gösterimini 3 boyutlu modellerle somutlaştırın!",
+    postType: "normal",
+    targetGrade: "9. Sınıf",
+    daysAgo: 0,
+    hour: 11,
+    visual: { type: "photo", photoKey: "chemistry_lab" },
+  },
+  {
+    authorKey: "teacher_geometri",
+    areaName: "AYT Matematik",
+    title: "Katı Cisimler: Silindir, Koni ve Piramit Hacim İlişkisi",
+    caption:
+      "Taban yarıçapı ve yüksekliği eşit olan koninin hacmi silindirin tam 1/3'üdür (V_koni = πr²h / 3). Aynı kural piramit ve prizma arasında da geçerlidir!",
+    postType: "normal",
+    targetGrade: "11. Sınıf",
+    daysAgo: 0,
+    hour: 14,
+    visual: { type: "photo", photoKey: "geometry_solids" },
+  },
+  {
+    authorKey: "teacher_biyoloji",
+    areaName: "YKS Biyoloji",
+    title: "Mikroskopta Bitki Hücresi ve Kloroplast Gözlemi",
+    caption:
+      "Bitki hücrelerinde hücre çeperi, merkezi koful ve kloroplast bulunur; sentrozom ise bulunmaz. Laboratuvarda soğan zarı ve yaprak kesitini inceleyerek farkları kalıcı öğrenin.",
+    postType: "normal",
+    targetGrade: "9. Sınıf",
+    daysAgo: 1,
+    hour: 10,
+    visual: { type: "photo", photoKey: "biology_microscope" },
+  },
+  {
+    authorKey: "teacher_cografya",
+    areaName: "YKS Coğrafya",
+    title: "Anadolu ve Akdeniz Havzasında Coğrafi Konum & İklim",
+    caption:
+      "Harita üzerinde enlem-boylam etkisini ve yükseltinin sıcaklık üzerindeki rolünü okuyabilmek TYT Coğrafya sorularının yarısını çözdürür.",
+    postType: "normal",
+    targetGrade: "10. Sınıf",
+    daysAgo: 1,
+    hour: 15,
+    visual: { type: "photo", photoKey: "history_map" },
+  },
+  {
+    authorKey: "inst_cankaya",
+    areaName: "Üniversite ve Tercih",
+    title: "Sessiz Kütüphane Etütleriyle YKS Odak Kampı",
+    caption:
+      "Evde dikkat dağıtan etkenlerden uzaklaşıp kütüphane disiplininde 3 saat kesintisiz deneme + analiz yapmak sınav kondisyonunu hızla yükseltir.",
+    postType: "normal",
+    targetGrade: "YKS / TYT / AYT Hazırlık",
+    daysAgo: 1,
+    hour: 17,
+    visual: { type: "photo", photoKey: "campus_library" },
+  },
+  {
+    authorKey: "teacher_geometri",
+    areaName: "LGS Matematik",
+    title: "Pisagor Bağıntısı: 3-4-5 Dik Üçgen Diyagramı",
+    caption:
+      "Dik açının karşısındaki hipotenüs her zaman en uzun kenardır. 3-4-5 ve 5-12-13 üçgenlerini şekil üzerinde görerek hız kazanın.",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 2,
+    hour: 9,
+    visual: {
+      type: "diagram",
+      badge: "Geometri • Diyagram",
+      title: "Pisagor ve 3-4-5 Dik Üçgeni",
+      diagramType: "triangle",
+      subPoints: [
+        "90° karşısındaki kenar hipotenüstür",
+        "a² + b² = c² eşitliği sağlanır",
+        "3k - 4k - 5k tüm katlarda geçerlidir",
+      ],
+      captionLine: "Dik üçgende iki kenar belliyse üçüncüyü kat oranıyla anında bul!",
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "teacher_mat_yks",
+    areaName: "AYT Matematik",
+    title: "Parabol Grafiği ve Tepe Noktası T(r, k) Analizi",
+    caption:
+      "İkinci dereceden f(x) = ax² + bx + c fonksiyonunun grafiği paraboldür. a > 0 ise kollar yukarı, r = -b/(2a) ise simetri eksenidir.",
+    postType: "micro",
+    targetGrade: "11. Sınıf",
+    daysAgo: 2,
+    hour: 13,
+    visual: {
+      type: "diagram",
+      badge: "AYT Matematik • Parabol",
+      title: "Parabolde Tepe Noktası ve Simetri",
+      diagramType: "parabola",
+      subPoints: [
+        "Simetri ekseni: r = -b / 2a",
+        "k = f(r) en büyük/küçük değerdir",
+        "Δ > 0 ise x eksenini 2 noktada keser",
+      ],
+      captionLine: "Tepe noktası T(r, k) parabolün en kritik dönüm noktasıdır.",
+      palette: "violet",
+    },
+  },
+  {
+    authorKey: "teacher_fizik",
+    areaName: "YKS Fizik",
+    title: "Hız-Zaman (v-t) Grafiğinde Alan ve Eğim Diyagramı",
+    caption:
+      "Hız-zaman grafiğinin eğimi ivmeyi verirken, zaman ekseniyle arasında kalan alan cismin yer değiştirmesini verir.",
+    postType: "micro",
+    targetGrade: "11. Sınıf",
+    daysAgo: 2,
+    hour: 16,
+    visual: {
+      type: "diagram",
+      badge: "Fizik • Hareket Grafiği",
+      title: "v-t Grafiğinde Alan & Eğim",
+      diagramType: "velocity_graph",
+      subPoints: [
+        "Doğrunun eğimi = İvme (a = Δv / Δt)",
+        "Alttaki alan = Yer değiştirme (Δx)",
+        "t ekseni üstü (+), altı (-) yöndür",
+      ],
+      captionLine: "Tek bir v-t grafiğinden hem ivmeyi hem alınan yolu okuyabilirsin.",
+      palette: "sky",
+    },
+  },
+  {
+    authorKey: "plat_lgs_kulubu",
+    areaName: "LGS Fen Bilimleri",
+    title: "DNA Çift Sarmal Yapısı ve Baz Eşleşmesi Diyagramı",
+    caption:
+      "Adenin her zaman Timin ile (2'li bağ), Guanin her zaman Sitozin ile (3'lü bağ) eşleşir. Bu yüzden DNA molekülünde A=T ve G=C eşitliği vardır.",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 3,
+    hour: 11,
+    visual: {
+      type: "diagram",
+      badge: "LGS Fen • DNA Yapısı",
+      title: "DNA Çift Sarmal & Baz Eşleşmesi",
+      diagramType: "dna",
+      subPoints: [
+        "Adenin (A) ↔ Timin (T)",
+        "Guanin (G) ↔ Sitozin (C)",
+        "Toplam Nükleotid = Fosfat = Şeker",
+      ],
+      captionLine: "Nükleotid dizilimindeki farklılık canlılar arasındaki çeşitliliği sağlar.",
+      palette: "emerald",
+    },
+  },
+  {
+    authorKey: "pub_bilgi_koprusu",
+    areaName: "YKS Kimya",
+    title: "Atom Modeli: Proton, Nötron ve Elektron Katmanları",
+    caption:
+      "Çekirdekte proton (+) ve nötron (0) bulunur; elektronlar (-) ise enerji katmanlarında hareket eder. Atom numarası = Proton sayısıdır.",
+    postType: "micro",
+    targetGrade: "9. Sınıf",
+    daysAgo: 3,
+    hour: 14,
+    visual: {
+      type: "diagram",
+      badge: "Kimya • Atomun Yapısı",
+      title: "Atom Çekirdeği ve Elektron Katmanları",
+      diagramType: "atom",
+      subPoints: [
+        "Kütle Numarası = Proton + Nötron",
+        "Nötr atomda Proton = Elektron",
+        "Son katman değerlik elektronudur",
+      ],
+      captionLine: "Kimyasal özellik proton ve elektron sayısına, fiziksel özellik nötrona da bağlıdır.",
+      palette: "teal",
+    },
+  },
+  {
+    authorKey: "teacher_fen",
+    areaName: "LGS Fen Bilimleri",
+    title: "Katı Basıncı Diyagramı: P = F / S İlişkisi",
+    caption:
+      "Ağırlık (F) arttıkça basınç artar; temas yüzeyi (S) arttıkça basınç azalır. Bıçak ağzının keskin olması yüzey alanını küçültüp basıncı artırmaya örnektir.",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 3,
+    hour: 17,
+    visual: {
+      type: "diagram",
+      badge: "LGS Fen • Basınç",
+      title: "Katı Basıncı: Kuvvet & Yüzey Alanı",
+      diagramType: "pressure",
+      subPoints: [
+        "Kuvvet (F) ile doğru orantılıdır",
+        "Yüzey alanı (S) ile ters orantılıdır",
+        "Birimi Pascal (Pa = N/m²) olur",
+      ],
+      captionLine: "Yüzey alanı küçüldükçe aynı kuvvet daha büyük basınç uygular.",
+      palette: "rose",
+    },
+  },
+  {
+    authorKey: "pub_bilgi_koprusu",
+    areaName: "AYT Biyoloji",
+    title: "Hücre Organelleri: Çekirdek, Mitokondri ve Kloroplast",
+    caption:
+      "Mitokondri hücrenin enerji santrali (ATP), kloroplast ise fotosentez merkezidir. Çift zarlı ve kendi DNA'sına sahip bu iki organel sıkça sorulur!",
+    postType: "micro",
+    targetGrade: "9. Sınıf",
+    daysAgo: 4,
+    hour: 12,
+    visual: {
+      type: "diagram",
+      badge: "Biyoloji • Hücre Şeması",
+      title: "Ökaryot Bitki Hücresi Organelleri",
+      diagramType: "cell",
+      subPoints: [
+        "Çekirdek: Yönetim ve kalıtım merkezi",
+        "Mitokondri: Oksijenli solunumla ATP",
+        "Kloroplast: Işıkla besin sentezi",
+      ],
+      captionLine: "Ribozom zarsızdır ve tüm prokaryot-ökaryot hücrelerde ortaktır.",
+      palette: "emerald",
+    },
+  },
+  {
+    authorKey: "teacher_pdr",
+    areaName: "Çalışma Teknikleri",
+    title: "Pomodoro Odak Halkası: 25 Dakika Tek Görev",
+    caption:
+      "Aynı anda birden fazla derse bakmak yerine 25 dakika boyunca tek bir hedefe (örneğin 20 paragraf sorusu) odaklanıp 5 dakika ayağa kalkıp dinlenin.",
+    postType: "micro",
+    targetGrade: "Hepsi (Tüm Sınıflar)",
+    daysAgo: 4,
+    hour: 15,
+    visual: {
+      type: "diagram",
+      badge: "Odak Yönetimi • Zamanlayıcı",
+      title: "25 Dakika Tek Görev Odak Döngüsü",
+      diagramType: "pomodoro",
+      subPoints: [
+        "Bildirimleri kapat, tek hedef seç",
+        "25 dk kesintisiz soru/konu çalış",
+        "5 dk ekransız mola ver ve su iç",
+      ],
+      captionLine: "4 Pomodoro bloğundan sonra 20 dakikalık uzun mola zihni tazeler.",
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "teacher_felsefe",
+    areaName: "YKS Felsefe",
+    title: "TYT Felsefede Bilgi Felsefesi (Epistemoloji) Akımları",
+    caption:
+      "Rasyonalizm akılcılık (Descartes), Empirizm deneycilik (John Locke), Kritisizm ise hem akıl hem deney (Kant) demektir. Kavramların kökünü bilmek paragrafı çözdürür!",
+    postType: "micro",
+    targetGrade: "11. Sınıf",
+    daysAgo: 2,
+    hour: 15,
+    visual: {
+      type: "comparison",
+      badge: "TYT Felsefe • Epistemoloji",
+      title: "Rasyonalizm vs Empirizm",
+      leftTitle: "RASYONALİZM (Akıl)",
+      leftItems: [
+        "Doğru bilginin kaynağı akıldır",
+        "Doğuştan gelen bilgiler vardır",
+        "Sokrates, Platon, Descartes",
+        "Matematik kesin bilgi modelidir",
+      ],
+      rightTitle: "EMPİRİZM (Deney)",
+      rightItems: [
+        "Bilgi sonradan deneyle kazanılır",
+        "Zihin doğuştan boş levhadır",
+        "John Locke, David Hume",
+        "Duyu verileri temel kaynaktır",
+      ],
+      palette: "violet",
+    },
+  },
+  {
+    authorKey: "teacher_almanca",
+    areaName: "9-12. Sınıf Almanca",
+    title: "Almancada Artikel (der, die, das) Öğrenme İpuçları",
+    caption:
+      "Almanca isimleri mutlaka artikeliyle birlikte öğrenin: -ung, -heit, -keit ile biten tüm kelimeler 'die', -chen ve -lein ile bitenler ise 'das' alır!",
+    postType: "micro",
+    targetGrade: "9. Sınıf",
+    daysAgo: 3,
+    hour: 11,
+    visual: {
+      type: "card",
+      badge: "Almanca • Artikel Rehberi",
+      title: "der / die / das İçin 4 Pratik Kural",
+      bullets: [
+        "-ung, -heit, -keit, -schaft son ekleri → her zaman DIE",
+        "-chen, -lein küçültme ekleri → her zaman DAS",
+        "Günler, aylar, mevsimler → her zaman DER",
+        "Çoğul tüm isimlerin artikeli → her zaman DIE",
+      ],
+      palette: "amber",
+    },
+  },
+  {
+    authorKey: "teacher_kpss",
+    areaName: "KPSS Genel Yetenek",
+    title: "KPSS & DGS Sayısal Mantıkta Hızlı Tablo Okuma",
+    caption:
+      "Sayısal mantık sorularında 1. soruyu doğru modellemek sonraki 3 sorunun cevabını doğrudan verir. Önce kuralları sembolleştirin, sonra şıklara geçin.",
+    postType: "micro",
+    targetGrade: "Hepsi (Tüm Sınıflar)",
+    daysAgo: 1,
+    hour: 14,
+    visual: {
+      type: "quote_tip",
+      badge: "KPSS & DGS • Sayısal Mantık",
+      bigStat: "4'lü",
+      statLabel: "Tek kurguyla 4 soruyu birden çöz",
+      quote: "Sayısal mantıkta ilk 90 saniyeyi kurguyu sağlam kurmaya ayırırsan, devamındaki 3 soruyu 30'ar saniyede toplarsın.",
+      footer: "Sinan Acar • KPSS & DGS Matematik",
+      palette: "teal",
+    },
+  },
+  {
+    authorKey: "plat_kpss_ales",
+    areaName: "ALES Sayısal",
+    title: "ALES ve DGS İçin Zaman Yönetimi Stratejisi",
+    caption:
+      "ALES'te 100 soruyu 150 dakikada çözmek için soru başına ortalama 1,5 dakika bulunur. Sözel veya sayısalda güçlü olduğunuz testten başlamak ivme kazandırır.",
+    postType: "normal",
+    targetGrade: "Hepsi (Tüm Sınıflar)",
+    daysAgo: 2,
+    hour: 16,
+    visual: {
+      type: "timeline",
+      badge: "ALES & DGS • Strateji",
+      title: "150 Dakikalık ALES Sınav Planı",
+      steps: [
+        { stepTitle: "0-55. Dk: Güçlü Olduğun İlk Test", desc: "Taze zihinle yüksek net çıkaracağın bölümden başla" },
+        { stepTitle: "55-120. Dk: İkinci Test (1. Tur)", desc: "Takıldığın soruya yıldız koy, kolay ve orta soruları topla" },
+        { stepTitle: "120-142. Dk: Yıldızlı Sorular (2. Tur)", desc: "Sayısal mantık ve uzun paragraflara geri dön" },
+        { stepTitle: "Son 8 Dk: Optik & İşlem Kontrolü", desc: "Boş ve kaydırma kontrolünü tamamla" },
+      ],
+      palette: "slate",
+    },
+  },
+  {
+    authorKey: "teacher_ozelegitim",
+    areaName: "Özel Eğitim Desteği",
+    title: "Okuma Güçlüğünde Çok Duyulu Destek Yöntemleri",
+    caption:
+      "Harf ve ses eşleştirmesini sadece görerek değil; dokunsal kartlarla, ritimle ve büyük puntolu renkli satır takip cetveliyle çalışmak okuma akıcılığını belirgin biçimde artırır.",
+    postType: "normal",
+    targetGrade: "1. Sınıf",
+    daysAgo: 4,
+    hour: 10,
+    visual: {
+      type: "card",
+      badge: "Özel Eğitim • Çok Duyulu Öğrenme",
+      title: "Akıcı Okumayı Destekleyen 4 Yöntem",
+      bullets: [
+        "Satır takip cetveliyle görsel odaklanmayı kolaylaştır",
+        "Hece ve sesleri renkli bloklarla ayırarak çalıştır",
+        "Kısa, başarılı okuma oturumlarıyla özgüveni besle",
+        "Kıyaslama yerine çocuğun kendi hızını kutla",
+      ],
+      palette: "rose",
+    },
+  },
+  {
+    authorKey: "teacher_muzik",
+    areaName: "Sanat ve Müzik",
+    title: "Ders Çalışırken Enstrümantal Müzik Odaklanmayı Nasıl Etkiler?",
+    caption:
+      "Sözlü şarkılar beynin dil merkezini meşgul ettiği için paragraf çözerken dikkati böler; düşük tempolu sözsüz enstrümantal parçalar ise matematik çalışırken ritim ve odak sağlar.",
+    postType: "micro",
+    targetGrade: "6. Sınıf",
+    daysAgo: 5,
+    hour: 17,
+    visual: {
+      type: "comparison",
+      badge: "Müzik & Odak • Bilim",
+      title: "Sözlü Müzik vs Enstrümantal Odak",
+      leftTitle: "SÖZLÜ MÜZİK",
+      leftItems: [
+        "Beynin dil merkezini meşgul eder",
+        "Paragraf okuma hızını düşürür",
+        "Şarkı sözü zihni dağıtır",
+        "Sadece mola saatlerinde önerilir",
+      ],
+      rightTitle: "SÖZSÜZ / ENSTRÜMANTAL",
+      rightItems: [
+        "Sözlü yük oluşturmaz",
+        "Sabit ritim çalışma temposu verir",
+        "Dış ortam gürültüsünü maskeler",
+        "Matematik & çizimde verimlidir",
+      ],
+      palette: "violet",
+    },
+  },
+  {
+    authorKey: "inst_gaziantep",
+    areaName: "LGS Matematik",
+    title: "Gaziantep'te LGS Matematik Veri Analizi Atölyesi",
+    caption:
+      "Daire grafiğini sütun grafiğine dönüştürürken 360° = Toplam Veri sayısını orantıyla kurmak tüm grafik sorularını kolaylaştırır.",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 3,
+    hour: 13,
+    visual: {
+      type: "formula",
+      badge: "LGS Matematik • Veri Analizi",
+      title: "Daire & Sütun Grafiği Dönüşümleri",
+      formulas: [
+        { label: "Daire Dilimi Orantısı", expr: "Açı (°) / 360° = Parça / Bütün" },
+        { label: "Yüzde - Açı Dönüşümü", expr: "%10 = 36°   |   %25 = 90°   |   %50 = 180°" },
+        { label: "Aritmetik Ortalama", expr: "Ort = Verilerin Toplamı / Veri Sayısı" },
+        { label: "Açıklık (Değişim Aralığı)", expr: "Açıklık = En Büyük - En Küçük" },
+      ],
+      note: "Grafik sorusunda önce verilmeyen açıyı 360°'ye tamamlayarak bul!",
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "inst_kocaeli_stem",
+    areaName: "Ortaokul Robotik",
+    title: "Sensör Kalibrasyonu ve Algoritmik Hata Ayıklama",
+    caption:
+      "Robotik projelerinde kodunuz beklediğiniz gibi çalışmadığında sorunu ikiye bölün: Önce sensörden gelen ham veriyi ekrana yazdırın, sonra karar bloğunu test edin.",
+    postType: "normal",
+    targetGrade: "8. Sınıf",
+    daysAgo: 4,
+    hour: 16,
+    visual: { type: "photo", photoKey: "coding_stem" },
+  },
+  {
+    authorKey: "pub_akademik_zirve",
+    areaName: "4. Sınıf Matematik",
+    title: "4. Sınıfta Kesirler ve Zaman Ölçme Problemleri",
+    caption:
+      "Saat-dakika dönüşümlerinde 1 saat = 60 dakika olduğunu şekil üzerinde göstererek çalışmak, ilkokul öğrencilerinin problem kurma becerisini hızla geliştirir.",
+    postType: "normal",
+    targetGrade: "4. Sınıf",
+    daysAgo: 5,
+    hour: 14,
+    visual: {
+      type: "card",
+      badge: "4. Sınıf Matematik • Ölçme",
+      title: "Zaman & Kesir Problemlerinde 4 İpucu",
+      bullets: [
+        "1 saat = 60 dk, 1 yarım saat = 30 dk, 1 çeyrek = 15 dk",
+        "Toplama yaparken 60 dakikayı geçerse 1 saat ekle",
+        "Kesir sorularında mutlaka bütün şekil çiz ve boya",
+        "Birim kesri (1/payda) bulmadan bütüne gitme",
+      ],
+      palette: "amber",
+    },
+  },
+  {
+    authorKey: "plat_lgs_kulubu",
+    areaName: "LGS Deneme Koçluğu",
+    title: "LGS Sınav Sabahı İdeal Kahvaltı ve Hazırlık Rutini",
+    caption:
+      "Sınav sabahı yeni ve ağır yiyecekler yerine her zamanki dengeli kahvaltıyı yapmak, sınav belgelerini bir akşam önceden hazırlamak stresi sıfıra indirir.",
+    postType: "normal",
+    targetGrade: "LGS Hazırlık",
+    daysAgo: 6,
+    hour: 10,
+    visual: {
+      type: "timeline",
+      badge: "LGS Hazırlık • Sınav Günü",
+      title: "Sınav Öncesi Akşam ve Sabah Planı",
+      steps: [
+        { stepTitle: "Sınavdan 1 Gün Önce: Ders Çalışmayı Bırak", desc: "Zihni dinlendir, kalem-silgi ve kimliğini akşamdan hazırla" },
+        { stepTitle: "Uyku: En Az 8 Saat", desc: "Sabah dinç uyanmak dikkat hatalarını yarıya indirir" },
+        { stepTitle: "Kahvaltı: Dengeli ve Tanıdık", desc: "Yüksek şekerli yiyecekler yerine protein ve tam tahıl seç" },
+        { stepTitle: "Okula Varış: 30 Dk Erken", desc: "Sıra ve salonuna rahatça yerleş, derin nefes al" },
+      ],
+      palette: "teal",
+    },
+  },
+  {
+    authorKey: "teacher_tarih",
+    areaName: "YKS Tarih",
+    title: "TYT-AYT Tarihte Kavram Bilgisi: Ferman, Berat, İlmiye, Kalemiye",
+    caption:
+      "Osmanlı Kültür ve Medeniyeti sorularında yönetici sınıfların (Seyfiye, İlmiye, Kalemiye) görev alanlarını bilmek tüm yorum sorularını çözdürür.",
+    postType: "micro",
+    targetGrade: "10. Sınıf",
+    daysAgo: 5,
+    hour: 12,
+    visual: {
+      type: "card",
+      badge: "TYT-AYT Tarih • Osmanlı",
+      title: "Osmanlı'da 3 Yönetici Sınıf (Divan)",
+      bullets: [
+        "Seyfiye (Kılıç): Sadrazam, Vezirler, Yeniçeri Ağası, Kaptan-ı Derya",
+        "İlmiye (Bilim/Din/Hukuk): Şeyhülislam, Kazasker, Kadı, Müderris",
+        "Kalemiye (Yazı/Maliye): Defterdar, Nişancı, Reisülküttab",
+        "Görev alanını bilmek tüm kültür-medeniyet sorularını çözer",
+      ],
+      palette: "rose",
+    },
+  },
+  {
+    authorKey: "teacher_mat_lgs",
+    areaName: "LGS Matematik",
+    title: "Olasılık: İstenen Durum / Tüm Olası Durumlar",
+    caption:
+      "Bir olayın olma olasılığı 0 (imkansız) ile 1 (kesin) arasındadır. Bir olayın olma ve olmama olasılıklarının toplamı her zaman 1'e eşittir!",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 6,
+    hour: 15,
+    visual: {
+      type: "formula",
+      badge: "LGS Matematik • Olasılık",
+      title: "Basit Olayların Olma Olasılığı",
+      formulas: [
+        { label: "Temel Olasılık Formülü", expr: "P(A) = İstenen Durum / Tüm Durumlar" },
+        { label: "Olasılık Sınırları", expr: "0 ≤ P(A) ≤ 1" },
+        { label: "Tamamlayıcı Olay", expr: "P(A) + P(A') = 1" },
+        { label: "İki Zar / Para Örneği", expr: "n zar → 6ⁿ   |   n para → 2ⁿ" },
+      ],
+      note: "Soruda 'en az' geçiyorsa tümenden (1 - istenmeyen) gitmek çok hızlıdır!",
+      palette: "indigo",
+    },
+  },
 ];
 
 // ── Realistic Approved Comments ───────────────────────────────────────────────
@@ -2976,6 +3848,18 @@ async function main() {
         statLabel: post.visual.statLabel,
         quote: post.visual.quote,
         footer: post.visual.footer ?? authorProfile.fullName,
+        paletteName: post.visual.palette,
+      });
+      const cardPath = `community/cards/${String(idx + 1).padStart(2, "0")}-${slugifyPath(post.title)}.webp`;
+      mediaUrl = await uploadWebp(sb, "social-media", cardPath, cardBuf);
+    } else if (post.visual?.type === "diagram") {
+      const cardBuf = await renderDiagramWebp({
+        badge: post.visual.badge,
+        title: post.visual.title,
+        diagramType: post.visual.diagramType,
+        captionLine: post.visual.captionLine,
+        subPoints: post.visual.subPoints,
+        footer: authorProfile.fullName,
         paletteName: post.visual.palette,
       });
       const cardPath = `community/cards/${String(idx + 1).padStart(2, "0")}-${slugifyPath(post.title)}.webp`;
