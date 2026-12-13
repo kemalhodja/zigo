@@ -50,7 +50,8 @@
     "supabase-auth-cutover-check.mjs",
     "vercel-detach-zigo.mjs",
     "diag-smoke.mjs",
-    "reset-subscriptions-to-free.mjs"
+    "reset-subscriptions-to-free.mjs",
+    "seed-realistic-community.mjs"
   ],
   "components": [
     "social-primitives.tsx",
