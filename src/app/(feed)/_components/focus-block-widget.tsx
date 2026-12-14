@@ -5,9 +5,8 @@ import { useEffect, useState } from "react";
 
 import { formatCountdown, getRoomPhase, type RoomPhase } from "@/lib/domain/focus-rooms";
 
-export function FocusBlockWidget() {
-  // Avoid SSR/client Date.now() text mismatch (React Hydration Error #418)
-  const [phase, setPhase] = useState<RoomPhase | null>(null);
+export function FocusBlockWidget({ initialNow }: { initialNow?: number }) {
+  const [phase, setPhase] = useState<RoomPhase>(() => getRoomPhase(initialNow ?? 0));
 
   useEffect(() => {
     const sync = () => setPhase(getRoomPhase(Date.now()));
@@ -16,12 +15,10 @@ export function FocusBlockWidget() {
     return () => clearInterval(timer);
   }, []);
 
-  const isFocus = phase ? phase.phase === "focus" : true;
+  const isFocus = phase.phase === "focus";
   const totalSeconds = isFocus ? 25 * 60 : 5 * 60;
-  const secondsRemaining = phase ? phase.secondsRemaining : 25 * 60;
-  const progressPercent = phase
-    ? Math.round(((totalSeconds - secondsRemaining) / totalSeconds) * 100)
-    : 0;
+  const secondsRemaining = phase.secondsRemaining;
+  const progressPercent = Math.round(((totalSeconds - secondsRemaining) / totalSeconds) * 100);
 
   return (
     <div className="overflow-hidden rounded-2xl bg-slate-900 p-5 text-white shadow-md">
@@ -38,7 +35,7 @@ export function FocusBlockWidget() {
         </span>
       </div>
 
-      <p className="mt-2 font-mono text-3xl font-black tabular-nums tracking-wider text-white">
+      <p className="mt-2 font-mono text-3xl font-black tabular-nums tracking-wider text-white" suppressHydrationWarning>
         {formatCountdown(secondsRemaining)}
       </p>
 

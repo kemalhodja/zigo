@@ -1,7 +1,7 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { cache } from "react";
 
-import { type Locale, LOCALE_COOKIE, parseLocale, parseLocaleFromHeaders } from "./locale";
+import { type Locale, LOCALE_COOKIE, parseLocale } from "./locale";
 
 export const getServerLocale = cache(async (): Promise<Locale> => {
   const cookieStore = await cookies();
@@ -12,8 +12,7 @@ export const getServerLocale = cache(async (): Promise<Locale> => {
     return parseLocale(cookieValue);
   }
 
-  // 2. Auto-detect from request headers (geo-IP or Accept-Language)
-  const requestHeaders = await headers();
-  return parseLocaleFromHeaders(requestHeaders);
+  // 2. Default to Turkish ("tr") so Turkish-first UI never mixes with English headers
+  return parseLocale(null);
 });
 

@@ -1,24 +1,27 @@
-import { ArrowRightIcon, CalendarIcon, TrophyIcon } from "lucide-react";
+import { ArrowRightIcon, CheckCircle2Icon, TrophyIcon } from "lucide-react";
 import Link from "next/link";
 
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 import { FocusBlockWidget } from "./focus-block-widget";
 
 export async function LeaderboardWidget() {
   const supabase = await createClient();
-  const { data: topUsers } = await supabase
+  const db = createAdminClient() ?? supabase;
+  const { data: topUsers } = await db
     .from("users")
     .select("id, full_name, total_points")
+    .gt("total_points", 0)
     .order("total_points", { ascending: false })
     .limit(3);
 
-  // Fallback to static if no data yet (for UI consistency in empty db)
   const ranks =
     topUsers && topUsers.length > 0
       ? topUsers.map((u, i) => ({
+          id: u.id,
           rank: i + 1,
-          name: u.full_name || "Gizli Kullanıcı",
+          name: u.full_name || "Zigo Öğrencisi",
           xp: u.total_points || 0,
           color:
             i === 0
@@ -33,15 +36,7 @@ export async function LeaderboardWidget() {
                 ? "bg-slate-50"
                 : "bg-orange-50",
         }))
-      : [
-          {
-            rank: 1,
-            name: "Sıralama Hesaplanıyor...",
-            xp: 0,
-            color: "text-slate-400",
-            bg: "bg-slate-50",
-          },
-        ];
+      : [];
 
   return (
     <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
@@ -54,26 +49,34 @@ export async function LeaderboardWidget() {
           Top 3
         </span>
       </div>
-      <div className="space-y-2">
-        {ranks.map((r, idx) => (
-          <div
-            key={idx}
-            className="group flex items-center justify-between rounded-xl p-2 transition-colors hover:bg-slate-50"
-          >
-            <div className="flex items-center gap-3">
-              <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-black ${r.color} ${r.bg}`}
-              >
-                {r.rank}
+
+      {ranks.length > 0 ? (
+        <div className="space-y-2">
+          {ranks.map((r) => (
+            <div
+              key={r.id}
+              className="group flex items-center justify-between rounded-xl p-2 transition-colors hover:bg-slate-50"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black ${r.color} ${r.bg}`}
+                >
+                  {r.rank}
+                </span>
+                <span className="truncate text-sm font-bold text-slate-700">{r.name}</span>
+              </div>
+              <span className="shrink-0 text-xs font-black text-slate-500 transition-colors group-hover:text-amber-600">
+                {r.xp} XP
               </span>
-              <span className="text-sm font-bold text-slate-700">{r.name}</span>
             </div>
-            <span className="text-xs font-black text-slate-400 transition-colors group-hover:text-amber-600">
-              {r.xp} xp
-            </span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs font-semibold text-slate-500">
+          Yeni dönem sıralaması için ilk odak bloğunu tamamla.
+        </p>
+      )}
+
       <Link
         href="/badges"
         className="group mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-50 py-2.5 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
@@ -85,58 +88,57 @@ export async function LeaderboardWidget() {
   );
 }
 
-export function UpcomingLessonWidget() {
-  const today = new Date();
-  today.setHours(today.getHours() + 2);
-  const timeStr = today.toLocaleTimeString("tr-TR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Istanbul",
-  });
+export async function VerifiedCommunityWidget() {
+  const supabase = await createClient();
+  const db = createAdminClient() ?? supabase;
+
+  const [{ count: teacherCount }, { count: postCount }] = await Promise.all([
+    db.from("users").select("*", { count: "exact", head: true }).eq("role", "teacher").eq("is_verified", true),
+    db.from("social_posts").select("*", { count: "exact", head: true }).eq("is_discoverable", true),
+  ]);
 
   return (
     <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
-      <div className="mb-3.5 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <CalendarIcon className="h-5 w-5 text-indigo-500" />
-          <h3 className="text-sm font-black text-slate-800">Yaklaşan Dersler</h3>
+          <CheckCircle2Icon className="h-5 w-5 text-[#0047FF]" />
+          <h3 className="text-sm font-black text-slate-800">Doğrulanmış Ekosistem</h3>
         </div>
-        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
-          Bugün
+        <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#0047FF]">
+          Canlı Veri
         </span>
       </div>
-      <Link
-        href="/classes"
-        className="group relative block overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 p-4 shadow-md transition-all hover:scale-[1.02] hover:shadow-lg"
-      >
-        <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
-        <div className="relative flex items-start justify-between">
-          <div>
-            <span className="rounded bg-white/20 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur-md">
-              Matematik
-            </span>
-            <p className="mt-2 text-sm font-bold leading-tight text-white">
-              Fonksiyonlar ve Grafikler
-            </p>
-          </div>
-          <div className="flex flex-col items-end rounded-lg bg-white/20 p-2 backdrop-blur-md">
-            <span className="text-[10px] font-black uppercase text-indigo-100">
-              Saat
-            </span>
-            <span className="text-sm font-black text-white" suppressHydrationWarning>{timeStr}</span>
-          </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-xl bg-slate-50 p-3">
+          <p className="text-lg font-black text-night">{teacherCount ?? 0}</p>
+          <p className="text-[11px] font-semibold text-slate-500">Doğrulanmış Öğretmen</p>
         </div>
+        <div className="rounded-xl bg-slate-50 p-3">
+          <p className="text-lg font-black text-night">{postCount ?? 0}</p>
+          <p className="text-[11px] font-semibold text-slate-500">Ders Paylaşımı</p>
+        </div>
+      </div>
+
+      <Link
+        href="/explore"
+        className="mt-3 block w-full rounded-xl bg-slate-900 py-2.5 text-center text-xs font-black text-white transition hover:bg-slate-800"
+      >
+        Öğretmen Akışını Keşfet
       </Link>
     </div>
   );
 }
 
 export function RightPanel() {
+  const serverNow = Date.now();
+  const currentYear = new Date(serverNow).getFullYear();
+
   return (
     <div className="flex flex-col gap-4">
-      <FocusBlockWidget />
+      <FocusBlockWidget initialNow={serverNow} />
       <LeaderboardWidget />
-      <UpcomingLessonWidget />
+      <VerifiedCommunityWidget />
 
       {/* Footer Links */}
       <div className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-2 px-2 text-[11px] font-medium text-slate-400">
@@ -150,7 +152,7 @@ export function RightPanel() {
           Yardım Merkezi
         </Link>
         <span className="w-full text-center text-[10px] text-slate-400">
-          © 2026 Zigo Eğitim
+          © {currentYear} Zigo Eğitim Teknolojileri A.Ş.
         </span>
       </div>
     </div>
