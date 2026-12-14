@@ -312,8 +312,10 @@ export function AppShell({
           </div>
         )}
 
-        <FirstLaunchWelcome />
-        {pathname.startsWith("/auth") ? null : <RegistrationCampaignAnnouncement />}
+        {viewerRole !== "guest" ? <FirstLaunchWelcome /> : null}
+        {viewerRole !== "guest" && !pathname.startsWith("/auth") ? (
+          <RegistrationCampaignAnnouncement />
+        ) : null}
         <PullToRefresh />
         <ScrollToTopOnLogoTap />
         <PipPomodoroWidget />
