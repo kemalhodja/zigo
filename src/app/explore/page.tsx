@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
 
 import { ExplorePostGrid } from "@/components/explore-post-grid";
 import { ExploreSearchBar } from "@/components/explore-search-bar";
@@ -24,6 +25,7 @@ import {
   type SocialFeedPost,
 } from "@/lib/domain/social";
 import { getServerMessages, type Messages } from "@/lib/i18n/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database, UserRole } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,22 +50,24 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   // 🔧 Refactor: Tekil Supabase Instance
   const supabase = hasSupabaseEnv() ? await createClient() : null;
 
-  const { posts, suggestedRail, creators } = await getExploreResults(supabase, query, activeFormat);
+  let viewerRole: UserRole | "guest" = "guest";
+  let profileId: string | undefined;
+  if (supabase) {
+    try {
+      const profile = await getCachedUserProfile();
+      if (profile?.role) viewerRole = profile.role;
+      profileId = profile?.id;
+    } catch {
+      viewerRole = "guest";
+    }
+  }
+
+  const { posts, suggestedRail, creators } = await getExploreResults(supabase, query, activeFormat, profileId);
   const renderedCreators = filterSubs
     ? creators.filter((c) => Boolean((c as unknown as { creator_subscription_enabled?: boolean }).creator_subscription_enabled))
     : creators;
   const filteredPosts = filterExploreTiles(posts, activeFormat);
   const tilesToRender = filteredPosts;
-
-  let viewerRole: UserRole | "guest" = "guest";
-  if (supabase) {
-    try {
-      const profile = await getCachedUserProfile();
-      if (profile?.role) viewerRole = profile.role;
-    } catch {
-      viewerRole = "guest";
-    }
-  }
 
   // trend konular arayüzden kaldırıldığı için çekilmesine gerek kalmadı.
 
@@ -266,10 +270,25 @@ type ExploreResults = {
 import { allowDemoContent } from "@/lib/domain/demo-env";
 import { buildDemoPosts, buildDemoSuggestedCreators } from "@/lib/i18n/demo-feed";
 
+const getCachedGuestExploreDefault = unstable_cache(
+  async () => {
+    const db = createAdminClient();
+    if (!db) return null;
+    const [fetchedPosts, suggested] = await Promise.all([
+      searchSocialPosts(db, "", undefined),
+      getSuggestedCreators(db, undefined, 4),
+    ]);
+    return { fetchedPosts, suggested };
+  },
+  ["guest-explore-default"],
+  { revalidate: 60 },
+);
+
 async function getExploreResults(
   supabase: SupabaseClient<Database> | null,
   query: string,
   format: ExploreFormat,
+  profileId?: string,
 ): Promise<ExploreResults> {
   const m = await getServerMessages();
   const empty: ExploreResults = { creators: [], posts: [], suggestedRail: [] };
@@ -279,14 +298,37 @@ async function getExploreResults(
   }
 
   try {
-    const profile = await getCachedUserProfile();
     const trimmedQuery = query.trim();
+
+    if (!profileId && !trimmedQuery && format !== "teachers") {
+      const cached = await getCachedGuestExploreDefault();
+      if (cached) {
+        const mappedPosts = cached.fetchedPosts
+          .filter((post) => post.author?.is_verified)
+          .map(toExploreTile);
+        const mappedSuggested = cached.suggested.map((creator, index) => ({
+          id: creator.id,
+          handle: creator.full_name.toLowerCase().replaceAll(" ", ""),
+          label: creator.area_name,
+          href: `/profile/${creator.id}`,
+          accent: creatorAccents[index % creatorAccents.length],
+          isFollowing: false,
+          avatarUrl: creator.avatar_url,
+        }));
+        return {
+          creators: [],
+          posts: mappedPosts,
+          suggestedRail: mappedSuggested,
+        };
+      }
+    }
+
     const [creatorRows, fetchedPosts, suggested] = await Promise.all([
       trimmedQuery
         ? searchCreators(supabase, trimmedQuery).then((rows) =>
             rows.map((creator) => ({ ...creator, is_following: false })))
         : format === "teachers"
-          ? getMatchedTeachers(supabase, profile?.id, 20).then((rows) =>
+          ? getMatchedTeachers(supabase, profileId, 20).then((rows) =>
               rows.map((teacher) => ({
                 id: teacher.id,
                 full_name: teacher.full_name,
@@ -298,8 +340,8 @@ async function getExploreResults(
                 creator_subscription_price: teacher.creator_subscription_price ?? null,
               })))
           : Promise.resolve([]),
-      searchSocialPosts(supabase, query, profile?.id),
-      getSuggestedCreators(supabase, profile?.id, 4),
+      searchSocialPosts(supabase, query, profileId),
+      getSuggestedCreators(supabase, profileId, 4),
     ]);
 
     const mappedPosts = fetchedPosts
