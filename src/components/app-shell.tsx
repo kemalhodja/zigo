@@ -319,7 +319,7 @@ export function AppShell({
         <PullToRefresh />
         <ScrollToTopOnLogoTap />
         <PipPomodoroWidget />
-        <ShortcutManagerModal />
+        {viewerRole !== "guest" || isPlatformAdmin ? <ShortcutManagerModal /> : null}
       </div>
     </div>
     </UserShortcutsProvider>
@@ -462,31 +462,40 @@ function Header({
             </Link>
           ) : null}
 
-          <Link
-            aria-label={primaryAction.isAdmin ? "Yönetici Paneli" : primaryAction.isCreate ? h.create : h.askQuestion}
-            className={`tap-scale flex size-9 items-center justify-center transition hover:text-crystal ${
-              isDarkPage ? "text-slate-100" : "text-night"
-            }`}
-            href={primaryAction.href}
-          >
-            {primaryAction.isAdmin ? (
-              <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-              </svg>
-            ) : primaryAction.isCreate ? (
-              <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <rect height="18" rx="5" width="18" x="3" y="3" />
-                <path d="M12 8v8" />
-                <path d="M8 12h8" />
-              </svg>
-            ) : (
-              <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path d="M21 12a8.5 8.5 0 0 1-9 8.5 9.6 9.6 0 0 1-4.2-.95L3 20.5l1.3-4A8.5 8.5 0 1 1 21 12z" />
-                <path d="M12 8v4" />
-                <path d="M12 16h.01" />
-              </svg>
-            )}
-          </Link>
+          {viewerRole === "guest" && !isPlatformAdmin ? (
+            <Link
+              href="/auth"
+              className="tap-scale rounded-xl bg-[#0047FF] px-3.5 py-1.5 text-xs font-black text-white shadow-xs hover:bg-[#003be0] transition"
+            >
+              Giriş Yap
+            </Link>
+          ) : (
+            <Link
+              aria-label={primaryAction.isAdmin ? "Yönetici Paneli" : primaryAction.isCreate ? h.create : h.askQuestion}
+              className={`tap-scale flex size-9 items-center justify-center transition hover:text-crystal ${
+                isDarkPage ? "text-slate-100" : "text-night"
+              }`}
+              href={primaryAction.href}
+            >
+              {primaryAction.isAdmin ? (
+                <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+              ) : primaryAction.isCreate ? (
+                <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <rect height="18" rx="5" width="18" x="3" y="3" />
+                  <path d="M12 8v8" />
+                  <path d="M8 12h8" />
+                </svg>
+              ) : (
+                <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path d="M21 12a8.5 8.5 0 0 1-9 8.5 9.6 9.6 0 0 1-4.2-.95L3 20.5l1.3-4A8.5 8.5 0 1 1 21 12z" />
+                  <path d="M12 8v4" />
+                  <path d="M12 16h.01" />
+                </svg>
+              )}
+            </Link>
+          )}
           {viewerRole !== "guest" || isPlatformAdmin ? (
             <Link aria-label={h.notifications} className={`tap-scale relative flex size-9 items-center justify-center transition hover:text-berry ${isDarkPage ? "text-slate-100" : "text-night"}`} href="/notifications">
               <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
