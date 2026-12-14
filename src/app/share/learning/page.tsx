@@ -33,7 +33,7 @@ export default async function ShareLearningPage({ searchParams }: ShareLearningP
   const total = Number(params.total ?? 5) || 5;
 
   return (
-    <main className="mx-auto flex min-h-[70vh] max-w-lg flex-col justify-center px-4 py-10">
+    <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col justify-center px-4 py-10">
       <article className="overflow-hidden rounded-3xl bg-gradient-to-br from-night via-violet-900 to-crystal p-6 text-white shadow-soft">
         <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-white/70">Zigo öğrenme kartı</p>
         <h1 className="mt-2 text-3xl font-black leading-tight">Bugün {done}/{total}</h1>
@@ -55,6 +55,6 @@ export default async function ShareLearningPage({ searchParams }: ShareLearningP
           Akışa git
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

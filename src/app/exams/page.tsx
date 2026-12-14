@@ -91,7 +91,7 @@ export default async function ExamSeasonPage() {
         <div className="w-10" />
       </header>
 
-      <main className="mx-auto max-w-xl space-y-6 p-4">
+      <div className="mx-auto max-w-xl space-y-6 p-4">
         {/* Countdown cards */}
         {exams.map((exam) => {
           const phase = seasonPhase(exam.daysRemaining);
@@ -308,7 +308,7 @@ export default async function ExamSeasonPage() {
             </details>
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

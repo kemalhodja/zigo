@@ -60,7 +60,7 @@ export default function StudyPlanPage() {
         <div className="w-10" />
       </header>
 
-      <main className="mx-auto max-w-xl space-y-5 p-4">
+      <div className="mx-auto max-w-xl space-y-5 p-4">
         {!plan && !loading && !error ? (
           <div className="rounded-3xl bg-gradient-to-br from-violet-600 to-indigo-700 p-8 text-center text-white shadow-lg">
             <p className="text-5xl">🧙‍♂️</p>
@@ -168,7 +168,7 @@ export default function StudyPlanPage() {
             </button>
           </>
         ) : null}
-      </main>
+      </div>
     </div>
   );
 }

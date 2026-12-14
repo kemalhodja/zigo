@@ -189,7 +189,7 @@ export default async function TopicDetailPage({ params }: TopicPageProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-8 space-y-8">
+      <div className="mx-auto max-w-4xl px-4 py-8 space-y-8">
         {/* Hero */}
         <article className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-5">
           <div className="flex flex-wrap items-center gap-2 text-xs font-black">
@@ -356,7 +356,7 @@ export default async function TopicDetailPage({ params }: TopicPageProps) {
             </Link>
           ) : null}
         </nav>
-      </main>
+      </div>
     </div>
   );
 }

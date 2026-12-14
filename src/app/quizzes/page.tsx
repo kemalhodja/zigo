@@ -44,7 +44,7 @@ export default async function UserQuizzesPage() {
         <div className="w-10" />
       </header>
 
-      <main className="mx-auto max-w-xl lg:max-w-3xl space-y-6 p-4">
+      <div className="mx-auto max-w-xl lg:max-w-3xl space-y-6 p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 p-5 text-white shadow-md flex flex-col justify-between">
             <div>
@@ -139,7 +139,7 @@ export default async function UserQuizzesPage() {
             </div>
           )}
         </section>
-      </main>
+      </div>
     </div>
   );
 }

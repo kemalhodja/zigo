@@ -446,7 +446,7 @@ export default function WrittenExamPage() {
       </header>
 
       {/* Main Workspace */}
-      <main className="mx-auto max-w-5xl p-4 sm:p-6 space-y-5 print:p-0 print:max-w-none">
+      <div className="mx-auto max-w-5xl p-4 sm:p-6 space-y-5 print:p-0 print:max-w-none">
         {/* Generator Controls Bar (Hidden on Print) */}
         <div className="rounded-3xl border border-indigo-100 bg-white p-4 shadow-sm print:hidden space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -817,7 +817,7 @@ export default function WrittenExamPage() {
             </p>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

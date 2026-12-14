@@ -610,7 +610,7 @@ export default function SolveQuizPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl lg:max-w-2xl p-4">
+      <div className="mx-auto max-w-xl lg:max-w-2xl p-4">
         {/* İlerleme Çubuğu */}
         <div className="h-2 overflow-hidden rounded-full bg-slate-200">
           <div
@@ -684,7 +684,7 @@ export default function SolveQuizPage() {
             {index + 1 >= quiz!.totalQuestions ? "Bitir ve Sonuçları İncele 🏁" : "Sonraki Soru (Enter) →"}
           </button>
         ) : null}
-      </main>
+      </div>
 
       {/* Keyboard Shortcuts Modal */}
       <KeyboardShortcutsModal

@@ -101,7 +101,7 @@ export default function TopicsHubPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8 space-y-14">
+      <div className="mx-auto max-w-5xl px-4 py-8 space-y-14">
         <section id="lgs" className="space-y-6 scroll-mt-16">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
@@ -242,7 +242,7 @@ export default function TopicsHubPage() {
             Ücretsiz Başla →
           </Link>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

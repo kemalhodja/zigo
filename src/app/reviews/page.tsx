@@ -151,7 +151,7 @@ export default function ReviewsPage() {
         </span>
       </header>
 
-      <main className="mx-auto max-w-xl p-4">
+      <div className="mx-auto max-w-xl p-4">
         <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-slate-200">
           <div
             className="h-full rounded-full bg-emerald-500 transition-all"
@@ -216,7 +216,7 @@ export default function ReviewsPage() {
         <p className="mt-4 text-center text-[0.65rem] font-bold uppercase tracking-widest text-slate-300">
           SM-2 algoritması · zorlandığın kartlar daha sık döner
         </p>
-      </main>
+      </div>
     </div>
   );
 }

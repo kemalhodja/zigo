@@ -178,7 +178,7 @@ export default function TeacherHomeworkPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl p-4 space-y-5">
+      <div className="mx-auto max-w-4xl p-4 space-y-5">
         {/* Metric Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-2xs">
@@ -368,7 +368,7 @@ export default function TeacherHomeworkPage() {
             })}
           </div>
         )}
-      </main>
+      </div>
 
       {/* Homework Modal */}
       <HomeworkModal

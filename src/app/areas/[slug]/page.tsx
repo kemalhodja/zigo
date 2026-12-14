@@ -38,7 +38,7 @@ export default async function AreaLandingPage({ params }: AreaLandingPageProps) 
   if (!area) notFound();
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-8">
       <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-crystal">Eğitim alanı</p>
       <h1 className="zigo-display font-black text-night">{area.area_name}</h1>
       <p className="text-sm font-semibold leading-6 text-slate-600">
@@ -56,7 +56,7 @@ export default async function AreaLandingPage({ params }: AreaLandingPageProps) 
           Alan seç
         </Link>
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -272,7 +272,7 @@ export default function ExitTicketsPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl p-4 sm:p-6 space-y-6">
+      <div className="mx-auto max-w-5xl p-4 sm:p-6 space-y-6">
         {/* Ticket Selector Pills */}
         <div className="flex items-center justify-between overflow-x-auto pb-1 gap-2">
           <div className="flex gap-2">
@@ -519,7 +519,7 @@ export default function ExitTicketsPage() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
 
       {/* CREATE EXIT TICKET MODAL */}
       {showCreateModal && (

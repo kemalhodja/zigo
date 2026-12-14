@@ -203,7 +203,7 @@ export default function TeacherLiveArenaPage() {
       </header>
 
       {/* Main Presentation Stage */}
-      <main className="flex-1 flex flex-col justify-center max-w-5xl mx-auto w-full p-6">
+      <div className="flex-1 flex flex-col justify-center max-w-5xl mx-auto w-full p-6">
         {/* PHASE 1: LOBBY */}
         {phase === "lobby" && (
           <div className="flex flex-col items-center justify-center text-center space-y-8 animate-in fade-in duration-300">
@@ -466,7 +466,7 @@ export default function TeacherLiveArenaPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       {/* Footer Info */}
       <footer className="border-t border-white/10 bg-slate-900/60 px-6 py-3 text-center text-xs text-white/40">

@@ -68,7 +68,7 @@ export default function LgsCalculatorPage() {
         </Link>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-8 p-4 sm:p-6">
+      <div className="mx-auto max-w-2xl space-y-8 p-4 sm:p-6">
         {/* Ekmek Kırıntısı (Breadcrumbs) - Google & Kullanıcı Dostu */}
         <nav aria-label="Ekmek Kırıntısı" className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
           <Link href="/" className="hover:text-night transition-colors">Ana Sayfa</Link>
@@ -161,7 +161,7 @@ export default function LgsCalculatorPage() {
             </p>
           </div>
         </article>
-      </main>
+      </div>
     </div>
   );
 }

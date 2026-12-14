@@ -7,7 +7,18 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Çalışma Odaları | Zigo",
+  title: "Canlı Odak Odaları | Zigo",
+  description:
+    "Saat :00 ve :30'da otomatik başlayan 25 dakika odak, 5 dakika mola döngüsüyle canlı çalışma odalarına katılın.",
+  alternates: {
+    canonical: "/rooms",
+  },
+  openGraph: {
+    title: "Canlı Odak Odaları | Zigo",
+    description:
+      "Dikkat dağıtmadan birlikte çalışabileceğiniz eş zamanlı Pomodoro odak odaları.",
+    url: "https://www.zigo.com.tr/rooms",
+  },
 };
 
 type StudyRoomsPageProps = {
@@ -64,7 +75,7 @@ export default async function StudyRoomsPage({ searchParams }: StudyRoomsPagePro
         <div className="w-10" />
       </header>
 
-      <main className="mx-auto max-w-3xl p-4">
+      <div className="mx-auto max-w-3xl p-4">
         <div className="mb-6 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-md">
           <h2 className="mb-2 text-xl font-black">Birlikte Odaklanın! 🚀</h2>
           <p className="text-sm font-medium text-indigo-100">
@@ -74,7 +85,7 @@ export default async function StudyRoomsPage({ searchParams }: StudyRoomsPagePro
         </div>
 
         <LiveRoomsClient viewer={viewer} initialRoomSlug={initialRoomSlug} />
-      </main>
+      </div>
     </div>
   );
 }

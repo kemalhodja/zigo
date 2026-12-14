@@ -55,17 +55,18 @@ export async function generateMetadata(
     }
   }
 
-  // Social-media objects are private and require an authenticated signed-URL
-  // proxy; anonymous crawlers cannot fetch them, so do not advertise broken OG images.
+  // Public storage URLs are directly accessible for OG/Twitter previews;
+  // only exclude authenticated signed-URL proxy paths (/api/social/media?).
   const publicMetadataMedia = mediaUrl.filter(
     (url) =>
       /^https?:\/\//i.test(url) &&
-      !url.includes("/storage/v1/object/public/social-media/") &&
       !url.startsWith("/api/social/media?"),
   );
+
+  const pageTitle = post.title ? `${post.title} — ${authorName} | Zigo` : `${authorName} | Zigo`;
   
   return {
-    title: `${authorName} | Zigo`,
+    title: pageTitle,
     description: isSubscribersOnly ? `👑 ${authorName} özel abone içeriği.` : caption,
     ...(isIndexablePost({
       followers_only: post.followers_only,
@@ -78,14 +79,14 @@ export async function generateMetadata(
       canonical: `/post/${id}`,
     },
     openGraph: {
-      title: `${authorName} | Zigo`,
+      title: pageTitle,
       description: caption,
       images: publicMetadataMedia,
       type: "article",
     },
     twitter: {
       card: publicMetadataMedia.length > 0 ? "summary_large_image" : "summary",
-      title: `${authorName} | Zigo`,
+      title: pageTitle,
       description: caption,
       images: publicMetadataMedia,
     }

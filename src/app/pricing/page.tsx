@@ -944,7 +944,7 @@ export default function PricingPage() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
         {userRole && userRole in ROLE_PLANS ? (
           <div className="mx-auto max-w-md">
             <div className="mb-4 text-center">
@@ -1170,7 +1170,7 @@ export default function PricingPage() {
             ile iletişime geçin.
           </p>
         </div>
-      </main>
+      </div>
 
       {isNativeClient && modalState && (
         <GooglePlaySubscriptionModal
