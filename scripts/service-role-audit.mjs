@@ -58,6 +58,7 @@ const ALLOWED_ADMIN_IMPORTS = new Set([
   "src/app/api/social/upload/route.ts",
   "src/lib/domain/admin.ts",
   "src/lib/domain/creator-subscription.ts",
+  "src/app/api/explore/route.ts",
   "src/lib/domain/game-limits-server.ts",
 ]);
 

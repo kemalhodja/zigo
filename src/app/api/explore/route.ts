@@ -1,0 +1,110 @@
+import { NextResponse } from "next/server";
+
+import { getCurrentProfile } from "@/lib/domain/profiles";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+export async function GET(request: Request) {
+  try {
+    const supabase = await createClient();
+    await getCurrentProfile(supabase).catch(() => null);
+
+    const { searchParams } = new URL(request.url);
+    const rawLimit = Number(searchParams.get("limit") ?? 30);
+    const rawOffset = Number(searchParams.get("offset") ?? 0);
+    const limit = Number.isFinite(rawLimit) ? Math.min(50, Math.max(1, rawLimit)) : 30;
+    const offset = Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 0;
+    const query = (searchParams.get("q") ?? "").trim();
+    const format = (searchParams.get("format") ?? "all").trim();
+
+    if (format === "teachers") {
+      return NextResponse.json({ tiles: [], hasMore: false, nextOffset: offset });
+    }
+
+    const db = createAdminClient() ?? supabase;
+
+    let dbQuery = db
+      .from("social_posts")
+      .select(
+        `
+        id,
+        title,
+        caption,
+        media_url,
+        media_type,
+        created_at,
+        author:users!author_id!inner (
+          id,
+          role,
+          is_verified,
+          is_private
+        )
+      `,
+      )
+      .not("area_id", "is", null)
+      .eq("is_discoverable", true)
+      .eq("followers_only", false)
+      .neq("target_audience", "followers")
+      .not("author.role", "in", '("student","parent")')
+      .eq("author.is_verified", true)
+      .eq("author.is_private", false)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (format === "micro" || format === "reels") {
+      dbQuery = dbQuery.eq("media_type", "video");
+    } else if (format === "lessons") {
+      dbQuery = dbQuery.neq("media_type", "video");
+    }
+
+    if (query) {
+      const escaped = query.replace(/[,()]/g, " ").trim();
+      if (escaped) {
+        dbQuery = dbQuery.or(
+          `caption.ilike.%${escaped}%,title.ilike.%${escaped}%,city.ilike.%${escaped}%,district.ilike.%${escaped}%`,
+        );
+      }
+    }
+
+    const { data, error } = await dbQuery;
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    const rows = (data ?? []) as Array<{
+      id: string;
+      title: string | null;
+      caption: string;
+      media_url: string | null;
+      media_type: string;
+    }>;
+
+    const tiles = rows.map((post, i) => {
+      const globalIdx = offset + i;
+      return {
+        id: post.id,
+        title: post.caption.slice(0, 36) || post.title || "Post",
+        span: globalIdx % 5 === 0 ? "h-[16rem]" : globalIdx % 3 === 0 ? "h-[13rem]" : "h-[9rem]",
+        color:
+          globalIdx % 3 === 0
+            ? "from-crystal to-fuchsia-500"
+            : globalIdx % 3 === 1
+              ? "from-emerald-500 to-teal-500"
+              : "from-amber-400 to-orange-500",
+        href: `/post/${post.id}?feed=explore`,
+        mediaUrl: post.media_url,
+        mediaType: post.media_type,
+      };
+    });
+
+    return NextResponse.json({
+      tiles,
+      hasMore: rows.length === limit,
+      nextOffset: offset + rows.length,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Explore could not be loaded.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

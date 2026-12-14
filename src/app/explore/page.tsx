@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { ExplorePostGrid } from "@/components/explore-post-grid";
 import { ExploreSearchBar } from "@/components/explore-search-bar";
-import { SocialMediaFrame } from "@/components/social-media-frame";
 import { SocialAvatar, VerifiedBadge } from "@/components/social-primitives";
 import { hasSupabaseEnv } from "@/lib/config";
 import { getCachedUserProfile } from "@/lib/domain/profiles.server";
@@ -230,53 +230,17 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
         </div>
       ) : null}
 
-      {/* Post grid */}
-      <section className="-mx-4 sm:mx-0 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-4 gap-[2px] bg-white sm:rounded-2xl sm:overflow-hidden">
-        {tilesToRender.length === 0 && activeFormat !== "teachers" ? (
-          <div className="col-span-3 sm:col-span-4 lg:col-span-4 px-6 py-14 text-center">
-            <span className="mx-auto flex size-20 items-center justify-center rounded-2xl bg-slate-100 shadow-lg shadow-slate-100">
-              <svg aria-hidden="true" className="size-9 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-4-4" />
-              </svg>
-            </span>
-            <h2 className="mt-5 text-xl font-black text-night">{e.noPosts}</h2>
-            <p className="mx-auto mt-2 max-w-72 text-sm font-semibold leading-6 text-slate-400">{e.trendDesc}</p>
-          </div>
-        ) : activeFormat !== "teachers" ? (
-          tilesToRender.map((tile, index) => (
-            <Link
-              className={`tap-scale group relative block overflow-hidden text-xs font-black text-white aspect-square bg-slate-100`}
-              href={tile.href ?? (index % 2 === 0 ? "/micro" : "/profile")}
-              key={tile.id}
-            >
-              <SocialMediaFrame
-                alt={tile.title}
-                className="h-full media-polish"
-                gradient={tile.color}
-                mediaType={tile.mediaType}
-                mediaUrl={tile.mediaUrl}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="sr-only">
-                    {tile.mediaType === "video" ? "reel" : index % 3 === 0 ? "post" : "match"}
-                  </span>
-                  {tile.mediaType === "video" ? (
-                    <span className="flex size-7 items-center justify-center rounded-lg bg-black/35 backdrop-blur transition group-hover:scale-105">
-                      <svg aria-hidden="true" className="ml-0.5 size-3" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                    </span>
-                  ) : null}
-                </div>
-                <div>
-                  <span className="grid-tile-caption">{tile.title}</span>
-                </div>
-              </SocialMediaFrame>
-            </Link>
-          ))
-        ) : null}
-      </section>
+      {/* Post grid with infinite scroll & Load More */}
+      {activeFormat !== "teachers" ? (
+        <ExplorePostGrid
+          activeFormat={activeFormat}
+          emptyDesc={e.trendDesc}
+          emptyTitle={e.noPosts}
+          initialHasMore={posts.length >= 25}
+          initialTiles={tilesToRender}
+          query={query}
+        />
+      ) : null}
     </div>
   );
 }
