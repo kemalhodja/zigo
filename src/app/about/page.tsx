@@ -116,7 +116,7 @@ export default function AboutPage() {
               <span className="text-2xl">✨</span>
               <h3 className="mt-2 text-sm font-bold text-night">Branş Öğretmenleri</h3>
               <p className="mt-1 text-xs text-slate-600">
-                Branş bazlı branş öğretmeni, eğitim kurumu ve yayınevlerinden müfredata uygun içerikler.
+                Alanında uzman branş öğretmeni, eğitim kurumu ve yayınevlerinden müfredata uygun içerikler.
               </p>
             </div>
             <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
@@ -125,6 +125,41 @@ export default function AboutPage() {
               <p className="mt-1 text-xs text-slate-600">
                 Öğrenci paylaşımlarının herkese açık keşfe düşmediği, veli gözetimli güvenli eğitim ağı.
               </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Investor & Institutional Contact Bridge */}
+        <section
+          aria-labelledby="investor-bridge-heading"
+          className="rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-6 sm:p-8 text-white shadow-lg"
+        >
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-2 max-w-xl">
+              <p className="text-xs font-black uppercase tracking-wider text-emerald-300">
+                Yatırımcı & Kurumsal İş Birliği
+              </p>
+              <h2 id="investor-bridge-heading" className="text-xl font-black text-white">
+                Melek Yatırımcılar ve Eğitim Kurumları İçin
+              </h2>
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
+                Ürün demosu, canlı kullanım verileri ve kurumsal iş birliği görüşmeleri için kurucu ekiple
+                doğrudan iletişime geçebilirsiniz.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 shrink-0">
+              <a
+                href="mailto:iletisim@zigo.com.tr?subject=Zigo%20Yat%C4%B1r%C4%B1mc%C4%B1%20%2F%20Demo%20Talebi"
+                className="tap-scale inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-xs font-black text-indigo-700 shadow-md transition hover:brightness-105"
+              >
+                İletişim & Demo Talebi →
+              </a>
+              <Link
+                href="/pricing"
+                className="tap-scale inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-white/15"
+              >
+                SaaS Gelir Modelini İncele
+              </Link>
             </div>
           </div>
         </section>
