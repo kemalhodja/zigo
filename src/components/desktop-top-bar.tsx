@@ -30,6 +30,7 @@ export function DesktopTopBar({
   const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const isGuest = viewerRole === "guest" && !isPlatformAdmin;
 
   // Global keyboard shortcut: Ctrl+K or Cmd+K focuses search (leave Ctrl+Shift+K for shortcuts manager)
   useEffect(() => {
@@ -90,11 +91,11 @@ export function DesktopTopBar({
           </span>
         </Link>
 
-        {/* Daily Study Streak 🔥 */}
-        <UserStreakBadge compact={true} />
+        {/* Daily Study Streak 🔥 (authenticated users only) */}
+        {!isGuest ? <UserStreakBadge compact={true} /> : null}
 
-        {/* Personal Shortcuts Modal Trigger */}
-        <CustomShortcutsTopBarButton />
+        {/* Personal Shortcuts Modal Trigger (authenticated users only) */}
+        {!isGuest ? <CustomShortcutsTopBarButton /> : null}
 
         {/* Global Focus Pomodoro Trigger */}
         <button
@@ -127,23 +128,25 @@ export function DesktopTopBar({
           </Link>
         ) : null}
 
-        {/* Notifications Bell */}
-        <Link
-          href="/notifications"
-          prefetch={true}
-          aria-label="Bildirimler"
-          title="Bildirimler"
-          className="tap-scale relative flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100/80 text-slate-600 hover:bg-slate-200/80 hover:text-night transition"
-        >
-          <Bell className="h-4 w-4" />
-          {unreadCount > 0 ? (
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          ) : null}
-        </Link>
+        {/* Notifications Bell (authenticated users only) */}
+        {!isGuest ? (
+          <Link
+            href="/notifications"
+            prefetch={true}
+            aria-label="Bildirimler"
+            title="Bildirimler"
+            className="tap-scale relative flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100/80 text-slate-600 hover:bg-slate-200/80 hover:text-night transition"
+          >
+            <Bell className="h-4 w-4" />
+            {unreadCount > 0 ? (
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            ) : null}
+          </Link>
+        ) : null}
 
-        {/* Quick Post CTA */}
+        {/* Quick Post CTA or Guest Sign-In CTA */}
         {canCreateSocialPost || isPlatformAdmin ? (
           <Link
             href="/create"
@@ -152,6 +155,14 @@ export function DesktopTopBar({
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Paylaş</span>
+          </Link>
+        ) : isGuest ? (
+          <Link
+            href="/auth"
+            prefetch={true}
+            className="tap-scale flex items-center gap-1.5 rounded-xl bg-[#0047FF] px-3.5 py-1.5 text-xs font-black text-white shadow-xs hover:bg-[#003be0] transition active:scale-95"
+          >
+            <span>Giriş Yap</span>
           </Link>
         ) : null}
 

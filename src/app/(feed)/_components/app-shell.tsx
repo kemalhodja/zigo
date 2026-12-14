@@ -15,26 +15,18 @@ export function AppShell({
   rightPanel?: ReactNode;
 }) {
   return (
-    <div className="w-full">
-      {/* Desktop (lg:): Feed + Right Panel side-by-side */}
-      <div className="hidden lg:flex flex-row items-start justify-center gap-6 xl:gap-8 w-full">
-        {/* Main Feed: centered, generous width */}
-        <div className="w-full max-w-[640px] min-w-0">
-          {children}
-        </div>
-
-        {/* Right Panel: sticky widgets */}
-        {rightPanel ? (
-          <aside className="sticky top-6 w-[300px] xl:w-[320px] shrink-0 self-start">
-            {rightPanel}
-          </aside>
-        ) : null}
-      </div>
-
-      {/* Mobile & Tablet (< lg:): clean single column */}
-      <div className="lg:hidden w-full max-w-lg mx-auto">
+    <div className="w-full flex flex-col lg:flex-row lg:items-start lg:justify-center lg:gap-6 xl:gap-8">
+      {/* Main Feed: single-column on mobile/tablet, centered column on desktop */}
+      <div className="w-full max-w-lg mx-auto lg:mx-0 lg:max-w-[640px] min-w-0">
         {children}
       </div>
+
+      {/* Right Panel: sticky widgets on desktop only */}
+      {rightPanel ? (
+        <aside className="hidden lg:block sticky top-6 w-[300px] xl:w-[320px] shrink-0 self-start">
+          {rightPanel}
+        </aside>
+      ) : null}
     </div>
   );
 }

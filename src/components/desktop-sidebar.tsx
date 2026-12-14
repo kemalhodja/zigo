@@ -220,22 +220,26 @@ export function DesktopSidebar({
     );
   }
 
-  // Account links
-  const accountNavItems = [
-    {
-      name: "Bildirimler",
-      href: "/notifications",
-      icon: Bell,
-      badge: unreadCount > 0 ? unreadCount : undefined,
-      isActive: pathname.startsWith("/notifications"),
-    },
-    {
-      name: "Profilim",
-      href: "/profile",
-      icon: User,
-      isActive: pathname.startsWith("/profile"),
-    },
-  ];
+  const isGuest = viewerRole === "guest" && !isPlatformAdmin;
+
+  // Account links (authenticated users only)
+  const accountNavItems = isGuest
+    ? []
+    : [
+        {
+          name: "Bildirimler",
+          href: "/notifications",
+          icon: Bell,
+          badge: unreadCount > 0 ? unreadCount : undefined,
+          isActive: pathname.startsWith("/notifications"),
+        },
+        {
+          name: "Profilim",
+          href: "/profile",
+          icon: User,
+          isActive: pathname.startsWith("/profile"),
+        },
+      ];
 
   if (isPlatformAdmin) {
     accountNavItems.push({
@@ -289,8 +293,8 @@ export function DesktopSidebar({
             </Link>
           ) : null}
 
-          {/* Personalized Shortcuts */}
-          <CustomShortcutsSidebarSection />
+          {/* Personalized Shortcuts (authenticated users only) */}
+          {!isGuest ? <CustomShortcutsSidebarSection /> : null}
 
           {/* Main Navigation */}
           <nav className="space-y-1">
@@ -321,7 +325,7 @@ export function DesktopSidebar({
           {/* Account & Platform Navigation */}
           <nav className="space-y-1 pt-2 border-t border-slate-100">
             <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
-              Hesabım
+              {isGuest ? "Hesap" : "Hesabım"}
             </p>
             <div className="space-y-0.5 pt-1">
               {accountNavItems.map((item) => (

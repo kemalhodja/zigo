@@ -278,6 +278,7 @@ export function AppShell({
           !pathname.startsWith("/auth") &&
           !pathname.startsWith("/onboarding") &&
           !pathname.startsWith("/setup") &&
+          (viewerRole !== "guest" || isPlatformAdmin) &&
           pathname !== "/" ? (
             <CustomShortcutsMobileStrip />
           ) : null}
@@ -484,17 +485,19 @@ function Header({
               </svg>
             )}
           </Link>
-          <Link aria-label={h.notifications} className={`tap-scale relative flex size-9 items-center justify-center transition hover:text-berry ${isDarkPage ? "text-slate-100" : "text-night"}`} href="/notifications">
-            <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5" />
-              <path d="M9.5 17a2.5 2.5 0 0 0 5 0" />
-            </svg>
-            {unreadCount > 0 ? (
-              <span className="zigo-badge-count absolute -right-2 -top-2 flex size-5 items-center justify-center rounded-full bg-rose-500 text-white">
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
-            ) : null}
-          </Link>
+          {viewerRole !== "guest" || isPlatformAdmin ? (
+            <Link aria-label={h.notifications} className={`tap-scale relative flex size-9 items-center justify-center transition hover:text-berry ${isDarkPage ? "text-slate-100" : "text-night"}`} href="/notifications">
+              <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5" />
+                <path d="M9.5 17a2.5 2.5 0 0 0 5 0" />
+              </svg>
+              {unreadCount > 0 ? (
+                <span className="zigo-badge-count absolute -right-2 -top-2 flex size-5 items-center justify-center rounded-full bg-rose-500 text-white">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
 
         </div>
       </div>

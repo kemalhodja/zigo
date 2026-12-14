@@ -30,9 +30,13 @@ export function BottomNav({
 
   const navItems = isPlatformAdmin
     ? getAdminNavItems({ admin: "Yönetici", profile: messages.nav.profile })
-    : getBottomNavItems(viewerRole, getRoleNavLabels(viewerRole, messages), {
-        canCreateSocialPost,
-      });
+    : getBottomNavItems(
+        viewerRole,
+        { ...getRoleNavLabels(viewerRole, messages), signIn: messages.common.signIn },
+        {
+          canCreateSocialPost,
+        },
+      );
 
   const roleNavClass = isPlatformAdmin
     ? "role-bottom-nav-admin"

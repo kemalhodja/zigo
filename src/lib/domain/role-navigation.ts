@@ -25,6 +25,7 @@ export type BottomNavLabels = {
   create: string;
   ask: string;
   profile: string;
+  signIn?: string;
   micro: string;
   learn: string;
   parentDash: string;
@@ -159,7 +160,7 @@ export function getBottomNavItems(
     {
       href: "/auth",
       icon: "profile",
-      label: labels.profile,
+      label: labels.signIn ?? "Giriş yap",
       match: (path) => path.startsWith("/auth") || path.startsWith("/profile"),
     },
   ];
