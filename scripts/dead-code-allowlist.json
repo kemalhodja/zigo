@@ -56,7 +56,8 @@
     "seed-100-teacher-posts-v2.mjs",
     "seed-realistic-post-analytics.mjs",
     "seed-user-posts.mjs",
-    "seed-100-teacher-posts-v3.mjs"
+    "seed-100-teacher-posts-v3.mjs",
+    "seed-60-quality-teacher-posts-v4.mjs"
   ],
   "components": [
     "social-primitives.tsx",
