@@ -53,7 +53,8 @@
     "reset-subscriptions-to-free.mjs",
     "seed-realistic-community.mjs",
     "seed-100-teacher-posts.mjs",
-    "seed-100-teacher-posts-v2.mjs"
+    "seed-100-teacher-posts-v2.mjs",
+    "seed-realistic-post-analytics.mjs"
   ],
   "components": [
     "social-primitives.tsx",
