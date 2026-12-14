@@ -164,12 +164,25 @@ export default async function RootLayout({
     getServerLocale(),
     getServerMessages(),
   ]);
+  const supabaseOrigin = (() => {
+    try {
+      return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : null;
+    } catch {
+      return null;
+    }
+  })();
 
   return (
     <html lang={locale}>
       <head>
         <meta name="color-scheme" content="light only" />
         <meta name="darkreader-lock" />
+        {supabaseOrigin ? (
+          <>
+            <link rel="preconnect" href={supabaseOrigin} crossOrigin="" />
+            <link rel="dns-prefetch" href={supabaseOrigin} />
+          </>
+        ) : null}
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var h=window.location.hash||"";if(h&&(h.indexOf("access_token")!==-1||h.indexOf("type=recovery")!==-1||h.indexOf("error")!==-1)){window.__ZIGO_RECOVERY_HASH__=h;try{sessionStorage.setItem("zigo_recovery_hash",h)}catch(e){}}}catch(e){}})();`,

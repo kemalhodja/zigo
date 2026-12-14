@@ -35,16 +35,19 @@ export function ExplorePostGrid({
   const [tiles, setTiles] = useState<ExploreTile[]>(initialTiles);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setTiles(initialTiles);
     setHasMore(initialHasMore);
+    setLoadError(false);
   }, [initialTiles, initialHasMore, query, activeFormat]);
 
   const loadMore = useCallback(async () => {
     if (loading || !hasMore) return;
     setLoading(true);
+    setLoadError(false);
     try {
       const params = new URLSearchParams({
         offset: String(tiles.length),
@@ -56,7 +59,7 @@ export function ExplorePostGrid({
       }
       const res = await fetch(`/api/explore?${params.toString()}`);
       if (!res.ok) {
-        setHasMore(false);
+        setLoadError(true);
         return;
       }
       const json = (await res.json()) as {
@@ -77,7 +80,7 @@ export function ExplorePostGrid({
       });
       setHasMore(Boolean(json.hasMore) && incoming.length > 0);
     } catch {
-      setHasMore(false);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -85,7 +88,7 @@ export function ExplorePostGrid({
 
   useEffect(() => {
     const node = sentinelRef.current;
-    if (!node || !hasMore) return;
+    if (!node || !hasMore || loadError) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -98,7 +101,7 @@ export function ExplorePostGrid({
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, loadMore]);
+  }, [hasMore, loadError, loadMore]);
 
   if (tiles.length === 0) {
     return (
@@ -154,14 +157,19 @@ export function ExplorePostGrid({
       </section>
 
       {hasMore ? (
-        <div ref={sentinelRef} className="flex justify-center py-4">
+        <div ref={sentinelRef} className="flex flex-col items-center gap-2 py-4">
+          {loadError ? (
+            <p className="text-xs font-bold text-rose-600">
+              İçerikler yüklenirken bağlantı kesildi.
+            </p>
+          ) : null}
           <button
             type="button"
             onClick={() => void loadMore()}
             disabled={loading}
             className="tap-scale rounded-2xl border border-slate-200 bg-white px-6 py-2.5 text-xs font-black text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
           >
-            {loading ? "Yükleniyor..." : "Daha Fazla Göster"}
+            {loading ? "Yükleniyor..." : loadError ? "Yeniden Dene" : "Daha Fazla Göster"}
           </button>
         </div>
       ) : null}
