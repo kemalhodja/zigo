@@ -24,20 +24,19 @@ import { ReelSpotlightRail } from "../_components/home/study-rail";
 import { VirtualFeedClient } from "../_components/home/virtual-feed-client";
 
 export default async function HomePage() {
-  const m = await getServerMessages();
-  const viewer = await getHomeViewerContext();
-
   const profile = await getCachedUserProfile();
   if (!profile) {
     const previewPosts = await getPublicTeacherPreviewPosts(6);
     return <PublicPreviewFeed posts={previewPosts} />;
   }
 
-  const [posts, stories, suggestedCreators] = await Promise.all([
+  const [m, viewer, posts, suggestedCreators] = await Promise.all([
+    getServerMessages(),
+    getHomeViewerContext(),
     getHomePosts(),
-    getHomeStories(viewer),
     getSuggestedCreatorsForHome(),
   ]);
+  const stories = await getHomeStories(viewer);
   const reelDemoFallback = allowDemoContent()
     ? buildDemoPosts(m.demo).slice(0, 3).map((post) => ({
         title: post.area,
