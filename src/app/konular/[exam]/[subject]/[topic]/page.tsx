@@ -1,6 +1,3 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,6 +8,9 @@ import {
   Clock,
   Lightbulb,
 } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { TopicMiniQuiz } from "@/components/seo/topic-mini-quiz";

@@ -1,6 +1,6 @@
+import { ArrowRight, BookOpen, Calculator, Clock, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Calculator, Clock, Sparkles } from "lucide-react";
 
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { TopicSearchBar } from "@/components/seo/topic-search";

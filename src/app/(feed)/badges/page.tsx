@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { MedalIcon } from "lucide-react";
+import Link from "next/link";
 
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { buildStudentGamification } from "@/lib/domain/student-gamification";

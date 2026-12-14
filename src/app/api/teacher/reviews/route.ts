@@ -2,8 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { createTeacherReviewSchema, getTeacherReviews, getTeacherReviewSummary, submitTeacherReview } from "@/lib/domain/teacher-reviews";
-import { createClient } from "@/lib/supabase/server";
 import { asUntyped } from "@/lib/supabase/helpers";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET(req: NextRequest) {
   try {

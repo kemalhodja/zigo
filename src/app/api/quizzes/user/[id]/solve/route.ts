@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import { respondWithDomainError } from "@/lib/domain/api-errors";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { toSolvePayload, type UserQuizQuestion } from "@/lib/domain/user-quizzes";
-import { getClientIp } from "@/lib/server/client-ip";
 import { captureServerEvent } from "@/lib/server/analytics";
+import { getClientIp } from "@/lib/server/client-ip";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
