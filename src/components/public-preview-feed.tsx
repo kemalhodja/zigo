@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 
 import type { PublicPreviewTeacherPost } from "@/app/_components/home/data";
@@ -103,9 +104,11 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
               <div className="flex items-center justify-between gap-3 px-4 pt-4">
                 <div className="flex min-w-0 items-center gap-3">
                   {post.avatarUrl ? (
-                    <img
+                    <Image
                       src={post.avatarUrl}
                       alt={post.authorName}
+                      width={36}
+                      height={36}
                       className="h-9 w-9 shrink-0 rounded-full object-cover border border-slate-200"
                     />
                   ) : (
@@ -138,14 +141,14 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
 
               {post.mediaUrl ? (
                 <Link href={`/post/${post.id}`} className="block border-y border-slate-100 bg-slate-50">
-                  <img
+                  <Image
                     src={post.mediaUrl}
                     alt={post.title || post.area}
                     width={1080}
                     height={1080}
+                    sizes="(max-width: 640px) 100vw, 640px"
                     className="w-full max-h-[480px] aspect-square object-contain mx-auto"
-                    loading={index === 0 ? "eager" : "lazy"}
-                    fetchPriority={index === 0 ? "high" : "auto"}
+                    priority={index === 0}
                   />
                 </Link>
               ) : null}
