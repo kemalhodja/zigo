@@ -1,17 +1,10 @@
 "use client";
 
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import dynamic from "next/dynamic";
-import { useRef } from "react";
-
 import type { Messages } from "@/lib/i18n/server";
 type UserRole = string;
 
 import type { DisplayPost, DisplaySuggestedCreator } from "./data";
-import { FollowingStarter } from "./match-feed";
-
-const FeedPostCard = dynamic(() => import("./match-feed").then(mod => mod.FeedPostCard), { ssr: false });
-const CreatorRail = dynamic(() => import("./match-feed").then(mod => mod.CreatorRail), { ssr: false });
+import { CreatorRail, FeedPostCard, FollowingStarter } from "./match-feed";
 
 export function VirtualFeedClient({
   posts,
@@ -26,46 +19,18 @@ export function VirtualFeedClient({
   teacherBadges: { verifiedTeacher: string; moreAreas: string };
   viewerRole?: UserRole | "guest" | null;
 }) {
-  const listRef = useRef<HTMLDivElement>(null);
-
-  const virtualizer = useWindowVirtualizer({
-    count: posts.length,
-    estimateSize: (index) => index === 0 ? 800 : 650,
-    overscan: 3,
-  });
-
   if (posts.length === 0) {
     return <FollowingStarter creators={suggestedCreators} _messages={messages} />;
   }
 
   return (
-    <div
-      ref={listRef}
-      style={{
-        height: `${virtualizer.getTotalSize()}px`,
-        width: "100%",
-        position: "relative",
-      }}
-    >
-      {virtualizer.getVirtualItems().map((virtualItem) => {
-        const index = virtualItem.index;
-        const post = posts[index];
+    <div className="flex flex-col w-full" style={{ overflowAnchor: "none" }}>
+      {posts.map((post, index) => {
         const isRailSlot = index === 3;
         const isHero = index === 0;
 
         return (
-          <div
-            key={post.postId ?? post.handle}
-            data-index={index}
-            ref={virtualizer.measureElement}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              transform: `translateY(${virtualItem.start}px)`,
-            }}
-          >
+          <div key={post.postId ?? `${post.handle}-${index}`} className="w-full">
             <FeedPostCard
               enterDelayMs={Math.min(index, 4) * 45}
               feedEnhancements={messages.feedEnhancements}
