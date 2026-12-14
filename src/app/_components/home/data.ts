@@ -189,6 +189,45 @@ const getSuggestedCreators = cache(async (
   return getRawSuggestedCreators(supabase, viewerId, limit);
 });
 
+export type PublicPreviewTeacherPost = {
+  id: string;
+  authorName: string;
+  authorRole: string;
+  area: string;
+  title: string | null;
+  caption: string;
+  mediaUrl: string | null;
+  avatarUrl: string | null;
+  likes: number;
+  comments: number;
+};
+
+export async function getPublicTeacherPreviewPosts(limit = 6): Promise<PublicPreviewTeacherPost[]> {
+  if (!hasSupabaseEnv()) return [];
+  try {
+    const supabase = await createClient();
+    const feedClient = createAdminClient() ?? supabase;
+    const page = await getSocialFeed(feedClient, undefined, { limit: Math.max(limit * 2, 12) });
+    return page.posts
+      .filter((p) => p.author?.role === "teacher" && p.author?.is_verified)
+      .slice(0, limit)
+      .map((p) => ({
+        id: p.id,
+        authorName: p.author?.full_name?.trim() || "Doğrulanmış Öğretmen",
+        authorRole: "Doğrulanmış Öğretmen",
+        area: displayEducationAreaName(p.area?.area_name) || "Ders Paylaşımı",
+        title: p.title ?? null,
+        caption: p.caption ?? "",
+        mediaUrl: p.media_url ?? null,
+        avatarUrl: p.author?.avatar_url ?? null,
+        likes: p.likes_count ?? 0,
+        comments: p.comments_count ?? 0,
+      }));
+  } catch {
+    return [];
+  }
+}
+
 export async function getHomePosts(): Promise<DisplayPost[]> {
   const m = await getServerMessages();
 

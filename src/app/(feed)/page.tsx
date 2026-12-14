@@ -15,6 +15,7 @@ import {
   getHomePosts,
   getHomeStories,
   getHomeViewerContext,
+  getPublicTeacherPreviewPosts,
   getSuggestedCreatorsForHome,
 } from "../_components/home/data";
 import { HomeMissionStrip } from "../_components/home/mission-strip";
@@ -28,7 +29,8 @@ export default async function HomePage() {
 
   const profile = await getCachedUserProfile();
   if (!profile) {
-    return <PublicPreviewFeed />;
+    const previewPosts = await getPublicTeacherPreviewPosts(6);
+    return <PublicPreviewFeed posts={previewPosts} />;
   }
 
   const [posts, stories, suggestedCreators] = await Promise.all([
