@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   calcLgsNet,
-  calcYksNet,
   calculateLgsScore,
   calculateYksScore,
+  calcYksNet,
   DEFAULT_LGS_STATE,
   DEFAULT_YKS_STATE,
 } from "./exam-score-calculator";

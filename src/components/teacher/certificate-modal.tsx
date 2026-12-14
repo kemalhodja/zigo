@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { Award, Download, Share2, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 export interface CertificateData {
   studentName: string;

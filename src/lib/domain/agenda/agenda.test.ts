@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
+
 import {
   buildAgendaAlertSummary,
   filterActiveExams,
   filterActiveHomeworks,
-  getCurriculumTemplate,
   getCurrentAndNextClass,
-  getNationalExamTemplates,
+  getCurriculumTemplate,
   getLessonsForDay,
+  getNationalExamTemplates,
   getTomorrowDayOfWeek,
   getTomorrowLessons,
   getUpcomingExams,

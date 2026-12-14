@@ -1,7 +1,7 @@
 import {
-  DAYS_OF_WEEK,
   type AgendaAlertSummary,
   type DayOfWeek,
+  DAYS_OF_WEEK,
   type ExamItem,
   type HomeworkItem,
   type ScheduleLesson,

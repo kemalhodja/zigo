@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Calculator, Check, Sparkles } from "lucide-react";
+import { useState } from "react";
 
 interface MathFormulaHelperProps {
   onInsert: (symbol: string) => void;
