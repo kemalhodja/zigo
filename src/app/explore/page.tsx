@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 };
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { unstable_cache } from "next/cache";
 
+import { getCachedGuestExploreDefault } from "@/app/_components/home/data";
 import { ExplorePostGrid } from "@/components/explore-post-grid";
 import { ExploreSearchBar } from "@/components/explore-search-bar";
 import { SocialAvatar, VerifiedBadge } from "@/components/social-primitives";
@@ -25,7 +25,6 @@ import {
   type SocialFeedPost,
 } from "@/lib/domain/social";
 import { getServerMessages, type Messages } from "@/lib/i18n/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database, UserRole } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -269,20 +268,6 @@ type ExploreResults = {
 
 import { allowDemoContent } from "@/lib/domain/demo-env";
 import { buildDemoPosts, buildDemoSuggestedCreators } from "@/lib/i18n/demo-feed";
-
-const getCachedGuestExploreDefault = unstable_cache(
-  async () => {
-    const db = createAdminClient();
-    if (!db) return null;
-    const [fetchedPosts, suggested] = await Promise.all([
-      searchSocialPosts(db, "", undefined),
-      getSuggestedCreators(db, undefined, 4),
-    ]);
-    return { fetchedPosts, suggested };
-  },
-  ["guest-explore-default"],
-  { revalidate: 60 },
-);
 
 async function getExploreResults(
   supabase: SupabaseClient<Database> | null,

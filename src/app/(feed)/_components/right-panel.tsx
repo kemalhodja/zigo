@@ -1,40 +1,9 @@
 import { ArrowRightIcon, CheckCircle2Icon, TrophyIcon } from "lucide-react";
-import { unstable_cache } from "next/cache";
 import Link from "next/link";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getCachedCommunityStats, getCachedLeaderboard } from "@/app/_components/home/data";
 
 import { FocusBlockWidget } from "./focus-block-widget";
-
-const getCachedLeaderboard = unstable_cache(
-  async () => {
-    const db = createAdminClient();
-    if (!db) return [];
-    const { data: topUsers } = await db
-      .from("users")
-      .select("id, full_name, total_points")
-      .gt("total_points", 0)
-      .order("total_points", { ascending: false })
-      .limit(3);
-    return topUsers ?? [];
-  },
-  ["right-panel-leaderboard"],
-  { revalidate: 60 },
-);
-
-const getCachedCommunityStats = unstable_cache(
-  async () => {
-    const db = createAdminClient();
-    if (!db) return { teacherCount: 0, postCount: 0 };
-    const [{ count: teacherCount }, { count: postCount }] = await Promise.all([
-      db.from("users").select("*", { count: "exact", head: true }).eq("role", "teacher").eq("is_verified", true),
-      db.from("social_posts").select("*", { count: "exact", head: true }).eq("is_discoverable", true),
-    ]);
-    return { teacherCount: teacherCount ?? 0, postCount: postCount ?? 0 };
-  },
-  ["right-panel-community-stats"],
-  { revalidate: 60 },
-);
 
 export async function LeaderboardWidget() {
   const topUsers = await getCachedLeaderboard();

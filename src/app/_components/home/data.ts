@@ -170,6 +170,7 @@ import {
   getFollowingFeed,
   getSocialFeed,
   getSuggestedCreators as getRawSuggestedCreators,
+  searchSocialPosts,
   type SocialFeedPost,
 } from "@/lib/domain/social";
 import { getTeacherFeedInsights } from "@/lib/domain/teacher-inbox";
@@ -237,6 +238,50 @@ export async function getPublicTeacherPreviewPosts(limit = 6): Promise<PublicPre
     return [];
   }
 }
+
+export const getCachedLeaderboard = unstable_cache(
+  async () => {
+    const db = createAdminClient();
+    if (!db) return [];
+    const { data: topUsers } = await db
+      .from("users")
+      .select("id, full_name, total_points")
+      .gt("total_points", 0)
+      .order("total_points", { ascending: false })
+      .limit(3);
+    return topUsers ?? [];
+  },
+  ["right-panel-leaderboard"],
+  { revalidate: 60 },
+);
+
+export const getCachedCommunityStats = unstable_cache(
+  async () => {
+    const db = createAdminClient();
+    if (!db) return { teacherCount: 0, postCount: 0 };
+    const [{ count: teacherCount }, { count: postCount }] = await Promise.all([
+      db.from("users").select("*", { count: "exact", head: true }).eq("role", "teacher").eq("is_verified", true),
+      db.from("social_posts").select("*", { count: "exact", head: true }).eq("is_discoverable", true),
+    ]);
+    return { teacherCount: teacherCount ?? 0, postCount: postCount ?? 0 };
+  },
+  ["right-panel-community-stats"],
+  { revalidate: 60 },
+);
+
+export const getCachedGuestExploreDefault = unstable_cache(
+  async () => {
+    const db = createAdminClient();
+    if (!db) return null;
+    const [fetchedPosts, suggested] = await Promise.all([
+      searchSocialPosts(db, "", undefined),
+      getSuggestedCreators(db, undefined, 4),
+    ]);
+    return { fetchedPosts, suggested };
+  },
+  ["guest-explore-default"],
+  { revalidate: 60 },
+);
 
 export async function getHomePosts(): Promise<DisplayPost[]> {
   const m = await getServerMessages();
