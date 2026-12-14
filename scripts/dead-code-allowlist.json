@@ -51,7 +51,8 @@
     "vercel-detach-zigo.mjs",
     "diag-smoke.mjs",
     "reset-subscriptions-to-free.mjs",
-    "seed-realistic-community.mjs"
+    "seed-realistic-community.mjs",
+    "seed-100-teacher-posts.mjs"
   ],
   "components": [
     "social-primitives.tsx",
