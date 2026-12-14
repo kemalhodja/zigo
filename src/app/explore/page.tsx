@@ -190,7 +190,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <p className="truncate text-sm font-black text-night">{creator.full_name}</p>
                   {creator.is_verified ? <VerifiedBadge className="size-3.5 text-crystal" /> : null}
-                  {Boolean((creator as unknown as { creator_subscription_enabled?: boolean }).creator_subscription_enabled) ? (
+                  {(creator as unknown as { creator_subscription_enabled?: boolean }).creator_subscription_enabled ? (
                     <span className="inline-flex items-center gap-1 rounded-md bg-purple-100 px-1.5 py-0.5 text-[0.62rem] font-black text-purple-700 ring-1 ring-purple-300/60" title="Abonelik Seçeneği">
                       👑 Abone Ol
                     </span>
@@ -207,7 +207,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
                   ) : null}
                 </div>
               </div>
-              {Boolean((creator as unknown as { creator_subscription_enabled?: boolean }).creator_subscription_enabled) ? (
+              {(creator as unknown as { creator_subscription_enabled?: boolean }).creator_subscription_enabled ? (
                 <span className="shrink-0 flex items-center gap-1 rounded-xl bg-purple-50 text-purple-700 px-2.5 py-1 text-xs font-black ring-1 ring-purple-200">
                   👑 Abone
                 </span>
