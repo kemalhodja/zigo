@@ -98,11 +98,18 @@ export async function GET(request: Request) {
       };
     });
 
-    return NextResponse.json({
-      tiles,
-      hasMore: rows.length === limit,
-      nextOffset: offset + rows.length,
-    });
+    return NextResponse.json(
+      {
+        tiles,
+        hasMore: rows.length === limit,
+        nextOffset: offset + rows.length,
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        },
+      },
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : "Explore could not be loaded.";
     return NextResponse.json({ error: message }, { status: 500 });

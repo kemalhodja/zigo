@@ -95,7 +95,7 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
         </div>
 
         <div className="space-y-4">
-          {feedPosts.map((post) => (
+          {feedPosts.map((post, index) => (
             <article
               key={post.id}
               className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
@@ -141,8 +141,11 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
                   <img
                     src={post.mediaUrl}
                     alt={post.title || post.area}
-                    className="w-full max-h-[480px] object-contain mx-auto"
-                    loading="lazy"
+                    width={1080}
+                    height={1080}
+                    className="w-full max-h-[480px] aspect-square object-contain mx-auto"
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : "auto"}
                   />
                 </Link>
               ) : null}
