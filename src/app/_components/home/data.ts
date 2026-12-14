@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+
 import type { SocialMediaSceneName } from "@/components/social-media-scenes";
 import { displayEducationAreaName } from "@/lib/domain/education-catalog";
 import type { UserRole } from "@/lib/supabase/database.types";
@@ -202,12 +204,11 @@ export type PublicPreviewTeacherPost = {
   comments: number;
 };
 
-export async function getPublicTeacherPreviewPosts(limit = 6): Promise<PublicPreviewTeacherPost[]> {
-  if (!hasSupabaseEnv()) return [];
-  try {
-    const supabase = await createClient();
-    const feedClient = createAdminClient() ?? supabase;
-    const page = await getSocialFeed(feedClient, undefined, { limit: Math.max(limit * 2, 12) });
+const fetchCachedPublicTeacherPreviewPosts = unstable_cache(
+  async (limit: number): Promise<PublicPreviewTeacherPost[]> => {
+    const adminClient = createAdminClient();
+    if (!adminClient) return [];
+    const page = await getSocialFeed(adminClient, undefined, { limit: Math.max(limit * 2, 12) });
     return page.posts
       .filter((p) => p.author?.role === "teacher" && p.author?.is_verified)
       .slice(0, limit)
@@ -223,6 +224,15 @@ export async function getPublicTeacherPreviewPosts(limit = 6): Promise<PublicPre
         likes: p.likes_count ?? 0,
         comments: p.comments_count ?? 0,
       }));
+  },
+  ["public-teacher-preview-posts"],
+  { revalidate: 60 },
+);
+
+export async function getPublicTeacherPreviewPosts(limit = 6): Promise<PublicPreviewTeacherPost[]> {
+  if (!hasSupabaseEnv()) return [];
+  try {
+    return await fetchCachedPublicTeacherPreviewPosts(limit);
   } catch {
     return [];
   }
