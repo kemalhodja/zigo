@@ -110,7 +110,7 @@ export function FirstLaunchWelcome() {
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                 <p className="text-xs font-bold text-violet-600">Keşfet <span className="font-normal text-slate-500">(Herkes)</span></p>
-                <p className="mt-1 text-sm font-semibold text-slate-700">Tüm doğrulanmış öğretmen içeriklerini keşfet</p>
+                <p className="mt-1 text-sm font-semibold text-slate-700">Tüm branş öğretmeni içeriklerini keşfet</p>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                 <p className="text-xs font-bold text-violet-600">Dersler (micro) <span className="font-normal text-slate-500">(Öğrenci)</span></p>

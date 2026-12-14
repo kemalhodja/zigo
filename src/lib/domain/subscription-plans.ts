@@ -55,7 +55,7 @@ export const B2B_ENTERPRISE_TIERS: readonly B2bEnterpriseTier[] = [
     monthlyTry: SUBSCRIPTION_LIST_PRICES.institution.monthly,
     yearlyTry: SUBSCRIPTION_LIST_PRICES.institution.yearly,
     features: [
-      "Kurumsal doğrulanmış vitrin ve marka rozeti",
+      "Kurumsal onaylı vitrin ve marka rozeti",
       "100 öğrenciye kadar toplu sınıf ve veli takibi",
       "Branş bazlı Match-Feed içerik dağıtımı",
       "Sınırsız öğretmen gönderisi ve kısa tanıtım videosu",

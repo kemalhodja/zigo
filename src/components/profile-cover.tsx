@@ -17,7 +17,7 @@ export function ProfileCover({
   initialCoverUrl,
   isEditable = false,
   isVerified = false,
-  verifiedBadgeLabel = "✓ Doğrulanmış Öğretmen",
+  verifiedBadgeLabel = "✓ Branş Öğretmeni",
 }: ProfileCoverProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);

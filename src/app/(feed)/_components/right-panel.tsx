@@ -119,7 +119,7 @@ export async function VerifiedCommunityWidget() {
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CheckCircle2Icon className="h-5 w-5 text-[#0047FF]" />
-          <h3 className="text-sm font-black text-slate-800">Doğrulanmış Ekosistem</h3>
+          <h3 className="text-sm font-black text-slate-800">Eğitim Ekosistemi</h3>
         </div>
         <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#0047FF]">
           Canlı Veri
@@ -129,7 +129,7 @@ export async function VerifiedCommunityWidget() {
       <div className="grid grid-cols-2 gap-2.5">
         <div className="rounded-xl bg-slate-50 p-3">
           <p className="text-lg font-black text-night">{teacherCount ?? 0}</p>
-          <p className="text-[11px] font-semibold text-slate-500">Doğrulanmış Öğretmen</p>
+          <p className="text-[11px] font-semibold text-slate-500">Branş Öğretmeni</p>
         </div>
         <div className="rounded-xl bg-slate-50 p-3">
           <p className="text-lg font-black text-night">{postCount ?? 0}</p>

@@ -152,7 +152,7 @@ export async function POST(request: Request) {
     if (!isAdmin && profile.role === "teacher" && !profile.is_verified) {
       console.warn("[SERVER_POST_REJECTED] Unverified teacher attempted post creation:", profile.id);
       return NextResponse.json(
-        { error: "Gönderi yayınlama yetkiniz bulunmuyor. Yalnızca doğrulanmış öğretmenler gönderi paylaşabilir. Hesabınızı /admin panelinden doğrulayabilirsiniz." },
+        { error: "Gönderi yayınlama yetkiniz bulunmuyor. Yalnızca branş öğretmenleri gönderi paylaşabilir. Hesabınızı /admin panelinden doğrulayabilirsiniz." },
         { status: 403 },
       );
     }
@@ -291,7 +291,7 @@ export async function POST(request: Request) {
     const errMessage = extractErrorMessage(error, "");
     if (errMessage.includes("row-level security") || errMessage.includes("policy")) {
       return NextResponse.json(
-        { error: "Gönderi yayınlama yetkiniz bulunmuyor. Yalnızca doğrulanmış öğretmenler atanan alanlarında gönderi paylaşabilir." },
+        { error: "Gönderi yayınlama yetkiniz bulunmuyor. Yalnızca branş öğretmenleri atanan alanlarında gönderi paylaşabilir." },
         { status: 403 },
       );
     }

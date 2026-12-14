@@ -108,7 +108,7 @@ export function SharedLinkPaywallModal({
             <span className="text-base shrink-0">🎓</span>
             <div className="text-xs">
               <span className="font-bold text-night">Özel Ders & Soru Odaları:</span>{" "}
-              <span className="text-slate-600">Doğrulanmış öğretmenlerle doğrudan iletişim kurun ve ders talebi açın.</span>
+              <span className="text-slate-600">Onaylı öğretmenlerle doğrudan iletişim kurun ve ders talebi açın.</span>
             </div>
           </div>
         </div>

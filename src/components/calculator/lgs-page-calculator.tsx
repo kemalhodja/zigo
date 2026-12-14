@@ -271,7 +271,7 @@ export function LgsPageCalculator() {
         <span className="text-2xl">🚀</span>
         <h3 className="text-lg font-black text-night">LGS&apos;de Hedeflediğin Liseyi Kazan!</h3>
         <p className="max-w-md mx-auto text-xs text-slate-600">
-          Zigo ile doğrulanmış öğretmenlerden soru çözümü al, haftalık akademik liglerde yarış ve 7 gün ücretsiz deneme ile çalışmaya hemen başla.
+          Zigo ile branş öğretmenlerinden soru çözümü al, haftalık akademik liglerde yarış ve 7 gün ücretsiz deneme ile çalışmaya hemen başla.
         </p>
         <div className="pt-2">
           <Link

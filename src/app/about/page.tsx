@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Hakkımızda | Zigo Eğitim Sosyal Ağı",
   description:
-    "Zigo; öğretmenlik ve eğitim kurumu yöneticiliği saha tecrübesinden doğan, odak odaları ve doğrulanmış eğitimci akışıyla öğrencileri, öğretmenleri ve velileri güvenle buluşturan eğitim teknolojisi platformudur.",
+    "Zigo; öğretmenlik ve eğitim kurumu yöneticiliği saha tecrübesinden doğan, odak odaları ve branş eğitimcisi akışıyla öğrencileri, öğretmenleri ve velileri güvenle buluşturan eğitim teknolojisi platformudur.",
   alternates: {
     canonical: "/about",
   },
@@ -66,7 +66,7 @@ export default function AboutPage() {
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
                 Öğrencinin ders başında odaklanamama sorununu ve doğru kaynağa ulaşma zorluğunu sınıf içinde
-                deneyimleyen öğretmenlik pratiği, Zigo&apos;nun canlı odak odalarını ve doğrulanmış öğretmen
+                deneyimleyen öğretmenlik pratiği, Zigo&apos;nun canlı odak odalarını ve branş öğretmeni
                 akışını şekillendirdi.
               </p>
             </div>
@@ -94,7 +94,7 @@ export default function AboutPage() {
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
                 Eğitim alanının dikkat ekonomisine teslim olmaması gerektiğine inanıyoruz. Zigo&apos;da reklam
-                yer almaz; gelir modeli şeffaf Zigo Plus aboneliği ve doğrulanmış eğitim ekosistemi üzerine
+                yer almaz; gelir modeli şeffaf Zigo Plus aboneliği ve nitelikli eğitim ekosistemi üzerine
                 kuruludur.
               </p>
             </div>
@@ -114,9 +114,9 @@ export default function AboutPage() {
             </div>
             <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
               <span className="text-2xl">✨</span>
-              <h3 className="mt-2 text-sm font-bold text-night">Doğrulanmış Öğretmenler</h3>
+              <h3 className="mt-2 text-sm font-bold text-night">Branş Öğretmenleri</h3>
               <p className="mt-1 text-xs text-slate-600">
-                Branş bazlı doğrulanmış öğretmen, eğitim kurumu ve yayınevlerinden müfredata uygun içerikler.
+                Branş bazlı branş öğretmeni, eğitim kurumu ve yayınevlerinden müfredata uygun içerikler.
               </p>
             </div>
             <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
@@ -142,7 +142,7 @@ export default function AboutPage() {
             href="/explore"
             className="tap-scale inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition"
           >
-            <span>Doğrulanmış Akışı Keşfet</span>
+            <span>Öğretmen Akışını Keşfet</span>
           </Link>
           <Link
             href="/"

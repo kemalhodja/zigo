@@ -28,7 +28,7 @@ export function AdminInvestorDashboard({
       `- Aylık Churn Oranı: %${metrics.monthlyChurnRate}`,
       ``,
       `## Büyüme & Tutundurma`,
-      `- Toplam Kullanıcı: ${metrics.totalUsers} (Doğrulanmış Öğretmen: ${metrics.verifiedTeachersCount})`,
+      `- Toplam Kullanıcı: ${metrics.totalUsers} (Branş Öğretmeni: ${metrics.verifiedTeachersCount})`,
       `- DAU / WAU / MAU: ${metrics.dau} / ${metrics.wau} / ${metrics.mau} (Stickiness: %${metrics.dauMauRatio})`,
       `- D1 / D7 / D30 Retention: %${metrics.retention.d1Rate} / %${metrics.retention.d7Rate} / %${metrics.retention.d30Rate}`,
       ``,
@@ -157,7 +157,7 @@ export function AdminInvestorDashboard({
             <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-center">
               <div className="rounded-xl bg-slate-50 p-3">
                 <p className="text-lg font-black text-night">{metrics.verifiedTeachersCount}</p>
-                <p className="text-[10px] font-black uppercase text-slate-500">Doğrulanmış Öğretmen</p>
+                <p className="text-[10px] font-black uppercase text-slate-500">Branş Öğretmeni</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
                 <p className="text-lg font-black text-night">{metrics.weeklyPostsCount}</p>

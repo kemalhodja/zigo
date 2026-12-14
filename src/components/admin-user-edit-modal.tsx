@@ -272,7 +272,7 @@ export function AdminUserEditModal({ user, isOpen, onClose, onUserUpdated }: Adm
                 onClick={() => setIsVerified(!isVerified)}
               >
                 <div>
-                  <p className="text-xs font-black text-night">Doğrulanmış Rozeti</p>
+                  <p className="text-xs font-black text-night">Uzman Rozeti</p>
                   <p className="text-[0.65rem] font-bold text-slate-400">is_verified onaylı hesap</p>
                 </div>
                 <div

@@ -22,7 +22,7 @@ export function JsonLd() {
     ],
     url: SITE_URL,
     description:
-      "Türkiye'nin lider eğitim sosyal ağı: LGS ve YKS hazırlığı, puan hesaplama robotu, doğrulanmış öğretmenler ve interaktif dersler.",
+      "Türkiye'nin lider eğitim sosyal ağı: LGS ve YKS hazırlığı, puan hesaplama robotu, branş öğretmenleri ve interaktif dersler.",
     potentialAction: {
       "@type": "SearchAction",
       target: {
@@ -49,7 +49,7 @@ export function JsonLd() {
     logo: `${SITE_URL}/icon-maskable.svg`,
     image: `${SITE_URL}/og-image.jpg`,
     description:
-      "Öğrenciler, öğretmenler ve veliler için güvenli, oyunlaştırılmış ve doğrulanmış eğitim platformu.",
+      "Öğrenciler, öğretmenler ve veliler için güvenli, oyunlaştırılmış ve nitelikli eğitim platformu.",
     sameAs: verifiedSocialLinks,
     contactPoint: {
       "@type": "ContactPoint",
@@ -82,7 +82,7 @@ export function JsonLd() {
       "2026 ÖSYM Uyumlu YKS TYT, AYT ve YDT Puan Hesaplama",
       "Okul Başarı Puanı (OBP) ve Kırık OBP Hesaplama",
       "e-Okul, YÖK Atlas ve OGM Materyal Entegrasyonları",
-      "Doğrulanmış Öğretmenlerle Soru-Cevap",
+      "Branş Öğretmenlerile Soru-Cevap",
       "Zeka Oyunları Salonu ve Odak Odaları",
       "Veli Takip ve İlerleme Raporları",
     ],
@@ -289,7 +289,7 @@ export function BreadcrumbJsonLd({ items }: { items: BreadcrumbItem[] }) {
 }
 
 /**
- * Doğrulanmış / Herkese Açık İçerik Üreticisi Profil Şeması (Person / EducationalOrganization)
+ * Onaylı / Herkese Açık İçerik Üreticisi Profil Şeması (Person / EducationalOrganization)
  */
 export type CreatorProfileJsonLdProps = {
   name: string;
@@ -335,7 +335,7 @@ export function CreatorProfileJsonLd({
 
 /**
  * Herkese Açık Çözümlü Soru Sayfaları için Google QAPage JSON-LD (P3.3)
- * Öğrenci gizliliği korunur (soru sahibi anonimleştirilir); yalnızca doğrulanmış öğretmen çözümleri indekslenir.
+ * Öğrenci gizliliği korunur (soru sahibi anonimleştirilir); yalnızca branş öğretmeni çözümleri indekslenir.
  */
 export type QaPageJsonLdProps = {
   questionTitle: string;

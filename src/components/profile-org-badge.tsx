@@ -116,11 +116,11 @@ export function ProfileOrgBadge({
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-black text-slate-900">Doğrulanmış Uzman Öğretmen</span>
+              <span className="text-xs font-black text-slate-900">Uzman Branş Öğretmeni</span>
               <span className="rounded-md bg-sky-100 px-1.5 py-0.5 text-[9px] font-black text-sky-700">✓ Onaylı</span>
             </div>
             <p className="text-[11px] font-medium text-slate-600">
-              MEB ve akademik pedagojik kriterleri doğrulanmış Zigo eğitmeni.
+              MEB ve akademik pedagojik kriterleri onaylı Zigo eğitmeni.
             </p>
           </div>
         </div>

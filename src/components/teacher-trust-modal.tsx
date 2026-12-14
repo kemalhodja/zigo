@@ -89,7 +89,7 @@ export function TeacherTrustModal({ teacher, triggerButton }: TeacherTrustModalP
                 </div>
                 <p className="text-xs text-crystal font-bold mt-0.5">{teacher.branch || "Branş Öğretmeni"}</p>
                 <p className="text-[0.65rem] text-slate-400 font-medium mt-0.5">
-                  Doğrulanmış Eğitimci · {teacher.experienceYears || 5}+ Yıl Deneyim
+                  Onaylı Eğitimci · {teacher.experienceYears || 5}+ Yıl Deneyim
                 </p>
               </div>
             </div>
@@ -104,7 +104,7 @@ export function TeacherTrustModal({ teacher, triggerButton }: TeacherTrustModalP
                     <span className="rounded-full bg-emerald-200 px-1.5 py-0.2 text-[9px] font-black text-emerald-800">ONAYLI</span>
                   </p>
                   <p className="text-[0.68rem] text-emerald-800/90 mt-0.5">
-                    {teacher.university ? `${teacher.university} Lisans/Yüksek Lisans` : "YÖK/Üniversite onaylı diploma belgesi doğrulanmıştır."}
+                    {teacher.university ? `${teacher.university} Lisans/Yüksek Lisans` : "YÖK/Üniversite onaylı diploma belgesi onaylıtır."}
                   </p>
                 </div>
               </div>

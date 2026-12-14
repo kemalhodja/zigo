@@ -12,9 +12,9 @@ import { getServerMessages } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Soru & Cevap Platformu | Doğrulanmış Öğretmenlerle Çözümler",
+  title: "Soru & Cevap Platformu | Branş Öğretmenlerile Çözümler",
   description:
-    "Zigo Soru-Cevap: LGS, YKS, Matematik, Fen ve tüm branşlarda yapamadığın soruları sor, doğrulanmış uzman öğretmenlerden adım adım çözümler al.",
+    "Zigo Soru-Cevap: LGS, YKS, Matematik, Fen ve tüm branşlarda yapamadığın soruları sor, uzman branş öğretmenlerinden adım adım çözümler al.",
   keywords: [
     "soru sor",
     "soru çözümü",

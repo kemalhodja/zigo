@@ -74,10 +74,10 @@ export function FeedCard({
             <div className="flex items-center gap-1.5">
               <span className="text-sm font-bold text-slate-900 tracking-tight">{author.name}</span>
               {isEducator && verified && (
-                <span title="Doğrulanmış eğitimci/kurum" className="flex items-center drop-shadow-[0_2px_4px_rgba(59,130,246,0.2)]">
+                <span title="Eğitimci / Kurum" className="flex items-center drop-shadow-[0_2px_4px_rgba(59,130,246,0.2)]">
                   <BadgeCheckIcon 
                     className="h-4 w-4 text-blue-500" 
-                    aria-label="Doğrulanmış hesap"
+                    aria-label="Öğretmen / Kurum hesabı"
                   />
                 </span>
               )}

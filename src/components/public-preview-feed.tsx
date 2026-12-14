@@ -9,7 +9,7 @@ const FALLBACK_POSTS: PublicPreviewTeacherPost[] = [
   {
     id: "fallback-teacher-1",
     authorName: "Ayşe H.",
-    authorRole: "Doğrulanmış Öğretmen",
+    authorRole: "Branş Öğretmeni",
     area: "TYT Matematik",
     title: "Denklem Çözerken İşaret Hatasını Bitiren 25 Saniye Kuralı",
     caption: "Terim taşırken köşeye küçük ok çiz; 1 hafta içinde işlem hatası neredeyse sıfıra iner.",
@@ -21,7 +21,7 @@ const FALLBACK_POSTS: PublicPreviewTeacherPost[] = [
   {
     id: "fallback-teacher-2",
     authorName: "Kerem H.",
-    authorRole: "Doğrulanmış Öğretmen",
+    authorRole: "Branş Öğretmeni",
     area: "AYT Fizik",
     title: "Atışlarda Zaman Tasarrufu Sağlayan 5-15-25 Yöntemi",
     caption: "Her saniye alınan yolları oranlayarak formül ezberlemeden 10 saniyede sonuca ulaşın.",
@@ -45,15 +45,15 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
         <div className="relative z-10 max-w-xl space-y-4">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-300">
             <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-            Canlı Odak Odası · Doğrulanmış Öğretmenler
+            Canlı Odak Odası · Branş Öğretmenleri
           </span>
 
           <h1 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">
-            Odaklan, doğrulanmış öğretmenlerden öğren.
+            Odaklan, branş öğretmenlerinden öğren.
           </h1>
 
           <p className="text-sm font-medium leading-relaxed text-slate-300">
-            Canlı odak bloklarında dikkat dağıtmadan çalış; alanında doğrulanmış öğretmenlerin güncel ders notları ve örnek çözümleriyle ilerle.
+            Canlı odak bloklarında dikkat dağıtmadan çalış; alanında branş öğretmenlerinin güncel ders notları ve örnek çözümleriyle ilerle.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -80,7 +80,7 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-black text-night sm:text-base">
-              Doğrulanmış Öğretmen Akışı
+              Öğretmen Akışı
             </h2>
             <p className="text-xs font-medium text-slate-500">
               Müfredata uygun güncel ders notları ve çözümler

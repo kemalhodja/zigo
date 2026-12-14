@@ -412,7 +412,7 @@ export function AdminUser360View({ initialData }: AdminUser360ViewProps) {
                   </h1>
                   {data.user.is_verified ? (
                     <span className="inline-flex items-center rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-black text-emerald-300 border border-emerald-500/40">
-                      ✓ Doğrulanmış
+                      ✓ Onaylı
                     </span>
                   ) : (
                     <span className="inline-flex items-center rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-black text-amber-300 border border-amber-500/40">

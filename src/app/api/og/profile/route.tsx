@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 export const runtime = "edge";
 
 const ROLE_LABELS: Record<string, string> = {
-  teacher: "Doğrulanmış Öğretmen",
+  teacher: "Branş Öğretmeni",
   education_institution: "Eğitim Kurumu",
   education_platform: "Eğitim Platformu",
   publisher: "Yayınevi",
@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const name = (searchParams.get("name") || "Zigo Eğitmeni").slice(0, 60);
   const roleKey = searchParams.get("role") || "teacher";
-  const roleLabel = ROLE_LABELS[roleKey] || "Doğrulanmış Eğitmen";
+  const roleLabel = ROLE_LABELS[roleKey] || "Branş Eğitmeni";
   const branches = (searchParams.get("branches") || "LGS · YKS · Ders İçerikleri").slice(0, 80);
   const followers = searchParams.get("followers") || "0";
   const posts = searchParams.get("posts") || "0";

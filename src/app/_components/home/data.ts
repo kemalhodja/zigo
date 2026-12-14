@@ -214,8 +214,8 @@ const fetchCachedPublicTeacherPreviewPosts = unstable_cache(
       .slice(0, limit)
       .map((p) => ({
         id: p.id,
-        authorName: p.author?.full_name?.trim() || "Doğrulanmış Öğretmen",
-        authorRole: "Doğrulanmış Öğretmen",
+        authorName: p.author?.full_name?.trim() || "Branş Öğretmeni",
+        authorRole: "Branş Öğretmeni",
         area: displayEducationAreaName(p.area?.area_name) || "Ders Paylaşımı",
         title: p.title ?? null,
         caption: p.caption ?? "",

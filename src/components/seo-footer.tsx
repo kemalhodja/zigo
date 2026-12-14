@@ -39,7 +39,7 @@ export function SeoFooter() {
               </li>
               <li>
                 <Link href="/explore" className="transition hover:text-indigo-600">
-                  Doğrulanmış Öğretmen Akışı
+                  Öğretmen Akışı
                 </Link>
               </li>
               <li>
@@ -195,7 +195,7 @@ export function SeoFooter() {
             © {new Date().getFullYear()} Zigo Eğitim Teknolojileri A.Ş. Tüm hakları saklıdır.
           </p>
           <p className="text-[11px]">
-            Odak odası ve doğrulanmış öğretmen topluluğu
+            Odak odası ve branş öğretmeni topluluğu
           </p>
         </div>
       </div>

@@ -137,7 +137,7 @@ export default async function StorePage({ searchParams }: StorePageProps) {
             <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[0.62rem] font-black uppercase tracking-wider text-violet-700">
               📚 Yayıncı & Kurumsal Dijital Kaynaklar
             </span>
-            <h3 className="mt-1 text-base font-black text-night">Doğrulanmış Soru Bankaları & Yaprak Testler</h3>
+            <h3 className="mt-1 text-base font-black text-night">Özgün Soru Bankaları & Yaprak Testler</h3>
           </div>
         </div>
 

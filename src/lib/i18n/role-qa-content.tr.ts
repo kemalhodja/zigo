@@ -7,7 +7,7 @@ export const roleQaContentTr: Record<RoleQaRole, RoleQaSection[]> = {
       items: [
         { id: "student-register", text: "/auth'tan kayıt ol ve en az bir eğitim alanıyla /onboarding'i tamamla.", href: "/auth" },
         { id: "student-feed", text: "Ana akış yalnızca seçili alanlardaki gönderi ve hikayeleri gösterir.", href: "/" },
-        { id: "student-follow", text: "Akış, Dersler veya Keşfet'ten doğrulanmış öğretmenleri takip et.", href: "/explore?format=teachers" },
+        { id: "student-follow", text: "Akış, Dersler veya Keşfet'ten branş öğretmenlerini takip et.", href: "/explore?format=teachers" },
         { id: "student-engage", text: "Eşleşen gönderilerde beğen, kaydet ve yorum yap; yorumlar gösterilmeden moderasyondan geçer.", href: "/" },
         { id: "student-collections", text: "Kaydedilen gönderiler /collections Akıllı Koleksiyonlar'da görünür.", href: "/collections" },
       ],

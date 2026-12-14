@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: AreaLandingPageProps): Promis
   }
   return {
     title: `${area.area_name} · Zigo`,
-    description: `${area.area_name} için doğrulanmış öğretmen içerikleri, kısa dersler ve quizler.`,
+    description: `${area.area_name} için branş öğretmeni içerikleri, kısa dersler ve quizler.`,
     alternates: {
       canonical: `/areas/${slug}`,
     },
@@ -43,7 +43,7 @@ export default async function AreaLandingPage({ params }: AreaLandingPageProps) 
       <h1 className="zigo-display font-black text-night">{area.area_name}</h1>
       <p className="text-sm font-semibold leading-6 text-slate-600">
         {area.age_group ? `${area.age_group} · ` : ""}
-        Doğrulanmış öğretmen içerikleri, Match-Feed ve mikro öğrenme.
+        Onaylı öğretmen içerikleri, Match-Feed ve mikro öğrenme.
       </p>
       <div className="flex flex-wrap gap-3">
         <Link className="tap-scale zigo-cta rounded-xl px-4 py-3 text-sm font-black text-white" href="/auth">

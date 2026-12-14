@@ -71,7 +71,7 @@ export async function createPrivateLessonPost(
   // 4. Otomatik Güvenlik & Moderasyon Denetimi
   const moderatedDescription = await assertModeratedTextAsync(input.description);
 
-  // 5. Veritabanına kayıt (Doğrulanmış ve moderasyonu geçmiş ilan anında 'open' olarak yayına girer)
+  // 5. Veritabanına kayıt (Onaylı ve moderasyonu geçmiş ilan anında 'open' olarak yayına girer)
   const { data: inserted, error: insertError } = await looseFrom<PrivateLessonPostWithDetails>(
     supabase,
     "private_lesson_posts",

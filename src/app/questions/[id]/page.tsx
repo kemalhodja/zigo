@@ -107,7 +107,7 @@ export async function generateMetadata({ params }: PublicQuestionPageProps): Pro
 
   return {
     title: `${question.title} — ${areaName} Çözümlü Soru | Zigo`,
-    description: `${areaName} sorusu ve doğrulanmış Zigo öğretmeni çözümü: ${firstAnswerSnippet}`,
+    description: `${areaName} sorusu ve Zigo branş öğretmeni çözümü: ${firstAnswerSnippet}`,
     alternates: {
       canonical: `/questions/${question.id}`,
     },
@@ -145,7 +145,7 @@ export default async function PublicQuestionPage({ params }: PublicQuestionPageP
         answers={answers.map((ans) => ({
           text: ans.content,
           dateCreated: ans.created_at,
-          authorName: ans.teacher?.full_name || "Doğrulanmış Zigo Öğretmeni",
+          authorName: ans.teacher?.full_name || "Zigo Branş Öğretmeni",
           authorUrl: ans.teacher_id ? `${SITE_URL}/profile/${ans.teacher_id}` : undefined,
         }))}
         dateCreated={question.created_at}
@@ -200,7 +200,7 @@ export default async function PublicQuestionPage({ params }: PublicQuestionPageP
       {/* Verified Teacher Answers */}
       <section id="cozum" className="space-y-3">
         <h2 className="px-1 text-sm font-black uppercase tracking-wider text-slate-500">
-          Doğrulanmış Öğretmen Çözümü ({answers.length})
+          Branş Öğretmeni Çözümü ({answers.length})
         </h2>
 
         {answers.map((answer, idx) => (
@@ -228,7 +228,7 @@ export default async function PublicQuestionPage({ params }: PublicQuestionPageP
                     {answer.teacher?.is_verified && <VerifiedBadge className="size-4" />}
                   </div>
                   <p className="text-[11px] font-semibold text-slate-500">
-                    Doğrulanmış Öğretmen · {new Date(answer.created_at).toLocaleDateString("tr-TR")}
+                    Branş Öğretmeni · {new Date(answer.created_at).toLocaleDateString("tr-TR")}
                   </p>
                 </div>
               </Link>
@@ -250,7 +250,7 @@ export default async function PublicQuestionPage({ params }: PublicQuestionPageP
       <section className="rounded-3xl bg-gradient-to-br from-night via-violet-950 to-crystal p-6 text-center text-white shadow-lg">
         <h2 className="text-lg font-black">Senin de takıldığın bir soru mu var?</h2>
         <p className="mx-auto mt-1.5 max-w-md text-xs font-semibold text-white/80">
-          Sorunun fotoğrafını çekip Zigo&apos;ya yükle; doğrulanmış branş öğretmenleri adım adım çözsün.
+          Sorunun fotoğrafını çekip Zigo&apos;ya yükle; onaylı branş öğretmenleri adım adım çözsün.
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Link

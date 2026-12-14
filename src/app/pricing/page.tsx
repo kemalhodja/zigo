@@ -93,7 +93,7 @@ const ROLE_PLANS = {
     monthly: SUBSCRIPTION_LIST_PRICES.platform.monthly,
     yearly: SUBSCRIPTION_LIST_PRICES.platform.yearly,
     features: [
-      "Dijital platform vitrini ve doğrulanmış rozet",
+      "Dijital platform vitrini ve resmi rozet",
       "Çok branşlı içerik ve abonelik yönetimi",
       "Match-Feed hedef kitle erişimi",
       "Kurumsal raporlama ve entegrasyon altyapısı",

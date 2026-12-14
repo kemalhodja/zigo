@@ -156,7 +156,7 @@ export async function POST(request: Request) {
     }
 
     if (!isAdmin && profile.role === "teacher" && !profile.is_verified) {
-      return NextResponse.json({ error: "Medya paylaşımı için öğretmen hesabınızın doğrulanmış olması gerekir." }, { status: 403 });
+      return NextResponse.json({ error: "Medya paylaşımı için öğretmen hesabınızın onaylı olması gerekir." }, { status: 403 });
     }
 
     // A carousel may contain up to 10 assets. Keep a meaningful abuse guard while

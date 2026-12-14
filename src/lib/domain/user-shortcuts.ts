@@ -352,7 +352,7 @@ export function getShortcutCatalogForRole(
         id: "find-teacher",
         href: "/teacher/lessons",
         label: "Özel Ders Bul",
-        description: "Doğrulanmış öğretmenlere talep gönder",
+        description: "Onaylı öğretmenlere talep gönder",
         icon: "message",
         color: "amber",
       },
