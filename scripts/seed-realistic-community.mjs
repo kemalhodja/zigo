@@ -441,6 +441,106 @@ async function renderDiagramWebp({ badge, title, diagramType, captionLine, subPo
       <ellipse cx="410" cy="505" rx="32" ry="16" fill="#f59e0b"/>
       <text x="415" y="550" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#065f46">Kloroplast &amp; Mitokondri</text>
     `;
+  } else if (diagramType === "unit_circle") {
+    diagramSvg = `
+      <line x1="170" y1="455" x2="510" y2="455" stroke="#64748b" stroke-width="3"/>
+      <line x1="340" y1="305" x2="340" y2="605" stroke="#64748b" stroke-width="3"/>
+      <circle cx="340" cy="455" r="115" fill="${p.bg2}" fill-opacity="0.08" stroke="${p.bg2}" stroke-width="5"/>
+      <line x1="340" y1="455" x2="421" y2="374" stroke="#e11d48" stroke-width="5"/>
+      <line x1="421" y1="374" x2="421" y2="455" stroke="#0d9488" stroke-width="4" stroke-dasharray="5,4"/>
+      <circle cx="421" cy="374" r="7" fill="#e11d48"/>
+      <text x="432" y="366" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#e11d48">(cos θ, sin θ)</text>
+      <text x="380" y="482" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="${p.bg1}">cos θ</text>
+      <text x="432" y="422" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#0d9488">sin θ</text>
+      <text x="340" y="330" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#475569">r = 1 Birim Çember</text>
+    `;
+  } else if (diagramType === "venn") {
+    diagramSvg = `
+      <rect x="175" y="330" width="330" height="240" rx="22" fill="#f8fafc" stroke="#94a3b8" stroke-width="4"/>
+      <circle cx="290" cy="450" r="88" fill="#6366f1" fill-opacity="0.22" stroke="#4f46e5" stroke-width="5"/>
+      <circle cx="390" cy="450" r="88" fill="#10b981" fill-opacity="0.22" stroke="#059669" stroke-width="5"/>
+      <text x="235" y="455" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="900" fill="#312e81">A</text>
+      <text x="435" y="455" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="900" fill="#064e3b">B</text>
+      <text x="340" y="455" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="900" fill="#0f172a">A∩B</text>
+      <text x="478" y="360" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#475569">E (Evrensel)</text>
+    `;
+  } else if (diagramType === "circuit") {
+    diagramSvg = `
+      <rect x="200" y="355" width="280" height="190" rx="14" fill="none" stroke="#334155" stroke-width="5"/>
+      <rect x="290" y="336" width="100" height="38" rx="8" fill="${p.bg2}"/>
+      <text x="340" y="362" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#ffffff">R₁  +  R₂</text>
+      <rect x="305" y="525" width="70" height="40" rx="8" fill="#e11d48"/>
+      <text x="340" y="552" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#ffffff">V (Pil)</text>
+      <text x="180" y="455" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#0284c7">I ↑</text>
+      <text x="340" y="455" text-anchor="middle" font-family="Consolas, monospace" font-size="30" font-weight="900" fill="${p.bg1}">V = I · R</text>
+    `;
+  } else if (diagramType === "ph_scale") {
+    diagramSvg = `
+      <defs>
+        <linearGradient id="phg" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#ef4444"/>
+          <stop offset="48%" stop-color="#eab308"/>
+          <stop offset="52%" stop-color="#22c55e"/>
+          <stop offset="100%" stop-color="#3b82f6"/>
+        </linearGradient>
+      </defs>
+      <rect x="175" y="420" width="330" height="44" rx="22" fill="url(#phg)"/>
+      <line x1="340" y1="395" x2="340" y2="488" stroke="#0f172a" stroke-width="5"/>
+      <text x="180" y="505" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#dc2626">0 (Asit • H⁺)</text>
+      <text x="340" y="382" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="900" fill="#16a34a">7 (Nötr)</text>
+      <text x="500" y="505" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#2563eb">14 (Baz • OH⁻)</text>
+    `;
+  } else if (diagramType === "earth_layers") {
+    diagramSvg = `
+      <circle cx="340" cy="455" r="126" fill="#0ea5e9" fill-opacity="0.18" stroke="#0284c7" stroke-width="5"/>
+      <circle cx="340" cy="455" r="96" fill="#f97316" fill-opacity="0.75"/>
+      <circle cx="340" cy="455" r="56" fill="#facc15"/>
+      <circle cx="340" cy="455" r="24" fill="#ef4444"/>
+      <text x="340" y="462" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="900" fill="#ffffff">Çekirdek</text>
+      <text x="340" y="380" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" fill="#ffffff">Manto</text>
+      <text x="340" y="316" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" fill="#0369a1">Yer Kabuğu (Litosfer)</text>
+    `;
+  } else if (diagramType === "sentence_tree") {
+    diagramSvg = `
+      <rect x="260" y="335" width="160" height="52" rx="14" fill="${p.bg2}"/>
+      <text x="340" y="368" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800" fill="#ffffff">YÜKLEM</text>
+      <line x1="340" y1="387" x2="225" y2="465" stroke="#64748b" stroke-width="4"/>
+      <line x1="340" y1="387" x2="340" y2="465" stroke="#64748b" stroke-width="4"/>
+      <line x1="340" y1="387" x2="455" y2="465" stroke="#64748b" stroke-width="4"/>
+      <rect x="165" y="465" width="120" height="50" rx="12" fill="#e0e7ff" stroke="#4f46e5" stroke-width="3"/>
+      <text x="225" y="497" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#312e81">Özne</text>
+      <rect x="295" y="465" width="90" height="50" rx="12" fill="#dcfce7" stroke="#059669" stroke-width="3"/>
+      <text x="340" y="497" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#064e3b">Nesne</text>
+      <rect x="395" y="465" width="125" height="50" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="3"/>
+      <text x="457" y="497" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#78350f">Tümleç</text>
+    `;
+  } else if (diagramType === "tense_line") {
+    diagramSvg = `
+      <line x1="175" y1="455" x2="505" y2="455" stroke="${p.bg2}" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="220" cy="455" r="14" fill="#e11d48"/>
+      <circle cx="340" cy="455" r="16" fill="#059669"/>
+      <circle cx="460" cy="455" r="14" fill="#0284c7"/>
+      <text x="220" y="422" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#e11d48">PAST (V2)</text>
+      <text x="340" y="422" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#059669">NOW (V1)</text>
+      <text x="460" y="422" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#0284c7">FUTURE</text>
+      <path d="M 220 475 Q 280 535 340 475" fill="none" stroke="#7c3aed" stroke-width="4" stroke-dasharray="5,4"/>
+      <text x="280" y="542" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" fill="#7c3aed">Present Perfect (have V3)</text>
+    `;
+  } else if (diagramType === "music_staff") {
+    diagramSvg = `
+      <line x1="175" y1="385" x2="505" y2="385" stroke="#334155" stroke-width="3"/>
+      <line x1="175" y1="415" x2="505" y2="415" stroke="#334155" stroke-width="3"/>
+      <line x1="175" y1="445" x2="505" y2="445" stroke="#334155" stroke-width="3"/>
+      <line x1="175" y1="475" x2="505" y2="475" stroke="#334155" stroke-width="3"/>
+      <line x1="175" y1="505" x2="505" y2="505" stroke="#334155" stroke-width="3"/>
+      <circle cx="245" cy="475" r="14" fill="${p.bg2}"/>
+      <line x1="258" y1="475" x2="258" y2="395" stroke="${p.bg2}" stroke-width="5"/>
+      <circle cx="330" cy="445" r="14" fill="#e11d48"/>
+      <line x1="343" y1="445" x2="343" y2="365" stroke="#e11d48" stroke-width="5"/>
+      <circle cx="415" cy="415" r="14" fill="#059669"/>
+      <line x1="428" y1="415" x2="428" y2="335" stroke="#059669" stroke-width="5"/>
+      <text x="198" y="460" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="900" fill="${p.bg1}">4/4</text>
+    `;
   } else {
     diagramSvg = `
       <circle cx="340" cy="455" r="105" fill="none" stroke="#e2e8f0" stroke-width="18"/>
@@ -494,6 +594,7 @@ const PHOTO_SOURCES = {
   biology_microscope: join(ARTIFACT_DIR, "biology_microscope_1797201255704.jpg"),
   history_map: join(ARTIFACT_DIR, "history_map_1797201256162.jpg"),
   campus_library: join(ARTIFACT_DIR, "campus_library_1797201258261.jpg"),
+  kpss_study_planner: join(ARTIFACT_DIR, "kpss_study_planner_jpg_1797208821049.jpg"),
 };
 
 // ── 40 Realistic Turkish Community Profiles ───────────────────────────────────
@@ -3536,6 +3637,567 @@ const POSTS = [
       ],
       note: "Soruda 'en az' geçiyorsa tümenden (1 - istenmeyen) gitmek çok hızlıdır!",
       palette: "indigo",
+    },
+  },
+
+  // ── +24 Brand-New Teacher Posts with Diverse Subject-Matched Visuals ──────
+  {
+    authorKey: "teacher_kpss",
+    areaName: "KPSS Genel Yetenek",
+    title: "KPSS & YKS İçin Haftalık Çalışma Planlayıcısı Nasıl Kurulur?",
+    caption:
+      "Kronometreyle 25 dakikalık odak blokları kurup renkli ayraçlarla tekrar günlerinizi işaretleyin. Plansız 5 saat yerine planlı 2,5 saat çok daha yüksek net getirir!",
+    postType: "normal",
+    targetGrade: "Hepsi (Tüm Sınıflar)",
+    daysAgo: 0,
+    hour: 8,
+    visual: { type: "photo", photoKey: "kpss_study_planner" },
+  },
+  {
+    authorKey: "teacher_mat_yks",
+    areaName: "AYT Matematik",
+    title: "Birim Çemberde Trigonometri İşaretleri ve (cos θ, sin θ)",
+    caption:
+      "Birim çemberde x ekseni kosinüsü, y ekseni sinüsü verir! 'Bütün Sınıf Kara Tahtada Coşar' yerine doğrudan (x, y) koordinat işaretlerinden tüm bölgeleri 2 saniyede çıkarabilirsiniz.",
+    postType: "micro",
+    targetGrade: "11. Sınıf",
+    daysAgo: 0,
+    hour: 9,
+    visual: {
+      type: "diagram",
+      badge: "AYT Matematik • Trigonometri",
+      title: "Birim Çemberde (cos θ, sin θ) Okuma",
+      diagramType: "unit_circle",
+      subPoints: [
+        "x ekseni → cos θ değeridir",
+        "y ekseni → sin θ değeridir",
+        "cos²θ + sin²θ = 1 (Pisagor)",
+      ],
+      captionLine: "Koordinat düzleminin işaretlerini bilmek tüm trigonometrik işaretleri çözer!",
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "teacher_mat_lgs",
+    areaName: "9. Sınıf Matematik",
+    title: "Kümeler: Venn Şeması ile Problem Çözümü",
+    caption:
+      "Sınıf problemlerinde 'her iki dersi de sevenler' (A∩B) her zaman kesişim bölgesinden başlanarak yerleştirilir. Venn şeması çizmek işlem hatasını sıfırlar!",
+    postType: "micro",
+    targetGrade: "9. Sınıf",
+    daysAgo: 0,
+    hour: 10,
+    visual: {
+      type: "diagram",
+      badge: "9. Sınıf Matematik • Kümeler",
+      title: "Venn Şeması & Birleşim Kuralı",
+      diagramType: "venn",
+      subPoints: [
+        "s(A∪B) = s(A) + s(B) - s(A∩B)",
+        "Yerleştirmeye daima kesişimden (A∩B) başla",
+        "Dışarıda kalanlar Evrensel kümededir",
+      ],
+      captionLine: "Kesişim bölgesini iki kez saymamak için s(A∩B)'yi çıkarmayı unutma!",
+      palette: "violet",
+    },
+  },
+  {
+    authorKey: "teacher_fizik",
+    areaName: "YKS Fizik",
+    title: "Ohm Yasası ve Elektrik Devrelerinde Akım Dağılımı",
+    caption:
+      "Seri bağlı dirençlerde akım (I) aynıdır, voltaj paylaşılır; paralel bağlı kollarda ise voltaj (V) aynıdır, akım dirençle ters orantılı dağılır!",
+    postType: "micro",
+    targetGrade: "10. Sınıf",
+    daysAgo: 0,
+    hour: 11,
+    visual: {
+      type: "diagram",
+      badge: "TYT Fizik • Elektrik",
+      title: "Elektrik Devresi ve Ohm Yasası (V = I·R)",
+      diagramType: "circuit",
+      subPoints: [
+        "Seri bağlama: R_eş = R₁ + R₂",
+        "Paralel bağlama: 1/R_eş = 1/R₁ + 1/R₂",
+        "V = I · R (Volt = Amper × Ohm)",
+      ],
+      captionLine: "Paralel kollarda direnci küçük olan koldan daha büyük akım geçer!",
+      palette: "sky",
+    },
+  },
+  {
+    authorKey: "teacher_kimya",
+    areaName: "LGS Fen Bilimleri",
+    title: "pH Ölçeği: Asitler, Bazlar ve Günlük Hayat Örnekleri",
+    caption:
+      "pH 0-7 arası asit (limon, sirke, mide asidi; turnusolu kırmızıya çevirir), pH 7-14 arası bazdır (sabun, deterjan, kabartma tozu; turnusolu maviye çevirir).",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 0,
+    hour: 12,
+    visual: {
+      type: "diagram",
+      badge: "Fen & Kimya • pH Ölçeği",
+      title: "pH 0 - 14 Asit ve Baz Skalası",
+      diagramType: "ph_scale",
+      subPoints: [
+        "pH < 7 → Asit (H⁺ iyonu, ekşi tat)",
+        "pH = 7 → Nötr (Saf su, tuz)",
+        "pH > 7 → Baz (OH⁻ iyonu, kaygan his)",
+      ],
+      captionLine: "pH 0'a yaklaştıkça asitlik, 14'e yaklaştıkça bazlık kuvveti artar!",
+      palette: "emerald",
+    },
+  },
+  {
+    authorKey: "teacher_cografya",
+    areaName: "YKS Coğrafya",
+    title: "Dünya'nın İç Yapısı: Yer Kabuğu, Manto ve Çekirdek",
+    caption:
+      "Deprem, volkanizma ve dağ oluşumu gibi iç kuvvetlerin kaynağı Manto'daki konveksiyonel akımlardır. Yer kabuğundan çekirdeğe indikçe sıcaklık, basınç ve yoğunluk artar!",
+    postType: "micro",
+    targetGrade: "10. Sınıf",
+    daysAgo: 1,
+    hour: 9,
+    visual: {
+      type: "diagram",
+      badge: "TYT Coğrafya • İç Kuvvetler",
+      title: "Dünya'nın Katmanları & İç Kuvvetler",
+      diagramType: "earth_layers",
+      subPoints: [
+        "Yer Kabuğu: Sial (kıtasal) ve Sima (okyanusal)",
+        "Manto: İç kuvvetlerin enerji kaynağı",
+        "Çekirdek: En sıcak ve en yoğun katman",
+      ],
+      captionLine: "Yerin derinliklerine inildikçe sıcaklık ve yoğunluk sürekli artar.",
+      palette: "amber",
+    },
+  },
+  {
+    authorKey: "teacher_turkce",
+    areaName: "LGS Türkçe",
+    title: "Cümle Çözümlemede Yüklem Merkezli Öge Ağacı",
+    caption:
+      "Her cümlenin kalbi Yüklem'dir! Yüklemi doğru bulduktan sonra 'kim/ne' ile Özneyi, 'neyi/kimi' ile Nesneyi, 'nerede/nasıl/ne zaman' ile Tümleçleri ağaca bağlayın.",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 1,
+    hour: 10,
+    visual: {
+      type: "diagram",
+      badge: "Türkçe • Söz Dizimi",
+      title: "Yüklem Merkezli Cümle Ögeleri",
+      diagramType: "sentence_tree",
+      subPoints: [
+        "1. Adım: Yüklemi (fiil/ek-fiil) bul",
+        "2. Adım: Özneyi (kim/ne) sor",
+        "3. Adım: Nesne & Tümleçleri ayır",
+      ],
+      captionLine: "Tüm sorular daima YÜKLEM'e sorulur; tamlamalar asla bölünmez!",
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "teacher_ingilizce",
+    areaName: "9-12. Sınıf İngilizce",
+    title: "Zaman Çizgisi Üzerinde İngilizce Tense Mantığı",
+    caption:
+      "İngilizce zamanları tek tek ezberlemek yerine zaman çizgisi üzerinde konumlandırın: Geçmişte bitmişse Past (V2), geçmişten bugüne uzanıyorsa Present Perfect (have/has V3)!",
+    postType: "micro",
+    targetGrade: "9. Sınıf",
+    daysAgo: 1,
+    hour: 13,
+    visual: {
+      type: "diagram",
+      badge: "İngilizce • Zaman Çizgisi",
+      title: "Zaman Çizgisinde Tense Haritası",
+      diagramType: "tense_line",
+      subPoints: [
+        "Past Simple: Geçmişte kesin zamanda bitti",
+        "Present Perfect: Geçmiş → Şimdi bağlantısı",
+        "Future (will / going to): Gelecek planı",
+      ],
+      captionLine: "Zaman zarflarına (yesterday vs since/for) bakarak doğru zamanı seç!",
+      palette: "teal",
+    },
+  },
+  {
+    authorKey: "teacher_muzik",
+    areaName: "5-8. Sınıf Müzik",
+    title: "Dizek Üzerinde Nota Değerleri ve 4/4'lük Ritim",
+    caption:
+      "4/4'lük ölçüde her ölçü içinde toplam 4 vuruş bulunur. Birlik nota 4, ikilik nota 2, dörtlük nota 1 vuruş değerindedir.",
+    postType: "micro",
+    targetGrade: "5. Sınıf",
+    daysAgo: 2,
+    hour: 11,
+    visual: {
+      type: "diagram",
+      badge: "Müzik • Temel Teori",
+      title: "Dizek ve 4/4 Ölçü Birimi",
+      diagramType: "music_staff",
+      subPoints: [
+        "Dizek 5 paralel çizgi ve 4 aralıktan oluşur",
+        "Sol anahtarı 2. çizgiden (Sol) başlar",
+        "4/4 ölçüde her bölmede 4 dörtlük vuruş vardır",
+      ],
+      captionLine: "Ritim duygusu matematikteki kesirler (1/2, 1/4, 1/8) ile birebir örtüşür!",
+      palette: "rose",
+    },
+  },
+  {
+    authorKey: "teacher_geometri",
+    areaName: "AYT Matematik",
+    title: "Çemberde Açı Kuralları: Merkez Açı vs Çevre Açı",
+    caption:
+      "Merkez açı gördüğü yayın ölçüsüne eşittir; çevre açı ise gördüğü yayın tam yarısıdır! Çapı gören çevre açı her zaman 90°'dir.",
+    postType: "micro",
+    targetGrade: "11. Sınıf",
+    daysAgo: 1,
+    hour: 15,
+    visual: {
+      type: "formula",
+      badge: "Geometri • Çemberde Açı",
+      title: "Çemberde En Çok Kullanılan 4 Açı Kuralı",
+      formulas: [
+        { label: "Merkez Açı", expr: "α = Gördüğü Yay (AB)" },
+        { label: "Çevre Açı", expr: "β = Gördüğü Yay / 2" },
+        { label: "Çapı Gören Çevre Açı", expr: "∠ACB = 90°  (AB çap ise)" },
+        { label: "Kirişler Dörtgeni", expr: "Karşılıklı Açılar Toplamı = 180°" },
+      ],
+      note: "Aynı yayı gören çevre açıların ölçüleri her zaman birbirine eşittir!",
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "teacher_biyoloji",
+    areaName: "AYT Biyoloji",
+    title: "Protein Sentezi: Transkripsiyon ve Translasyon Adımları",
+    caption:
+      "DNA'daki genetik şifreden mRNA sentezlenmesi (transkripsiyon) çekirdekte, mRNA'nın ribozomda okunup proteine dönüşmesi (translasyon) sitoplazmada gerçekleşir.",
+    postType: "normal",
+    targetGrade: "12. Sınıf",
+    daysAgo: 2,
+    hour: 14,
+    visual: {
+      type: "timeline",
+      badge: "AYT Biyoloji • Protein Sentezi",
+      title: "DNA'dan Proteine 4 Adımlı Akış",
+      steps: [
+        { stepTitle: "1. Transkripsiyon (Çekirdek)", desc: "DNA'nın anlamlı zincirinden mRNA sentezlenir" },
+        { stepTitle: "2. mRNA Çıkışı", desc: "mRNA çekirdek porlarından sitoplazmadaki ribozoma geçer" },
+        { stepTitle: "3. tRNA Eşleşmesi", desc: "mRNA kodonları ile tRNA antikodonları eşleşir" },
+        { stepTitle: "4. Translasyon (Peptit Bağı)", desc: "Amino asitler birleşir, stop kodonunda sentez biter" },
+      ],
+      palette: "emerald",
+    },
+  },
+  {
+    authorKey: "teacher_edebiyat",
+    areaName: "AYT Edebiyat",
+    title: "Edebi Sanatlar: Teşbih, İstiare, Mecaz-ı Mürsel ve Kinaye",
+    caption:
+      "Benzeyen ve kendisine benzetilenin ikisi de varsa Teşbih, sadece biri varsa İstiare olur! Kinaye ise bir sözü hem gerçek hem mecaz anlama gelecek şekilde kullanmaktır.",
+    postType: "micro",
+    targetGrade: "10. Sınıf",
+    daysAgo: 2,
+    hour: 16,
+    visual: {
+      type: "comparison",
+      badge: "Edebiyat • Söz Sanatları",
+      title: "Teşbih vs İstiare Nasıl Ayırt Edilir?",
+      leftTitle: "TEŞBİH (Benzetme)",
+      leftItems: [
+        "Benzeyen VE benzetilen ikisi de var",
+        "Örn: 'Aslan gibi cesur asker'",
+        "Benzetme edatı (gibi) olabilir",
+        "Güçlü olan özellik vurgulanır",
+      ],
+      rightTitle: "İSTİARE (Eğretileme)",
+      rightItems: [
+        "Sadece biri söylenir, diğeri gizli",
+        "Açık istiare: 'Aslanlar cephede'",
+        "Kapalı istiare: 'Yürek kan ağlıyor'",
+        "Mecaz anlam üzerine kurulur",
+      ],
+      palette: "amber",
+    },
+  },
+  {
+    authorKey: "teacher_tarih",
+    areaName: "YKS Tarih",
+    title: "Atatürk İlkeleri ve İnkılaplarla Eşleşmesi",
+    caption:
+      "Saltanatın kaldırılması ve TBMM'nin açılması Cumhuriyetçilik; Tevhid-i Tedrisat ve Harf İnkılabı Halkçılık/Laiklik/İnkılapçılık ile doğrudan bağlantılıdır.",
+    postType: "micro",
+    targetGrade: "12. Sınıf",
+    daysAgo: 3,
+    hour: 11,
+    visual: {
+      type: "card",
+      badge: "İnkılap Tarihi • 6 İlke",
+      title: "Atatürk İlkeleri Anahtar Kelime Rehberi",
+      bullets: [
+        "Cumhuriyetçilik: Seçim, oy, milli egemenlik, meclis",
+        "Milliyetçilik: Bağımsızlık, Türk dili/tarihi, Misak-ı Milli",
+        "Halkçılık: Eşitlik, sosyal devlet, ayrıcalıksız toplum",
+        "Laiklik: Din-devlet ayrımı, akıl ve bilim rehberliği",
+      ],
+      palette: "rose",
+    },
+  },
+  {
+    authorKey: "teacher_felsefe",
+    areaName: "Felsefe ve Mantık",
+    title: "Varlık Felsefesi (Ontoloji) ve Ahlak Felsefesi Temelleri",
+    caption:
+      "Sokrates'e göre bilgi erdemdir ve kimse bilerek kötülük yapmaz; Kant ise ahlaki eylemin çıkara değil 'ödev' bilincine dayanması gerektiğini savunur.",
+    postType: "micro",
+    targetGrade: "11. Sınıf",
+    daysAgo: 3,
+    hour: 13,
+    visual: {
+      type: "quote_tip",
+      badge: "Felsefe • Etik & Ödev",
+      bigStat: "ÖDEV",
+      statLabel: "Kant'ın koşulsuz ahlak yasası",
+      quote: "Eylemin sonucu çıkar sağladığı için değil, insanlık onuruna ve ödev bilincine uygun olduğu için değerlidir.",
+      footer: "Pelin Eren • Felsefe Grubu",
+      palette: "violet",
+    },
+  },
+  {
+    authorKey: "teacher_almanca",
+    areaName: "5-8. Sınıf Almanca",
+    title: "Almancada Günlük Selamlaşma ve Kendini Tanıtma Kalıpları",
+    caption:
+      "Ich heiße..., Ich komme aus..., Ich wohne in... kalıplarını yüksek sesle tekrar ederek ilk dersten itibaren akıcı konuşmaya başlayabilirsiniz.",
+    postType: "micro",
+    targetGrade: "6. Sınıf",
+    daysAgo: 4,
+    hour: 10,
+    visual: {
+      type: "card",
+      badge: "Almanca • Konuşma Başlangıcı",
+      title: "İlk 4 Temel Almanca İletişim Kalıbı",
+      bullets: [
+        "Guten Morgen / Hallo! (Günaydın / Merhaba!)",
+        "Wie heißt du? — Ich heiße ... (Adın ne?)",
+        "Woher kommst du? — Ich komme aus der Türkei.",
+        "Wie geht es dir? — Danke, mir geht es gut!",
+      ],
+      palette: "sky",
+    },
+  },
+  {
+    authorKey: "teacher_sinif",
+    areaName: "2. Sınıf Matematik",
+    title: "Çarpım Tablosunu Ezberlemeden Ritmik Saymayla Öğrenme",
+    caption:
+      "2'şer, 3'er, 4'er ve 5'er ritmik sayma oyunlarıyla çarpım tablosunun mantığını kavrayan 2. sınıf öğrencileri çarpma işlemini asla unutmaz.",
+    postType: "micro",
+    targetGrade: "2. Sınıf",
+    daysAgo: 3,
+    hour: 15,
+    visual: {
+      type: "quote_tip",
+      badge: "İlkokul Matematik • Ritmik",
+      bigStat: "3×4",
+      statLabel: "3 tane 4'ün toplamı = 12",
+      quote: "Çarpma işlemi, aynı sayının tekrarlı toplamının kısa yoludur. Ezberden önce ritmik sayma ile mantığı kur!",
+      footer: "Esra Demirbaş • Sınıf Öğretmeni",
+      palette: "amber",
+    },
+  },
+  {
+    authorKey: "teacher_bilisim",
+    areaName: "Lise Kodlama",
+    title: "Temel Web Geliştirme: HTML, CSS ve JavaScript Görevleri",
+    caption:
+      "Bir web sayfasını insana benzetirsek: HTML iskelettir (yapı), CSS kıyafet ve görünümdür (tasarım), JavaScript ise kas ve beyindir (etkileşim)!",
+    postType: "micro",
+    targetGrade: "9. Sınıf",
+    daysAgo: 2,
+    hour: 17,
+    visual: {
+      type: "timeline",
+      badge: "Bilişim • Web Teknolojileri",
+      title: "Web Sayfasının 3 Temel Katmanı",
+      steps: [
+        { stepTitle: "HTML (İskelet)", desc: "Başlık, paragraf, buton ve görsellerin yapısını oluşturur" },
+        { stepTitle: "CSS (Görünüm)", desc: "Renk, yazı tipi, boşluk ve mobil uyumlu düzeni sağlar" },
+        { stepTitle: "JavaScript (Etkileşim)", desc: "Tıklama, form kontrolü ve dinamik veri akışını yönetir" },
+        { stepTitle: "Proje Pratiği", desc: "Küçük bir yapılacaklar listesi yaparak 3'ünü birleştir" },
+      ],
+      palette: "sky",
+    },
+  },
+  {
+    authorKey: "teacher_ozelegitim",
+    areaName: "İlkokul Okuma-Yazma",
+    title: "Dikkat ve Görsel Algıyı Güçlendiren 5 Dakikalık Ev Oyunları",
+    caption:
+      "Fark bulma, hafıza kartı eşleştirme ve yönerge takip oyunları çocukların okuma sırasındaki satır atlama sorununu azaltır.",
+    postType: "micro",
+    targetGrade: "1. Sınıf",
+    daysAgo: 4,
+    hour: 14,
+    visual: {
+      type: "card",
+      badge: "Özel Eğitim • Dikkat",
+      title: "Günde 5 Dakikalık Dikkat Egzersizleri",
+      bullets: [
+        "İki resim arasındaki 5 farkı süre tutmadan buldur",
+        "2 adımlı sesli yönerge ver ('Kalemi al ve masaya koy')",
+        "Hafıza kartlarıyla görsel eşleştirme oyunu oyna",
+        "Her oturumda mutlaka olumlu geri bildirim ver",
+      ],
+      palette: "teal",
+    },
+  },
+  {
+    authorKey: "teacher_pdr",
+    areaName: "Veli: Sınav Dönemi Desteği",
+    title: "Sınav Öncesi Veli İletişiminde Yapılması ve Kaçınılması Gerekenler",
+    caption:
+      "Çocuğunuza 'Kaç net yaptın?' diye sormak yerine 'Bugün hangi konuda kendini daha iyi hissettin?' diye sormak kaygıyı azaltır ve iç motivasyonu güçlendirir.",
+    postType: "micro",
+    targetGrade: "LGS Hazırlık",
+    daysAgo: 1,
+    hour: 19,
+    visual: {
+      type: "comparison",
+      badge: "PDR • Veli İletişimi",
+      title: "Sınav Döneminde Veli Dili",
+      leftTitle: "KAYGI ARTIRAN DİL",
+      leftItems: [
+        "'Komşunun çocuğu kaç net yapmış?'",
+        "'Bu netle istediğin yer zor'",
+        "'Neden hala masada değilsin?'",
+        "Sadece sonuç odaklı sorgulama",
+      ],
+      rightTitle: "GÜVEN VEREN DİL",
+      rightItems: [
+        "'Çabanı görüyorum, yanındayım'",
+        "'Eksik konuyu birlikte planlayalım'",
+        "'Dinlenmeye de vaktin olmalı'",
+        "Süreç ve gelişim odaklı destek",
+      ],
+      palette: "rose",
+    },
+  },
+  {
+    authorKey: "teacher_fen",
+    areaName: "LGS Fen Bilimleri",
+    title: "Basit Makineler: Kuvvetten Kazanç Varsa Yoldan Kayıp Vardır",
+    caption:
+      "Hiçbir basit makine işten veya enerjiden kazanç sağlamaz! Kaldıraç, makara ve eğik düzlem sadece uygulanan kuvvetin yönünü veya büyüklüğünü değiştirerek iş kolaylığı sağlar.",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 2,
+    hour: 12,
+    visual: {
+      type: "formula",
+      badge: "8. Sınıf Fen • Basit Makineler",
+      title: "Basit Makinelerde Kuvvet & İş Kuralları",
+      formulas: [
+        { label: "Kaldıraç Dengesi", expr: "Kuvvet × Kuvvet Kolu = Yük × Yük Kolu" },
+        { label: "Sabit Makara", expr: "F = P  (Kuvvetten kazanç YOK, yön değişir)" },
+        { label: "Hareketli Makara", expr: "F = P / 2  (2 kat kuvvet kazancı, 2 kat yol)" },
+        { label: "Eğik Düzlem", expr: "F · L = P · h  (Her zaman kuvvet kazancı)" },
+      ],
+      note: "Basit makinelerde İŞTEN ve ENERJİDEN kesinlikle kazanç sağlanmaz!",
+      palette: "emerald",
+    },
+  },
+  {
+    authorKey: "teacher_mat_lgs",
+    areaName: "LGS Matematik",
+    title: "Üslü İfadelerde Çarpma, Bölme ve Bilimsel Gösterim",
+    caption:
+      "Bilimsel gösterimde a × 10ⁿ yazarken katsayının (|a|) mutlaka 1 ≤ |a| < 10 aralığında olması gerektiğini kontrol edin!",
+    postType: "micro",
+    targetGrade: "8. Sınıf",
+    daysAgo: 3,
+    hour: 9,
+    visual: {
+      type: "formula",
+      badge: "LGS Matematik • Üslü Sayılar",
+      title: "Üslü İfadeler & Bilimsel Gösterim",
+      formulas: [
+        { label: "Tabanlar Aynıysa Çarpma", expr: "aˣ · aʸ = aˣ⁺ʸ" },
+        { label: "Tabanlar Aynıysa Bölme", expr: "aˣ / aʸ = aˣ⁻ʸ" },
+        { label: "Üssün Üssü", expr: "(aˣ)ʸ = aˣ·ʸ" },
+        { label: "Bilimsel Gösterim", expr: "a × 10ⁿ   (1 ≤ |a| < 10)" },
+      ],
+      note: "Virgül sola kayarsa 10'un kuvveti ARTAR, sağa kayarsa AZALIR!",
+      palette: "indigo",
+    },
+  },
+  {
+    authorKey: "teacher_kimya",
+    areaName: "AYT Kimya",
+    title: "Kimyasal Denge ve Le Chatelier İlkesi",
+    caption:
+      "Dengedeki bir sisteme dışarıdan sıcaklık, basınç veya derişim etkisi yapıldığında sistem bu etkiyi azaltacak yönde hareket eder.",
+    postType: "micro",
+    targetGrade: "11. Sınıf",
+    daysAgo: 4,
+    hour: 16,
+    visual: {
+      type: "card",
+      badge: "AYT Kimya • Denge",
+      title: "Le Chatelier İlkesi 4 Temel Tepkisi",
+      bullets: [
+        "Giren derişimi artarsa → Denge ürünlere kayar",
+        "Hacim küçülürse (basınç artar) → Az mol gaz olan tarafa",
+        "Endotermikte sıcaklık artarsa → Ürünlere (Kc artar)",
+        "Katalizör denge yönünü ve Kc'yi DEĞİŞTİRMEZ",
+      ],
+      palette: "teal",
+    },
+  },
+  {
+    authorKey: "teacher_biyoloji",
+    areaName: "YKS Biyoloji",
+    title: "Ekoloji Piramidi ve %10 Enerji Aktarım Yasası",
+    caption:
+      "Üreticilerden son tüketicilere doğru gidildikçe aktarılan enerji ve toplam biyokütle azalır; dokularda biriken zehirli madde (biyolojik birikim) ise artar!",
+    postType: "micro",
+    targetGrade: "10. Sınıf",
+    daysAgo: 4,
+    hour: 11,
+    visual: {
+      type: "quote_tip",
+      badge: "TYT Biyoloji • Ekoloji",
+      bigStat: "%10",
+      statLabel: "Bir üst basamağa aktarılan enerji oranı",
+      quote: "Besin piramidinde yukarı çıkıldıkça aktarılan enerji ve biyokütle azalır, biyolojik birikim (toksik madde) artar.",
+      footer: "Selin Tunç • Biyoloji Öğretmeni",
+      palette: "emerald",
+    },
+  },
+  {
+    authorKey: "teacher_kpss",
+    areaName: "DGS Matematik",
+    title: "Sayı-Kesir ve Yaş Problemlerinde Zaman Çizelgesi",
+    caption:
+      "Yaş problemlerinde iki kişi arasındaki yaş farkı yıllar geçse de ASLA değişmez! 't yıl önce / sonra' ifadelerini tabloda herkes için aynı anda güncelleyin.",
+    postType: "micro",
+    targetGrade: "Hepsi (Tüm Sınıflar)",
+    daysAgo: 2,
+    hour: 10,
+    visual: {
+      type: "card",
+      badge: "Problemler • Altın Kurallar",
+      title: "Yaş Problemlerinde 4 Değişmez Kural",
+      bullets: [
+        "İki kişinin yaş farkı hiçbir zaman değişmez",
+        "n kişinin bugünkü yaşları toplamı t yıl sonra n·t artar",
+        "Tabloda 'Şimdi', 't yıl önce', 't yıl sonra' sütunu aç",
+        "Doğum yılı büyük olan kişi yaşça daha KÜÇÜKTÜR",
+      ],
+      palette: "slate",
     },
   },
 ];
