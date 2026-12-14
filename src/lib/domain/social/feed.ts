@@ -182,7 +182,7 @@ export async function getExplorePosts(
       p.author?.role !== "student" &&
       p.author?.role !== "parent" &&
       p.target_audience !== "followers" &&
-      !Boolean((p as unknown as { followers_only?: boolean | null }).followers_only),
+      !(p as unknown as { followers_only?: boolean | null }).followers_only,
   );
   if (posts.length === 0) return [];
 

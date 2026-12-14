@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { TeacherCreatorPlusLock } from "@/components/teacher-creator-plus-lock";
 import { displayEducationAreaName } from "@/lib/domain/education-catalog";
 import { INDIVIDUAL_GRADE_LEVEL_OPTIONS } from "@/lib/domain/grade-level";
 import {
-  TEACHER_QUIZ_OPTION_COUNT,
   TEACHER_QUIZ_QUESTION_COUNT,
 } from "@/lib/domain/learning";
 import { useMessages } from "@/lib/i18n/locale-context";
@@ -220,12 +220,12 @@ export function TeacherQuizForm({
                 Öğrenci canlı önizleme, matematik formül desteği ve tek tıkla hazır şablonlar
               </p>
             </div>
-            <a
+            <Link
               href="/quizzes/create"
               className="tap-scale shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-black text-white hover:bg-indigo-700 transition"
             >
               Stüdyoyu Aç ↗
-            </a>
+            </Link>
           </div>
 
           {/* Soru Sayısı Belirleme & İlerleme */}
