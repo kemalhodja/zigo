@@ -109,26 +109,32 @@ export default async function PostDetailPage({ params, searchParams }: PostDetai
 
   const supabase = await createClient();
   const profile = await getCurrentProfile(supabase);
+  const dbClient = (hasServiceRoleEnv() ? createAdminClient() : null) ?? supabase;
 
-  // If it's a demo post, we shouldn't fetch from DB. Just return a mock or let it 404 cleanly without crashing.
-  if (id.startsWith("demo-")) {
+  // If it's a demo or fallback post, return cleanly without querying DB.
+  if (id.startsWith("demo-") || id.startsWith("fallback-")) {
     return (
       <div className="space-y-0 pb-3">
         <div className="text-center p-8 bg-slate-50 text-slate-500 rounded-lg m-4">
-          Bu bir demo gönderisidir ve detay sayfası bulunmamaktadır.
+          Bu bir örnek gönderidir ve detay sayfası bulunmamaktadır.
         </div>
       </div>
     );
   }
 
-  const post = await getSocialPostById(supabase, id, profile?.id);
+  const post = await getSocialPostById(dbClient, id, profile?.id);
 
   if (!post) notFound();
+
+  const isPrivateAuthor = Boolean((post.author as { is_private?: boolean | null } | null)?.is_private);
+  if (!profile && (post.followers_only || isPrivateAuthor)) {
+    notFound();
+  }
 
   const combinedPosts = [post];
 
   if (feedType === "explore") {
-    const explorePosts = await searchSocialPosts(supabase, "", profile?.id);
+    const explorePosts = await searchSocialPosts(dbClient, "", profile?.id);
     const suggestedPosts = explorePosts.filter((item) => item.id !== post.id).slice(0, 20);
     combinedPosts.push(...suggestedPosts);
   }

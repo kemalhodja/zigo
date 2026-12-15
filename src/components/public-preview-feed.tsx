@@ -38,6 +38,22 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
 
   return (
     <div className="flex flex-col gap-5 pb-6">
+      {/* Mobile Guest Top Bar (Header in AppShell is hidden on "/" for mobile) */}
+      <div
+        className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 pb-2.5 backdrop-blur-xl"
+        style={{ paddingTop: "max(10px, env(safe-area-inset-top, 10px))" }}
+      >
+        <Link href="/" className="zigo-wordmark text-night">
+          Zigo
+        </Link>
+        <Link
+          href="/auth"
+          className="tap-scale rounded-xl bg-[#0047FF] px-3.5 py-1.5 text-xs font-black text-white shadow-xs transition hover:bg-[#003be0]"
+        >
+          Giriş Yap
+        </Link>
+      </div>
+
       {/* Focused Single Core Value Hero: Focus Room + Verified Teacher Feed */}
       <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 px-6 py-10 text-white md:rounded-3xl md:px-8 md:py-11 shadow-lg">
         <div className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-indigo-500/20 blur-2xl" />
