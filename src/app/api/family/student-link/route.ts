@@ -36,6 +36,7 @@ type UserSummary = {
 const PostBodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("generate_code") }),
   z.object({ action: z.literal("request_link"), code: z.string().min(1).max(32) }),
+  z.object({ action: z.literal("request_by_email"), email: z.string().email().max(160) }),
   z.object({ action: z.literal("approve"), linkId: z.string().uuid() }),
   z.object({ action: z.literal("reject"), linkId: z.string().uuid() }),
   z.object({ action: z.literal("unlink"), linkId: z.string().uuid() }),
@@ -261,6 +262,69 @@ export async function POST(request: Request) {
       .eq("status", "code_generated");
 
     if (updateErr) {
+      return NextResponse.json({ error: "Bağlantı isteği gönderilemedi." }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      ok: true,
+      message: "Bağlantı isteği öğrenciye gönderildi. Öğrenci onayladığında aktifleşecek.",
+    });
+  }
+
+  if (body.action === "request_by_email") {
+    if (profile.role !== "parent") {
+      return NextResponse.json({ error: "Bağlantı isteği yalnızca veli hesabından gönderilebilir." }, { status: 403 });
+    }
+
+    const rate = checkRateLimit(`family-link:${profile.id}`, 5, 5 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Çok fazla deneme. Lütfen ${rate.retryAfterSeconds} saniye sonra tekrar deneyin.` },
+        { status: 429 },
+      );
+    }
+
+    const normalizedEmail = body.email.trim().toLowerCase();
+    const { data: studentUser } = await db
+      .from("users")
+      .select("id, role")
+      .eq("email", normalizedEmail)
+      .eq("role", "student")
+      .maybeSingle();
+
+    if (!studentUser || studentUser.id === profile.id) {
+      return NextResponse.json(
+        { error: "Bu e-posta adresine kayıtlı öğrenci hesabı bulunamadı." },
+        { status: 404 },
+      );
+    }
+
+    const { data: existing } = await db
+      .from("parent_student_links" as never)
+      .select("id, status")
+      .eq("student_id", studentUser.id)
+      .eq("parent_id", profile.id)
+      .in("status", ["pending_student_approval", "active"])
+      .maybeSingle();
+
+    if (existing) {
+      return NextResponse.json(
+        { error: "Bu öğrenci ile zaten bekleyen veya aktif bir bağlantınız var." },
+        { status: 409 },
+      );
+    }
+
+    const { error: insertErr } = await db
+      .from("parent_student_links" as never)
+      .insert({
+        student_id: studentUser.id,
+        parent_id: profile.id,
+        link_code: generateFamilyLinkCode(),
+        status: "pending_student_approval",
+        expires_at: computeFamilyLinkExpiry(),
+      } as never);
+
+    if (insertErr) {
       return NextResponse.json({ error: "Bağlantı isteği gönderilemedi." }, { status: 500 });
     }
 

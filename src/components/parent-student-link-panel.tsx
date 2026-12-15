@@ -116,9 +116,15 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
 
   async function handleRequestLink(e: React.FormEvent) {
     e.preventDefault();
-    const cleaned = codeInput.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const raw = codeInput.trim();
+    if (raw.includes("@")) {
+      const ok = await postAction({ action: "request_by_email", email: raw.toLowerCase() });
+      if (ok) setCodeInput("");
+      return;
+    }
+    const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (cleaned.length !== 6) {
-      toast.error("Lütfen 6 haneli davet kodunu eksiksiz girin.");
+      toast.error("Lütfen 6 haneli davet kodunu veya geçerli bir öğrenci e-postası girin.");
       return;
     }
     const ok = await postAction({ action: "request_link", code: cleaned });
@@ -262,12 +268,12 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
             <input
               type="text"
               inputMode="text"
-              maxLength={8}
+              maxLength={160}
               value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
-              placeholder="Öğrenci 6 Haneli Kodu (ör. A7K9M2)"
-              aria-label="6 Haneli Öğrenci Davet Kodu"
-              className="min-w-[200px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-sm font-black uppercase tracking-widest text-night placeholder:font-sans placeholder:text-xs placeholder:font-semibold placeholder:tracking-normal placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
+              onChange={(e) => setCodeInput(e.target.value)}
+              placeholder="6 Haneli Kod (A7K9M2) veya Öğrenci E-postası"
+              aria-label="6 Haneli Öğrenci Davet Kodu veya E-posta"
+              className="min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-night placeholder:text-xs placeholder:font-semibold placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
