@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ExamScoreCalculatorModal } from "@/components/exam-score-calculator-modal";
+import { ExamCountdownCards } from "@/components/exams/exam-countdown-cards";
 import { BreadcrumbJsonLd, ExamFaqJsonLd } from "@/components/seo/json-ld";
 import { getNextExams, seasonPhase } from "@/lib/domain/exam-season";
 import { getCurrentProfile } from "@/lib/domain/profiles";
@@ -92,40 +93,17 @@ export default async function ExamSeasonPage() {
       </header>
 
       <div className="mx-auto max-w-xl space-y-6 p-4">
-        {/* Countdown cards */}
-        {exams.map((exam) => {
-          const phase = seasonPhase(exam.daysRemaining);
-          const urgent = exam.daysRemaining <= 30;
-          return (
-            <div
-              key={`${exam.key}-${exam.year}`}
-              className={`overflow-hidden rounded-3xl border shadow-sm ${
-                urgent ? "border-rose-200 bg-gradient-to-br from-rose-50 to-white" : "border-indigo-100 bg-gradient-to-br from-indigo-50 to-white"
-              }`}
-            >
-              <div className="flex items-center justify-between p-5">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-widest text-slate-400">
-                    {exam.audience} · {exam.year}
-                  </p>
-                  <h2 className="text-lg font-black text-night">{exam.shortName}</h2>
-                </div>
-                <div className="text-right">
-                  <p className={`text-4xl font-black tabular-nums ${urgent ? "text-rose-600" : "text-indigo-600"}`}>
-                    {exam.daysRemaining}
-                  </p>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">gün kaldı</p>
-                </div>
-              </div>
-              <div className="border-t border-white/60 bg-white/60 px-5 py-3">
-                <span className={`rounded-full px-2.5 py-1 text-[0.65rem] font-black uppercase tracking-wider ${urgent ? "bg-rose-100 text-rose-700" : "bg-indigo-100 text-indigo-700"}`}>
-                  {phase.label}
-                </span>
-                <p className="mt-2 text-sm font-semibold text-slate-600">{phase.tip}</p>
-              </div>
-            </div>
-          );
-        })}
+        {/* Toggleable YKS & LGS Countdown cards */}
+        <ExamCountdownCards
+          exams={exams.map((exam) => ({
+            key: exam.key,
+            shortName: exam.shortName,
+            audience: exam.audience,
+            year: exam.year,
+            daysRemaining: exam.daysRemaining,
+            phase: seasonPhase(exam.daysRemaining),
+          }))}
+        />
 
         {/* LGS & YKS Puan Hesaplama Robotu & Resmi Portallar */}
         <div className="overflow-hidden rounded-3xl border border-violet-100 bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 p-5 text-white shadow-lg shadow-indigo-600/20">
