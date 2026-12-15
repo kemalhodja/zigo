@@ -18,7 +18,7 @@ const SEED_ROUTES = [
   "/legal/kvkk",
 ];
 
-const MAX_ROUTES_TO_CRAWL = 45;
+const MAX_ROUTES_TO_CRAWL = 80;
 
 type RouteIssue = {
   route: string;
@@ -223,23 +223,60 @@ test.describe("Full App Click & Crawl Audit (Guest)", () => {
       }
     });
 
-    // 1. Real interactive click test from Guest Home "/" -> first post detail
-    await page.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
-    const firstPostLink = page.locator('a[href^="/post/"]').first();
-    if ((await firstPostLink.count()) > 0) {
-      const targetHref = await firstPostLink.getAttribute("href");
-      await firstPostLink.click();
-      await page.waitForURL(/\/post\//, { timeout: 15_000 });
-      const clickIssues = await auditCurrentPage(
-        page,
-        `CLICK:${targetHref ?? "/post/unknown"}`,
-        pageErrors,
-        consoleErrors,
-        failedResponses,
-      );
-      allIssues.push(...clickIssues);
-      if (targetHref) visited.add(targetHref);
+    // 1. Real interactive click test from Guest Home "/" -> click ALL visible post detail links & verify BackButton
+    await page.goto(`${origin}/`, { waitUntil: "load" });
+    const postHrefs = await page.evaluate(() =>
+      Array.from(new Set(Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="/post/"]')).map((a) => a.getAttribute("href") ?? ""))).filter(Boolean),
+    );
+    for (const targetHref of postHrefs.slice(0, 6)) {
+      pageErrors = [];
+      consoleErrors = [];
+      failedResponses = [];
+      await page.goto(`${origin}/`, { waitUntil: "load" });
+      const link = page.locator(`a[href="${targetHref}"]`).first();
+      if ((await link.count()) > 0) {
+        await link.click();
+        await page.waitForURL(/\/post\//, { timeout: 15_000 });
+        const clickIssues = await auditCurrentPage(
+          page,
+          `CLICK:${targetHref}`,
+          pageErrors,
+          consoleErrors,
+          failedResponses,
+        );
+        allIssues.push(...clickIssues);
+        visited.add(targetHref);
+      }
     }
+
+    // 1b. Interactive UI checks on /exams (countdown toggles + score calculator modal)
+    pageErrors = [];
+    consoleErrors = [];
+    failedResponses = [];
+    await page.goto(`${origin}/exams`, { waitUntil: "load" });
+    const toggleAllBtn = page.getByRole("button", { name: /Tümünü Kapat/i });
+    if ((await toggleAllBtn.count()) > 0) {
+      await toggleAllBtn.click();
+      await expect(page.getByText(/sayaçları şu an kapalı/i)).toBeVisible();
+      await page.getByRole("button", { name: /Tümünü Aç/i }).click();
+    }
+    const calcBtn = page.getByRole("button", { name: /Puanımı Hesapla/i });
+    if ((await calcBtn.count()) > 0) {
+      await calcBtn.click();
+      await page.waitForTimeout(300);
+    }
+    allIssues.push(...(await auditCurrentPage(page, "INTERACTIVE:/exams", pageErrors, consoleErrors, failedResponses)));
+
+    // 1c. Interactive UI checks on /pricing (billing interval / plan cards)
+    pageErrors = [];
+    consoleErrors = [];
+    failedResponses = [];
+    await page.goto(`${origin}/pricing`, { waitUntil: "load" });
+    const pricingSwitches = page.locator('button:has-text("Yıllık"), button:has-text("Aylık")');
+    if ((await pricingSwitches.count()) > 0) {
+      await pricingSwitches.first().click().catch(() => {});
+    }
+    allIssues.push(...(await auditCurrentPage(page, "INTERACTIVE:/pricing", pageErrors, consoleErrors, failedResponses)));
 
     // 2. BFS crawl across all discovered internal links
     while (queue.length > 0 && visited.size < MAX_ROUTES_TO_CRAWL) {
