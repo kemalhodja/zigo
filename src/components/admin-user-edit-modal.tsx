@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useMessages } from "@/lib/i18n/locale-context";
 import type { Database, UserRole } from "@/lib/supabase/database.types";
 
 export type AdminEditableUser = Omit<Database["public"]["Tables"]["users"]["Row"], "role"> & {
@@ -35,11 +36,11 @@ const ROLES: { id: UserRole; label: string; icon: string }[] = [
   { id: "publisher", label: "Yayınevi", icon: "📖" },
 ];
 
-const ACCOUNT_STATUSES: { id: "active" | "suspended" | "limited" | "closed"; label: string; color: string }[] = [
-  { id: "active", label: "Aktif (Normal)", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  { id: "suspended", label: "Askıya Alındı", color: "bg-rose-50 text-rose-700 border-rose-200" },
-  { id: "limited", label: "Kısıtlandı", color: "bg-amber-50 text-amber-700 border-amber-200" },
-  { id: "closed", label: "Kapatıldı", color: "bg-slate-100 text-slate-700 border-slate-300" },
+const ACCOUNT_STATUS_STYLES: { id: "active" | "suspended" | "limited" | "closed"; labelKey?: "statusSuspended" | "statusClosed"; fallbackLabel: string; color: string }[] = [
+  { id: "active", fallbackLabel: "Aktif (Normal)", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  { id: "suspended", labelKey: "statusSuspended", fallbackLabel: "Suspended", color: "bg-rose-50 text-rose-700 border-rose-200" },
+  { id: "limited", fallbackLabel: "Kısıtlandı", color: "bg-amber-50 text-amber-700 border-amber-200" },
+  { id: "closed", labelKey: "statusClosed", fallbackLabel: "Closed", color: "bg-slate-100 text-slate-700 border-slate-300" },
 ];
 
 const ORG_TYPES = [
@@ -53,6 +54,7 @@ const ORG_TYPES = [
 
 export function AdminUserEditModal({ user, isOpen, onClose, onUserUpdated }: AdminUserEditModalProps) {
   const router = useRouter();
+  const m = useMessages();
 
   const [role, setRole] = useState<UserRole>("student");
   const [fullName, setFullName] = useState("");
@@ -332,7 +334,8 @@ export function AdminUserEditModal({ user, isOpen, onClose, onUserUpdated }: Adm
               Hesap Durumu (Account Status)
             </label>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {ACCOUNT_STATUSES.map((st) => {
+              {ACCOUNT_STATUS_STYLES.map((st) => {
+                const label = st.labelKey ? m.ops.admin[st.labelKey] : st.fallbackLabel;
                 const isSelected = accountStatus === st.id;
                 return (
                   <button
@@ -343,7 +346,7 @@ export function AdminUserEditModal({ user, isOpen, onClose, onUserUpdated }: Adm
                     onClick={() => setAccountStatus(st.id)}
                     type="button"
                   >
-                    {st.label}
+                    {label}
                   </button>
                 );
               })}
