@@ -301,13 +301,16 @@ export async function POST(request: Request) {
     });
   }
 
-  // action === "unlink" (either linked student or parent)
-  const ownerColumn = profile.role === "student" ? "student_id" : "parent_id";
+  // action === "unlink" (parent only)
+  if (profile.role !== "parent") {
+    return NextResponse.json({ error: "Bağlantıyı yalnızca veli sonlandırabilir." }, { status: 403 });
+  }
+
   const { data: unlinked, error: unlinkErr } = await db
     .from("parent_student_links" as never)
     .update({ status: "revoked", revoked_at: new Date().toISOString() } as never)
     .eq("id", body.linkId)
-    .eq(ownerColumn, profile.id)
+    .eq("parent_id", profile.id)
     .neq("status", "revoked")
     .select("id")
     .maybeSingle();

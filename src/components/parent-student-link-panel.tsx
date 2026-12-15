@@ -333,15 +333,21 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void postAction({ action: "unlink", linkId: item.id })}
-                className="tap-scale inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
-              >
-                <Unlink className="h-3.5 w-3.5" />
-                Bağlantıyı Kes
-              </button>
+              {userRole === "parent" ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void postAction({ action: "unlink", linkId: item.id })}
+                  className="tap-scale inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                >
+                  <Unlink className="h-3.5 w-3.5" />
+                  Bağlantıyı Kes
+                </button>
+              ) : (
+                <span className="rounded-lg bg-emerald-100/80 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+                  Aktif
+                </span>
+              )}
             </div>
           ))}
         </div>
