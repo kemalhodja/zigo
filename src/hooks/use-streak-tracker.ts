@@ -26,7 +26,7 @@ export function useStreakTracker() {
         ).rpc("update_user_streak");
 
         if (error) {
-          console.error("Streak tracking error:", error);
+          console.warn("Streak tracking skipped:", error.message);
           return;
         }
 
