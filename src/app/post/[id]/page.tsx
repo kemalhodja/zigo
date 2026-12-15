@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 
 import { toDisplayPost } from "@/app/_components/home/data";
 import { FeedPostCard } from "@/app/_components/home/match-feed";
+import { BackButton } from "@/components/back-button";
 import { ExploreFeedViewer } from "@/components/explore-feed-viewer";
+import Link from "next/link";
 import { hasSupabaseEnv } from "@/lib/config";
 import { checkIsUserSubscribedToCreator } from "@/lib/domain/creator-subscription";
 import { getCurrentProfile } from "@/lib/domain/profiles";
@@ -171,7 +173,25 @@ export default async function PostDetailPage({ params, searchParams }: PostDetai
   }
 
   return (
-    <div className="h-dvh w-full overflow-x-hidden snap-y snap-mandatory overflow-y-auto bg-slate-50 pb-[env(safe-area-inset-bottom)]">
+    <div className="relative h-dvh w-full overflow-x-hidden snap-y snap-mandatory overflow-y-auto bg-slate-50 pb-[env(safe-area-inset-bottom)]">
+      {/* Floating Back & Guest CTA Bar (AppShell hides global Header on /post/*) */}
+      <div
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 mx-auto flex max-w-md items-center justify-between px-4 lg:max-w-2xl"
+        style={{ paddingTop: "max(12px, env(safe-area-inset-top, 12px))" }}
+      >
+        <div className="pointer-events-auto rounded-full bg-white/90 shadow-md backdrop-blur-md border border-slate-200/80">
+          <BackButton fallbackHref="/" />
+        </div>
+        {!profile ? (
+          <Link
+            href="/auth"
+            className="pointer-events-auto tap-scale rounded-full bg-[#0047FF] px-4 py-2 text-xs font-black text-white shadow-md transition hover:bg-[#003be0]"
+          >
+            Giriş Yap
+          </Link>
+        ) : null}
+      </div>
+
       {displayPosts.map((p, index) => (
         <div key={p.postId ?? index} className="relative flex h-dvh w-full overflow-x-hidden shrink-0 snap-start snap-always flex-col justify-center">
           <FeedPostCard
