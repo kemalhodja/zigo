@@ -38,7 +38,7 @@ export function MiniGamesArcadeSection({
         <span className={`text-[0.65rem] font-black px-2 py-0.5 rounded-md border ${
           isPremium ? "bg-indigo-50 text-indigo-700 border-indigo-100" : "bg-amber-50 text-amber-700 border-amber-200"
         }`}>
-          {isPremium ? "6 Mini Oyun" : "Kilitli 🔒"}
+          {isPremium ? "5 Mini Oyun" : "Kilitli 🔒"}
         </span>
       </div>
 
@@ -65,31 +65,6 @@ export function MiniGamesArcadeSection({
           </div>
           <div className="absolute top-0 right-0 -mr-4 -mt-4 text-white/10 text-6xl transform rotate-12 transition-transform group-hover:scale-110 pointer-events-none">
             🧠
-          </div>
-        </div>
-
-        {/* Oyun 2: Blok Zeka (Mekansal) */}
-        <div className="bg-gradient-to-r from-emerald-500 to-teal-600 px-3.5 py-3.5 rounded-2xl shadow-sm relative overflow-hidden group hover:shadow-md transition">
-          <div className="relative z-10 flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-black text-white flex items-center gap-1.5">
-                <span>🧩</span> Blok Zeka
-              </h3>
-              <p className="text-emerald-100 text-[0.62rem] font-bold mt-0.5">Mekansal Strateji</p>
-              <div className="mt-2 flex items-center gap-1 text-[0.55rem] font-black text-white/80 bg-black/20 w-fit px-1.5 py-0.5 rounded-md backdrop-blur-sm">
-                <span aria-hidden="true">⚡</span>
-                Combo bonusu · Seviye atlama
-              </div>
-            </div>
-            <Link
-              href={getPlayLink("/games/blocks")}
-              className={playButtonClass("text-emerald-700")}
-            >
-              {playButtonLabel}
-            </Link>
-          </div>
-          <div className="absolute top-0 right-0 -mr-4 -mt-4 text-white/10 text-6xl transform -rotate-12 transition-transform group-hover:scale-110 pointer-events-none">
-            🧩
           </div>
         </div>
 
