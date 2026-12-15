@@ -135,7 +135,7 @@ export function PipPomodoroWidget({
         ctx.fillRect(0, 0, 400, 250);
         ctx.fillStyle = "#a855f7";
         ctx.font = "bold 20px sans-serif";
-        ctx.fillText("ZIGO ODAK MODU", 30, 50);
+        ctx.fillText("ZIGO ODAK SAYACI", 30, 50);
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 64px sans-serif";
         ctx.fillText(timeFormatted, 30, 130);

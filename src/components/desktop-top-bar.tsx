@@ -85,18 +85,20 @@ export function DesktopTopBar({
         {/* Personal Shortcuts Modal Trigger (authenticated users only) */}
         {!isGuest ? <CustomShortcutsTopBarButton /> : null}
 
-        {/* Global Focus Pomodoro Trigger */}
-        <button
-          type="button"
-          onClick={() => {
-            window.dispatchEvent(new CustomEvent("toggle-pip-pomodoro"));
-          }}
-          className="tap-scale flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/90 px-3 py-1.5 text-xs font-black text-slate-700 hover:bg-slate-200/90 transition shadow-2xs"
-          title="Odaklanma & Pomodoro PiP Sayacı"
-        >
-          <Timer className="h-3.5 w-3.5 text-violet-600" />
-          <span>Odak Modu</span>
-        </button>
+        {/* Global Focus Timer Trigger (students only) */}
+        {viewerRole === "student" ? (
+          <button
+            type="button"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent("toggle-pip-pomodoro"));
+            }}
+            className="tap-scale flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/90 px-3 py-1.5 text-xs font-black text-slate-700 hover:bg-slate-200/90 transition shadow-2xs"
+            title="Odak Sayacı (Pomodoro)"
+          >
+            <Timer className="h-3.5 w-3.5 text-violet-600" />
+            <span>Odak Sayacı</span>
+          </button>
+        ) : null}
 
         {/* Lesson Requests (Teachers / Platform / Parent) */}
         {viewerRole === "teacher" || isPlatformAdmin ? (
