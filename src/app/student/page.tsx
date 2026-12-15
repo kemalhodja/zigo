@@ -5,6 +5,7 @@ import { ClassGroupManager } from "@/components/class-group-manager";
 import { GradeLevelForm } from "@/components/grade-level-form";
 import { LearningProgressCard } from "@/components/learning-progress-card";
 import { MiniGamesArcadeSection } from "@/components/mini-games-arcade-section";
+import { ParentStudentLinkPanel } from "@/components/parent-student-link-panel";
 import { PushNotificationPrompt } from "@/components/PushNotificationPrompt";
 import { RecentLearningCard } from "@/components/recent-learning-card";
 import { StateCard } from "@/components/state-card";
@@ -144,6 +145,12 @@ export default async function StudentPage() {
             </Link>
           }
         />
+      ) : null}
+
+      {!data.isSignedOut ? (
+        <div className="my-3">
+          <ParentStudentLinkPanel userRole="student" />
+        </div>
       ) : null}
 
       <LearningProgressCard

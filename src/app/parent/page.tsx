@@ -8,6 +8,7 @@ import { LimitSettingsCard } from "@/components/limit-settings-card";
 import { MiniGamesArcadeSection } from "@/components/mini-games-arcade-section";
 import { ParentApprovalQueue } from "@/components/parent-approval-queue";
 import { ParentLessonPostsList } from "@/components/parent-lesson-posts-list";
+import { ParentStudentLinkPanel } from "@/components/parent-student-link-panel";
 import { CreatePrivateLessonModal } from "@/components/private-lesson-post-modal";
 import { PushNotificationPrompt } from "@/components/PushNotificationPrompt";
 import { StateCard } from "@/components/state-card";
@@ -66,6 +67,12 @@ export default async function ParentPage() {
       <div className="px-4">
         <PushNotificationPrompt />
       </div>
+
+      {mode === "parent" ? (
+        <div className="px-4 sm:px-0">
+          <ParentStudentLinkPanel userRole="parent" />
+        </div>
+      ) : null}
 
       {mode === "parent" && pendingApprovals.length > 0 ? (
         <section className="-mx-4 sm:mx-0 border-y border-amber-100 bg-amber-50 p-4 sm:rounded-2xl sm:border sm:shadow-xs">
