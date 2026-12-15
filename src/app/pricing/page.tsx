@@ -147,6 +147,39 @@ function PlanCard({
   const yearlySavings = Math.round(((monthly * 12 - yearly) / (monthly * 12)) * 100);
   const [interval, setInterval] = useState<"monthly" | "yearly">("yearly");
   const [isNativePlay, setIsNativePlay] = useState(false);
+  const [paytrLoading, setPaytrLoading] = useState(false);
+  const [paytrError, setPaytrError] = useState<string | null>(null);
+
+  async function handlePaytrCheckout(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (paytrLoading) return;
+    setPaytrLoading(true);
+    setPaytrError(null);
+    try {
+      const res = await fetch("/api/billing/paytr/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId: getPlanId(role, interval) }),
+      });
+      if (res.status === 401) {
+        window.location.href = "/auth?next=/pricing";
+        return;
+      }
+      const json = (await res.json()) as {
+        error?: string;
+        data?: { iframeUrl?: string };
+      };
+      if (!res.ok || !json.data?.iframeUrl) {
+        setPaytrError(json.error || "Kart ile ödeme şu an başlatılamadı; EFT/Havale kullanabilirsiniz.");
+        setPaytrLoading(false);
+        return;
+      }
+      window.location.href = json.data.iframeUrl;
+    } catch {
+      setPaytrError("Sunucuya bağlanırken bir hata oluştu.");
+      setPaytrLoading(false);
+    }
+  }
 
   useEffect(() => {
     setIsNativePlay(isGooglePlayBillingAvailable() || isCapacitorAndroidClient());
@@ -304,23 +337,38 @@ function PlanCard({
             </div>
           </>
         ) : (
-          /* Web Ortamı: Yalnızca EFT / Havale / FAST ile ödeme gösterilir */
-          <>
+          /* Web Ortamı: PayTR Kart ile Ödeme + EFT / Havale / FAST */
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={handlePaytrCheckout}
+              disabled={paytrLoading}
+              className="tap-scale w-full py-3.5 px-5 rounded-2xl text-white font-black text-sm shadow-lg shadow-indigo-500/20 hover:brightness-105 transition flex items-center justify-center gap-2 bg-gradient-to-r from-[#0047FF] to-violet-600 disabled:opacity-60"
+            >
+              <span>{paytrLoading ? "PayTR Hazırlanıyor..." : "💳 Kart ile Öde (PayTR)"}</span>
+            </button>
+
+            {paytrError ? (
+              <p className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-bold text-rose-700">
+                {paytrError}
+              </p>
+            ) : null}
+
             <Link
               href={`/billing/havale?planId=${getPlanId(role, interval)}`}
-              className="tap-scale w-full py-3.5 px-5 rounded-2xl text-slate-950 font-black text-sm shadow-lg shadow-amber-500/20 hover:brightness-105 transition flex items-center justify-center gap-2 bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400"
+              className="tap-scale w-full py-3 px-5 rounded-2xl text-slate-950 font-black text-sm shadow-sm hover:brightness-105 transition flex items-center justify-center gap-2 bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400"
             >
               <span>🏦 EFT / Havale / FAST ile Abone Ol</span>
               <span>↗</span>
             </Link>
 
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-bold text-slate-500">7/24 Anında Onay ve Aktivasyon</span>
+              <span className="text-xs font-bold text-slate-500">Ödeme Onayında Otomatik Aktivasyon</span>
               <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                Komisyonsuz
+                Anında Erişim
               </span>
             </div>
-          </>
+          </div>
         )}
 
         {/* Güven Rozetleri (Trust Badges) */}
