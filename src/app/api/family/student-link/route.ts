@@ -3,10 +3,8 @@ import { z } from "zod";
 
 import {
   computeFamilyLinkExpiry,
-  generateFamilyLinkCode,
-  isFamilyLinkCodeValid,
-  isFamilyLinkExpired,
-  normalizeFamilyLinkCode,
+  isEmailIdentifier,
+  normalizeLinkIdentifier,
   type ParentStudentLinkStatus,
 } from "@/lib/domain/parent-student-links";
 import { getCurrentProfile } from "@/lib/domain/profiles";
@@ -18,7 +16,6 @@ type LinkRow = {
   id: string;
   student_id: string;
   parent_id: string | null;
-  link_code: string;
   status: ParentStudentLinkStatus;
   expires_at: string;
   approved_at: string | null;
@@ -28,15 +25,14 @@ type LinkRow = {
 
 type UserSummary = {
   id: string;
+  email?: string;
   full_name: string | null;
   total_points: number | null;
   grade_level: string | null;
 };
 
 const PostBodySchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("generate_code") }),
-  z.object({ action: z.literal("request_link"), code: z.string().min(1).max(32) }),
-  z.object({ action: z.literal("request_by_email"), email: z.string().email().max(160) }),
+  z.object({ action: z.literal("send_request"), identifier: z.string().min(2).max(160) }),
   z.object({ action: z.literal("approve"), linkId: z.string().uuid() }),
   z.object({ action: z.literal("reject"), linkId: z.string().uuid() }),
   z.object({ action: z.literal("unlink"), linkId: z.string().uuid() }),
@@ -62,7 +58,7 @@ export async function GET() {
 
   const { data: rowsData, error } = await db
     .from("parent_student_links" as never)
-    .select("id, student_id, parent_id, link_code, status, expires_at, approved_at, revoked_at, created_at")
+    .select("id, student_id, parent_id, status, expires_at, approved_at, revoked_at, created_at")
     .eq(column, profile.id)
     .neq("status", "revoked")
     .order("created_at", { ascending: false });
@@ -70,8 +66,8 @@ export async function GET() {
   if (error) {
     return NextResponse.json(
       {
-        activeCode: null,
-        pendingLinks: [],
+        incomingRequests: [],
+        outgoingRequests: [],
         activeLinks: [],
         migrationPending: true,
       },
@@ -80,8 +76,6 @@ export async function GET() {
   }
 
   const rows = (rowsData ?? []) as unknown as LinkRow[];
-  const now = new Date();
-
   const relatedUserIds = Array.from(
     new Set(
       rows
@@ -101,25 +95,25 @@ export async function GET() {
     }
   }
 
-  const activeCodeRow =
-    profile.role === "student"
-      ? rows.find((r) => r.status === "code_generated" && !isFamilyLinkExpired(r.expires_at, now)) ?? null
-      : null;
+  const incomingStatus: ParentStudentLinkStatus =
+    profile.role === "student" ? "pending_student_approval" : "pending_parent_approval";
+  const outgoingStatus: ParentStudentLinkStatus =
+    profile.role === "student" ? "pending_parent_approval" : "pending_student_approval";
 
-  const pendingLinks = rows
-    .filter((r) => r.status === "pending_student_approval")
-    .map((r) => {
-      const counterpartId = profile.role === "student" ? r.parent_id : r.student_id;
-      const counterpart = counterpartId ? userMap.get(counterpartId) : undefined;
-      return {
-        id: r.id,
-        linkCode: r.link_code,
-        createdAt: r.created_at,
-        counterpartName: counterpart?.full_name || (profile.role === "student" ? "Veli" : "Öğrenci"),
-        counterpartGradeLevel: counterpart?.grade_level ?? null,
-        counterpartPoints: counterpart?.total_points ?? 0,
-      };
-    });
+  const mapPending = (r: LinkRow) => {
+    const counterpartId = profile.role === "student" ? r.parent_id : r.student_id;
+    const counterpart = counterpartId ? userMap.get(counterpartId) : undefined;
+    return {
+      id: r.id,
+      createdAt: r.created_at,
+      counterpartName: counterpart?.full_name || (profile.role === "student" ? "Veli" : "Öğrenci"),
+      counterpartGradeLevel: counterpart?.grade_level ?? null,
+      counterpartPoints: counterpart?.total_points ?? 0,
+    };
+  };
+
+  const incomingRequests = rows.filter((r) => r.status === incomingStatus).map(mapPending);
+  const outgoingRequests = rows.filter((r) => r.status === outgoingStatus).map(mapPending);
 
   const activeLinks = rows
     .filter((r) => r.status === "active")
@@ -137,14 +131,8 @@ export async function GET() {
     });
 
   return NextResponse.json({
-    activeCode: activeCodeRow
-      ? {
-          id: activeCodeRow.id,
-          code: activeCodeRow.link_code,
-          expiresAt: activeCodeRow.expires_at,
-        }
-      : null,
-    pendingLinks,
+    incomingRequests,
+    outgoingRequests,
     activeLinks,
     migrationPending: false,
   });
@@ -155,6 +143,10 @@ export async function POST(request: Request) {
   const profile = await getCurrentProfile(supabase);
   if (!profile) {
     return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+  }
+
+  if (profile.role !== "student" && profile.role !== "parent") {
+    return NextResponse.json({ error: "Bu özellik yalnızca öğrenci ve veliler içindir." }, { status: 403 });
   }
 
   let rawBody: unknown;
@@ -172,111 +164,8 @@ export async function POST(request: Request) {
   const db = getDb(supabase);
   const body = parsed.data;
 
-  if (body.action === "generate_code") {
-    if (profile.role !== "student") {
-      return NextResponse.json({ error: "Davet kodu yalnızca öğrenci hesabından üretilebilir." }, { status: 403 });
-    }
-
-    // Revoke any previous unused generated codes for this student
-    await db
-      .from("parent_student_links" as never)
-      .update({ status: "revoked", revoked_at: new Date().toISOString() } as never)
-      .eq("student_id", profile.id)
-      .eq("status", "code_generated");
-
-    const code = generateFamilyLinkCode();
-    const expiresAt = computeFamilyLinkExpiry();
-
-    const { data: inserted, error } = await db
-      .from("parent_student_links" as never)
-      .insert({
-        student_id: profile.id,
-        link_code: code,
-        status: "code_generated",
-        expires_at: expiresAt,
-      } as never)
-      .select("id, link_code, expires_at")
-      .single();
-
-    if (error || !inserted) {
-      return NextResponse.json(
-        { error: "Bağlantı kodu oluşturulamadı. Lütfen daha sonra tekrar deneyin." },
-        { status: 500 },
-      );
-    }
-
-    const row = inserted as unknown as { id: string; link_code: string; expires_at: string };
-    return NextResponse.json({
-      activeCode: {
-        id: row.id,
-        code: row.link_code,
-        expiresAt: row.expires_at,
-      },
-    });
-  }
-
-  if (body.action === "request_link") {
-    if (profile.role !== "parent") {
-      return NextResponse.json({ error: "Kod ile bağlanma yalnızca veli hesabından yapılabilir." }, { status: 403 });
-    }
-
-    // Brute-force protection: max 5 attempts per 5 minutes per parent
-    const rate = checkRateLimit(`family-link:${profile.id}`, 5, 5 * 60 * 1000);
-    if (!rate.allowed) {
-      return NextResponse.json(
-        { error: `Çok fazla hatalı deneme. Lütfen ${rate.retryAfterSeconds} saniye sonra tekrar deneyin.` },
-        { status: 429 },
-      );
-    }
-
-    const normalized = normalizeFamilyLinkCode(body.code);
-    if (!isFamilyLinkCodeValid(normalized)) {
-      return NextResponse.json({ error: "Lütfen 6 haneli geçerli bir davet kodu girin." }, { status: 400 });
-    }
-
-    const { data: matchData } = await db
-      .from("parent_student_links" as never)
-      .select("id, student_id, parent_id, link_code, status, expires_at")
-      .eq("link_code", normalized)
-      .eq("status", "code_generated")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    const match = matchData as unknown as LinkRow | null;
-    if (!match || isFamilyLinkExpired(match.expires_at)) {
-      return NextResponse.json({ error: "Davet kodu geçersiz veya süresi dolmuş." }, { status: 404 });
-    }
-
-    if (match.student_id === profile.id) {
-      return NextResponse.json({ error: "Kendi hesabınıza bağlanamazsınız." }, { status: 400 });
-    }
-
-    const { error: updateErr } = await db
-      .from("parent_student_links" as never)
-      .update({
-        parent_id: profile.id,
-        status: "pending_student_approval",
-      } as never)
-      .eq("id", match.id)
-      .eq("status", "code_generated");
-
-    if (updateErr) {
-      return NextResponse.json({ error: "Bağlantı isteği gönderilemedi." }, { status: 500 });
-    }
-
-    return NextResponse.json({
-      ok: true,
-      message: "Bağlantı isteği öğrenciye gönderildi. Öğrenci onayladığında aktifleşecek.",
-    });
-  }
-
-  if (body.action === "request_by_email") {
-    if (profile.role !== "parent") {
-      return NextResponse.json({ error: "Bağlantı isteği yalnızca veli hesabından gönderilebilir." }, { status: 403 });
-    }
-
-    const rate = checkRateLimit(`family-link:${profile.id}`, 5, 5 * 60 * 1000);
+  if (body.action === "send_request") {
+    const rate = checkRateLimit(`family-link:${profile.id}`, 8, 5 * 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
         { error: `Çok fazla deneme. Lütfen ${rate.retryAfterSeconds} saniye sonra tekrar deneyin.` },
@@ -284,32 +173,59 @@ export async function POST(request: Request) {
       );
     }
 
-    const normalizedEmail = body.email.trim().toLowerCase();
-    const { data: studentUser } = await db
-      .from("users")
-      .select("id, role")
-      .eq("email", normalizedEmail)
-      .eq("role", "student")
-      .maybeSingle();
+    const cleaned = normalizeLinkIdentifier(body.identifier);
+    const targetRole = profile.role === "parent" ? "student" : "parent";
+    const targetLabel = targetRole === "student" ? "öğrenci" : "veli";
 
-    if (!studentUser || studentUser.id === profile.id) {
+    let targetUser: { id: string; full_name: string | null } | null = null;
+    if (isEmailIdentifier(cleaned)) {
+      const { data } = await db
+        .from("users")
+        .select("id, full_name")
+        .eq("email", cleaned.toLowerCase())
+        .eq("role", targetRole)
+        .maybeSingle();
+      targetUser = data;
+    } else {
+      const { data: matches } = await db
+        .from("users")
+        .select("id, full_name")
+        .ilike("full_name", cleaned)
+        .eq("role", targetRole)
+        .limit(2);
+      if (matches && matches.length === 1) {
+        targetUser = matches[0];
+      } else if (matches && matches.length > 1) {
+        return NextResponse.json(
+          { error: `Bu isimde birden fazla ${targetLabel} bulundu. Lütfen e-posta adresi ile deneyin.` },
+          { status: 409 },
+        );
+      }
+    }
+
+    if (!targetUser || targetUser.id === profile.id) {
       return NextResponse.json(
-        { error: "Bu e-posta adresine kayıtlı öğrenci hesabı bulunamadı." },
+        { error: `Bu bilgiyle kayıtlı bir ${targetLabel} hesabı bulunamadı.` },
         { status: 404 },
       );
     }
 
+    const studentId = profile.role === "student" ? profile.id : targetUser.id;
+    const parentId = profile.role === "parent" ? profile.id : targetUser.id;
+    const nextStatus: ParentStudentLinkStatus =
+      profile.role === "parent" ? "pending_student_approval" : "pending_parent_approval";
+
     const { data: existing } = await db
       .from("parent_student_links" as never)
       .select("id, status")
-      .eq("student_id", studentUser.id)
-      .eq("parent_id", profile.id)
-      .in("status", ["pending_student_approval", "active"])
+      .eq("student_id", studentId)
+      .eq("parent_id", parentId)
+      .in("status", ["pending_student_approval", "pending_parent_approval", "active"])
       .maybeSingle();
 
     if (existing) {
       return NextResponse.json(
-        { error: "Bu öğrenci ile zaten bekleyen veya aktif bir bağlantınız var." },
+        { error: "Bu hesapla zaten bekleyen veya aktif bir bağlantınız var." },
         { status: 409 },
       );
     }
@@ -317,10 +233,11 @@ export async function POST(request: Request) {
     const { error: insertErr } = await db
       .from("parent_student_links" as never)
       .insert({
-        student_id: studentUser.id,
-        parent_id: profile.id,
-        link_code: generateFamilyLinkCode(),
-        status: "pending_student_approval",
+        student_id: studentId,
+        parent_id: parentId,
+        requested_by: profile.role,
+        link_code: "",
+        status: nextStatus,
         expires_at: computeFamilyLinkExpiry(),
       } as never);
 
@@ -330,44 +247,37 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      message: "Bağlantı isteği öğrenciye gönderildi. Öğrenci onayladığında aktifleşecek.",
+      message: `${targetUser.full_name || targetLabel} hesabına bağlantı isteği gönderildi!`,
     });
   }
 
-  if (body.action === "approve" || body.action === "reject") {
-    if (profile.role !== "student") {
-      return NextResponse.json({ error: "Yalnızca öğrenci onay/ret işlemi yapabilir." }, { status: 403 });
-    }
-
-    const nextStatus: ParentStudentLinkStatus = body.action === "approve" ? "active" : "revoked";
-    const nowIso = new Date().toISOString();
+  if (body.action === "approve") {
+    const ownerColumn = profile.role === "student" ? "student_id" : "parent_id";
+    const expectedStatus: ParentStudentLinkStatus =
+      profile.role === "student" ? "pending_student_approval" : "pending_parent_approval";
 
     const { data: updated, error: updateErr } = await db
       .from("parent_student_links" as never)
-      .update(
-        (body.action === "approve"
-          ? { status: nextStatus, approved_at: nowIso }
-          : { status: nextStatus, revoked_at: nowIso }) as never,
-      )
+      .update({ status: "active", approved_at: new Date().toISOString() } as never)
       .eq("id", body.linkId)
-      .eq("student_id", profile.id)
-      .eq("status", "pending_student_approval")
+      .eq(ownerColumn, profile.id)
+      .eq("status", expectedStatus)
       .select("id")
       .maybeSingle();
 
     if (updateErr || !updated) {
-      return NextResponse.json({ error: "Onay bekleyen bağlantı bulunamadı." }, { status: 404 });
+      return NextResponse.json({ error: "Onay bekleyen bağlantı isteği bulunamadı." }, { status: 404 });
     }
 
     return NextResponse.json({
       ok: true,
-      message: body.action === "approve" ? "Veli bağlantısı onaylandı!" : "Bağlantı isteği reddedildi.",
+      message: "Veli–öğrenci bağlantısı onaylandı!",
     });
   }
 
-  // action === "unlink" (parent only)
+  // reject / unlink: parent only (student cannot cancel or unlink)
   if (profile.role !== "parent") {
-    return NextResponse.json({ error: "Bağlantıyı yalnızca veli sonlandırabilir." }, { status: 403 });
+    return NextResponse.json({ error: "Bağlantıyı yalnızca veli iptal edebilir veya kesebilir." }, { status: 403 });
   }
 
   const { data: unlinked, error: unlinkErr } = await db
@@ -380,11 +290,11 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (unlinkErr || !unlinked) {
-    return NextResponse.json({ error: "Aktif bağlantı bulunamadı." }, { status: 404 });
+    return NextResponse.json({ error: "Bağlantı bulunamadı." }, { status: 404 });
   }
 
   return NextResponse.json({
     ok: true,
-    message: "Veli–öğrenci bağlantısı sonlandırıldı.",
+    message: body.action === "reject" ? "Bağlantı isteği reddedildi." : "Veli–öğrenci bağlantısı sonlandırıldı.",
   });
 }

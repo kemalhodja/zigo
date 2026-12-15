@@ -1,19 +1,12 @@
 "use client";
 
-import { Check, Copy, Link2, RefreshCw, ShieldCheck, Unlink, UserCheck, X } from "lucide-react";
+import { Check, Link2, Send, ShieldCheck, Unlink, UserCheck, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { useToast } from "@/components/ui/toast-system";
 
-type ActiveCode = {
+type PendingRequest = {
   id: string;
-  code: string;
-  expiresAt: string;
-};
-
-type PendingLink = {
-  id: string;
-  linkCode: string;
   createdAt: string;
   counterpartName: string;
   counterpartGradeLevel: string | null;
@@ -30,8 +23,8 @@ type ActiveLink = {
 };
 
 type LinkStateResponse = {
-  activeCode: ActiveCode | null;
-  pendingLinks: PendingLink[];
+  incomingRequests: PendingRequest[];
+  outgoingRequests: PendingRequest[];
   activeLinks: ActiveLink[];
   migrationPending?: boolean;
 };
@@ -40,11 +33,10 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [codeInput, setCodeInput] = useState("");
+  const [identifierInput, setIdentifierInput] = useState("");
   const [state, setState] = useState<LinkStateResponse>({
-    activeCode: null,
-    pendingLinks: [],
+    incomingRequests: [],
+    outgoingRequests: [],
     activeLinks: [],
   });
 
@@ -82,7 +74,6 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
       const data = (await res.json()) as {
         error?: string;
         message?: string;
-        activeCode?: ActiveCode;
       };
       if (!res.ok) {
         toast.error(data.error || "İşlem tamamlanamadı.");
@@ -102,34 +93,20 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
     }
   }
 
-  async function handleCopyCode(code: string) {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      haptic();
-      toast.success("Davet kodu kopyalandı.");
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("Kod kopyalanamadı.");
-    }
-  }
-
-  async function handleRequestLink(e: React.FormEvent) {
+  async function handleSendRequest(e: React.FormEvent) {
     e.preventDefault();
-    const raw = codeInput.trim();
-    if (raw.includes("@")) {
-      const ok = await postAction({ action: "request_by_email", email: raw.toLowerCase() });
-      if (ok) setCodeInput("");
+    const cleaned = identifierInput.trim();
+    if (cleaned.length < 2) {
+      toast.error(
+        userRole === "parent"
+          ? "Lütfen öğrencinin e-posta adresini veya adını girin."
+          : "Lütfen velinizin e-posta adresini veya adını girin.",
+      );
       return;
     }
-    const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (cleaned.length !== 6) {
-      toast.error("Lütfen 6 haneli davet kodunu veya geçerli bir öğrenci e-postası girin.");
-      return;
-    }
-    const ok = await postAction({ action: "request_link", code: cleaned });
+    const ok = await postAction({ action: "send_request", identifier: cleaned });
     if (ok) {
-      setCodeInput("");
+      setIdentifierInput("");
     }
   }
 
@@ -153,12 +130,12 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
           </span>
           <div>
             <h2 className="text-sm font-black text-night">
-              {userRole === "student" ? "Veli Bağlantısı (Davet Kodu)" : "Öğrenci Hesabı Bağla"}
+              {userRole === "student" ? "Veli Bağlantısı" : "Öğrenci Hesabı Bağla"}
             </h2>
             <p className="text-xs font-medium text-slate-500">
               {userRole === "student"
-                ? "6 haneli kod üret; velin kodu girdiğinde senin onayınla bağlantı kurulur."
-                : "Öğrencinin ürettiği 6 haneli kodu girerek karşılıklı onayla hesabını bağla."}
+                ? "Velinin e-postasıyla bağlantı isteği gönder veya gelen veli isteğini onayla."
+                : "Öğrencinin e-posta adresi veya adıyla istek gönder; öğrenci onayladığında bağlanır."}
             </p>
           </div>
         </div>
@@ -168,152 +145,118 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
         </span>
       </div>
 
-      {/* Student View: Generate 6-digit invite code & approve/reject incoming parent requests */}
-      {userRole === "student" ? (
-        <div className="space-y-4">
-          {state.pendingLinks.length > 0 ? (
-            <div className="space-y-2">
-              <p className="text-xs font-black uppercase tracking-wider text-amber-700">
-                Onay Bekleyen Veli İstekleri
-              </p>
-              {state.pendingLinks.map((req) => (
-                <div
-                  key={req.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3"
-                >
-                  <div>
-                    <p className="text-sm font-black text-night">{req.counterpartName}</p>
-                    <p className="text-xs font-medium text-slate-600">
-                      Hesabına veli olarak bağlanmak istiyor ({req.linkCode})
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void postAction({ action: "approve", linkId: req.id })}
-                      className="tap-scale inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-black text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      Onayla
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void postAction({ action: "reject", linkId: req.id })}
-                      className="tap-scale inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-black text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      Reddet
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : null}
+      {/* Send Request Form (Both Student & Parent) */}
+      <form onSubmit={handleSendRequest} className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          maxLength={160}
+          value={identifierInput}
+          onChange={(e) => setIdentifierInput(e.target.value)}
+          placeholder={
+            userRole === "parent"
+              ? "Öğrencinin e-posta adresi veya tam adı"
+              : "Velinin e-posta adresi veya tam adı"
+          }
+          aria-label={
+            userRole === "parent"
+              ? "Öğrencinin e-posta adresi veya tam adı"
+              : "Velinin e-posta adresi veya tam adı"
+          }
+          className="min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-night placeholder:text-xs placeholder:font-semibold placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={busy || identifierInput.trim().length < 2}
+          className="tap-scale inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-black text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+        >
+          <Send className="h-3.5 w-3.5" />
+          İstek Gönder
+        </button>
+      </form>
 
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
-            {state.activeCode ? (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Aktif 6 Haneli Veli Davet Kodun (24 saat geçerli)
-                  </p>
-                  <p className="mt-1 font-mono text-2xl font-black tracking-[0.3em] text-indigo-700">
-                    {state.activeCode.code}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyCode(state.activeCode!.code)}
-                    className="tap-scale inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-black text-indigo-700 transition hover:bg-indigo-50"
-                  >
-                    {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copied ? "Kopyalandı" : "Kopyala"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void postAction({ action: "generate_code" })}
-                    className="tap-scale inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-black text-white transition hover:bg-indigo-700 disabled:opacity-50"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Yenile
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs font-semibold text-slate-600">
-                  Velinle paylaşmak için tek kullanımlık 6 haneli kod oluştur.
+      {/* Incoming Requests (Approve; Reject only for Parent) */}
+      {state.incomingRequests.length > 0 ? (
+        <div className="space-y-2">
+          <p className="text-xs font-black uppercase tracking-wider text-amber-700">
+            {userRole === "student" ? "Onay Bekleyen Veli İstekleri" : "Onay Bekleyen Öğrenci İstekleri"}
+          </p>
+          {state.incomingRequests.map((req) => (
+            <div
+              key={req.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3"
+            >
+              <div>
+                <p className="text-sm font-black text-night">{req.counterpartName}</p>
+                <p className="text-xs font-medium text-slate-600">
+                  {userRole === "student"
+                    ? "Hesabına veli olarak bağlanmak istiyor"
+                    : "Seni velisi olarak eklemek istiyor"}
                 </p>
+              </div>
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void postAction({ action: "generate_code" })}
-                  className="tap-scale inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+                  onClick={() => void postAction({ action: "approve", linkId: req.id })}
+                  className="tap-scale inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-black text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50"
                 >
-                  <Link2 className="h-3.5 w-3.5" />
-                  6 Haneli Kod Üret
+                  <Check className="h-3.5 w-3.5" />
+                  Onayla
                 </button>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : (
-        /* Parent View: Enter 6-digit student code */
-        <div className="space-y-4">
-          <form onSubmit={handleRequestLink} className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              inputMode="text"
-              maxLength={160}
-              value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value)}
-              placeholder="6 Haneli Kod (A7K9M2) veya Öğrenci E-postası"
-              aria-label="6 Haneli Öğrenci Davet Kodu veya E-posta"
-              className="min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-night placeholder:text-xs placeholder:font-semibold placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={busy || codeInput.trim().length < 6}
-              className="tap-scale rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-black text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
-            >
-              Bağlantı İsteği Gönder
-            </button>
-          </form>
-
-          {state.pendingLinks.length > 0 ? (
-            <div className="space-y-2">
-              <p className="text-xs font-black uppercase tracking-wider text-amber-700">
-                Öğrenci Onayı Bekleyenler
-              </p>
-              {state.pendingLinks.map((req) => (
-                <div
-                  key={req.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2.5"
-                >
-                  <div>
-                    <p className="text-sm font-black text-night">{req.counterpartName}</p>
-                    <p className="text-xs font-medium text-slate-600">
-                      Öğrencinin kendi ekranından onaylaması bekleniyor
-                    </p>
-                  </div>
+                {userRole === "parent" ? (
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void postAction({ action: "unlink", linkId: req.id })}
-                    className="tap-scale rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                    onClick={() => void postAction({ action: "reject", linkId: req.id })}
+                    className="tap-scale inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-black text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
                   >
-                    İptal Et
+                    <X className="h-3.5 w-3.5" />
+                    Reddet
                   </button>
-                </div>
-              ))}
+                ) : null}
+              </div>
             </div>
-          ) : null}
+          ))}
         </div>
-      )}
+      ) : null}
+
+      {/* Outgoing Requests */}
+      {state.outgoingRequests.length > 0 ? (
+        <div className="space-y-2">
+          <p className="text-xs font-black uppercase tracking-wider text-slate-500">
+            Gönderilen İstekler
+          </p>
+          {state.outgoingRequests.map((req) => (
+            <div
+              key={req.id}
+              className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
+            >
+              <div>
+                <p className="text-sm font-black text-night">{req.counterpartName}</p>
+                <p className="text-xs font-medium text-slate-600">
+                  {userRole === "parent"
+                    ? "Öğrencinin onaylaması bekleniyor"
+                    : "Velinin onaylaması bekleniyor"}
+                </p>
+              </div>
+              {userRole === "parent" ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void postAction({ action: "unlink", linkId: req.id })}
+                  className="tap-scale rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                >
+                  İptal Et
+                </button>
+              ) : (
+                <span className="rounded-lg bg-slate-200/70 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                  Bekliyor
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {/* Active Linked Accounts */}
       {state.activeLinks.length > 0 ? (
