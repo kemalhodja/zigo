@@ -1,11 +1,11 @@
 import type { Metadata, ResolvingMetadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { toDisplayPost } from "@/app/_components/home/data";
 import { FeedPostCard } from "@/app/_components/home/match-feed";
 import { BackButton } from "@/components/back-button";
 import { ExploreFeedViewer } from "@/components/explore-feed-viewer";
-import Link from "next/link";
 import { hasSupabaseEnv } from "@/lib/config";
 import { checkIsUserSubscribedToCreator } from "@/lib/domain/creator-subscription";
 import { getCurrentProfile } from "@/lib/domain/profiles";
