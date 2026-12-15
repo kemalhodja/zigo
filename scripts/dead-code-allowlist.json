@@ -59,7 +59,8 @@
     "seed-100-teacher-posts-v3.mjs",
     "seed-60-quality-teacher-posts-v4.mjs",
     "seed-60-quality-teacher-posts-v5.mjs",
-    "seed-news-sports-culture.mjs"
+    "seed-news-sports-culture.mjs",
+    "seed-news-sports-culture-v2.mjs"
   ],
   "components": [
     "social-primitives.tsx",
