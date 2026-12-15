@@ -1,0 +1,243 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const SEED_ROUTES = [
+  "/",
+  "/pricing",
+  "/about",
+  "/exams",
+  "/lgs-puan-hesaplama",
+  "/yks-puan-hesaplama",
+  "/konular",
+  "/help",
+  "/rooms",
+  "/games",
+  "/badges",
+  "/auth",
+  "/legal/terms",
+  "/legal/privacy",
+  "/legal/kvkk",
+];
+
+const MAX_ROUTES_TO_CRAWL = 45;
+
+type RouteIssue = {
+  route: string;
+  type: "http-error" | "hidden-404" | "js-error" | "console-error" | "broken-image" | "overflow";
+  detail: string;
+};
+
+async function collectInternalLinks(page: Page, origin: string): Promise<string[]> {
+  const hrefs = await page.evaluate((baseOrigin) => {
+    const anchors = Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"));
+    const results: string[] = [];
+    for (const a of anchors) {
+      const raw = a.getAttribute("href") ?? "";
+      if (!raw || raw.startsWith("#") || raw.startsWith("mailto:") || raw.startsWith("tel:")) {
+        continue;
+      }
+      try {
+        const url = new URL(a.href, baseOrigin);
+        if (url.origin !== baseOrigin) continue;
+        if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_next/")) continue;
+        results.push(url.pathname + url.search);
+      } catch {
+        // Ignore invalid URLs
+      }
+    }
+    return Array.from(new Set(results));
+  }, origin);
+
+  return hrefs;
+}
+
+async function auditCurrentPage(
+  page: Page,
+  route: string,
+  pageErrors: string[],
+  consoleErrors: string[],
+  failedResponses: string[],
+): Promise<RouteIssue[]> {
+  const issues: RouteIssue[] = [];
+
+  // Wait briefly for hydration & images
+  await page.waitForLoadState("domcontentloaded");
+  await page.waitForTimeout(450);
+
+  for (const err of pageErrors) {
+    issues.push({ route, type: "js-error", detail: err });
+  }
+  for (const err of consoleErrors) {
+    issues.push({ route, type: "console-error", detail: err });
+  }
+  for (const resp of failedResponses) {
+    issues.push({ route, type: "http-error", detail: resp });
+  }
+
+  // Check for Next.js hidden 404 / error boundary text inside 200 responses
+  const domCheck = await page.evaluate(() => {
+    const html = document.documentElement.innerHTML;
+    const bodyText = document.body?.innerText ?? "";
+    const headings = Array.from(document.querySelectorAll("h1, h2")).map((el) =>
+      (el.textContent ?? "").trim(),
+    );
+    const has404Heading = headings.some((h) => h === "404" || h.includes("Sayfa Bulunamadı"));
+    const hasNextNotFound =
+      html.includes("NEXT_HTTP_ERROR_FALLBACK;404") ||
+      bodyText.includes("This page could not be found.") ||
+      bodyText.includes("Application error: a client-side exception");
+
+    // Visible broken images
+    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>("img"));
+    const brokenImgs = imgs
+      .filter((img) => {
+        const rect = img.getBoundingClientRect();
+        const isVisible = rect.width > 0 && rect.height > 0;
+        return isVisible && (!img.complete || img.naturalWidth === 0);
+      })
+      .map((img) => img.getAttribute("src") || img.alt || "unknown-img");
+
+    const overflowPx = Math.round(document.documentElement.scrollWidth - window.innerWidth);
+
+    return {
+      has404Heading,
+      hasNextNotFound,
+      brokenImgs,
+      overflowPx,
+    };
+  });
+
+  if (domCheck.has404Heading || domCheck.hasNextNotFound) {
+    issues.push({
+      route,
+      type: "hidden-404",
+      detail: "Page rendered Next.js 404 / client-side exception UI",
+    });
+  }
+
+  for (const src of domCheck.brokenImgs) {
+    issues.push({
+      route,
+      type: "broken-image",
+      detail: `Broken image: ${src}`,
+    });
+  }
+
+  if (domCheck.overflowPx > 4) {
+    issues.push({
+      route,
+      type: "overflow",
+      detail: `Horizontal overflow detected: +${domCheck.overflowPx}px (scrollWidth > innerWidth)`,
+    });
+  }
+
+  return issues;
+}
+
+test.describe("Full App Click & Crawl Audit (Guest)", () => {
+  test("crawls all reachable routes, clicks guest feed posts, and checks 404/JS/images/overflow", async ({
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(180_000);
+    const origin = new URL(baseURL ?? "http://127.0.0.1:3005").origin;
+
+    const visited = new Set<string>();
+    const queue: string[] = [...SEED_ROUTES];
+    const allIssues: RouteIssue[] = [];
+
+    let pageErrors: string[] = [];
+    let consoleErrors: string[] = [];
+    let failedResponses: string[] = [];
+
+    page.on("pageerror", (err) => {
+      pageErrors.push(err.message);
+    });
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        const text = msg.text();
+        // Ignore expected 401/403 from unauthenticated checks if redirected to /auth
+        if (!text.includes("status of 401")) {
+          consoleErrors.push(text);
+        }
+      }
+    });
+    page.on("response", (res) => {
+      const status = res.status();
+      const url = res.url();
+      if (status >= 400 && (url.startsWith(origin) || url.includes("supabase.co/storage"))) {
+        // Allow /api/auth or /api/user/me returning 401 when unauthenticated
+        if (status === 401 && url.includes("/api/")) return;
+        failedResponses.push(`${status} ${url}`);
+      }
+    });
+
+    // 1. Real interactive click test from Guest Home "/" -> first post detail
+    await page.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
+    const firstPostLink = page.locator('a[href^="/post/"]').first();
+    if ((await firstPostLink.count()) > 0) {
+      const targetHref = await firstPostLink.getAttribute("href");
+      await firstPostLink.click();
+      await page.waitForURL(/\/post\//, { timeout: 15_000 });
+      const clickIssues = await auditCurrentPage(
+        page,
+        `CLICK:${targetHref ?? "/post/unknown"}`,
+        pageErrors,
+        consoleErrors,
+        failedResponses,
+      );
+      allIssues.push(...clickIssues);
+      if (targetHref) visited.add(targetHref);
+    }
+
+    // 2. BFS crawl across all discovered internal links
+    while (queue.length > 0 && visited.size < MAX_ROUTES_TO_CRAWL) {
+      const route = queue.shift()!;
+      if (visited.has(route)) continue;
+      visited.add(route);
+
+      pageErrors = [];
+      consoleErrors = [];
+      failedResponses = [];
+
+      const response = await page.goto(`${origin}${route}`, {
+        waitUntil: "domcontentloaded",
+        timeout: 25_000,
+      });
+
+      if (!response || response.status() >= 400) {
+        allIssues.push({
+          route,
+          type: "http-error",
+          detail: `Navigation returned HTTP ${response?.status() ?? "NO_RESPONSE"}`,
+        });
+        continue;
+      }
+
+      const routeIssues = await auditCurrentPage(
+        page,
+        route,
+        pageErrors,
+        consoleErrors,
+        failedResponses,
+      );
+      allIssues.push(...routeIssues);
+
+      const discovered = await collectInternalLinks(page, origin);
+      for (const nextRoute of discovered) {
+        if (!visited.has(nextRoute) && !queue.includes(nextRoute)) {
+          queue.push(nextRoute);
+        }
+      }
+    }
+
+    console.log(`[CRAWL_AUDIT] Visited ${visited.size} routes. Issues found: ${allIssues.length}`);
+    if (allIssues.length > 0) {
+      console.error("[CRAWL_AUDIT] Detailed issues:\n" + JSON.stringify(allIssues, null, 2));
+    }
+
+    expect(
+      allIssues,
+      `Found ${allIssues.length} issue(s) across ${visited.size} routes:\n${JSON.stringify(allIssues, null, 2)}`,
+    ).toEqual([]);
+  });
+});

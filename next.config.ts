@@ -50,6 +50,7 @@ const nextConfig: NextConfig = {
     ppr: false,
   },
   images: {
+    unoptimized: true,
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 86400 * 7, // 7 days cache for optimized images
     deviceSizes: [390, 430, 768, 1080, 1280],
