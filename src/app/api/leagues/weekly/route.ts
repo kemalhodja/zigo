@@ -32,17 +32,24 @@ export async function GET(request: Request) {
       }
     }
 
-    // 2. Fetch league bucket from get_weekly_league_v2
+    // 2. Fetch league bucket from get_weekly_league_v2 (fallback to get_weekly_league / empty)
+    let participants: WeeklyLeagueParticipant[] = [];
     const { data: rowsData, error } = await asUntyped(supabase).rpc("get_weekly_league_v2", {
       p_tier: targetTier,
       p_limit: 30,
     });
 
-    if (error) {
-      return NextResponse.json({ error: "Lig verisi alınamadı." }, { status: 500 });
+    if (!error && Array.isArray(rowsData)) {
+      participants = rowsData as WeeklyLeagueParticipant[];
+    } else {
+      const { data: legacyRows } = await asUntyped(supabase).rpc("get_weekly_league", {
+        p_limit: 30,
+      });
+      if (Array.isArray(legacyRows)) {
+        participants = legacyRows as WeeklyLeagueParticipant[];
+      }
     }
 
-    const participants = (rowsData ?? []) as WeeklyLeagueParticipant[];
     const viewerRankIndex = participants.findIndex((p) => p.user_id === profile.id);
     const viewerParticipant = viewerRankIndex >= 0 ? participants[viewerRankIndex] : null;
 

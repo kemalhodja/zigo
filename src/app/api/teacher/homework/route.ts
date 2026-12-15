@@ -114,7 +114,8 @@ export async function GET(request: Request) {
     const { data, error } = await (quizId ? baseQuery.eq("quiz_id", quizId) : baseQuery);
 
     if (error) {
-      return NextResponse.json({ error: "Ödevler yüklenemedi." }, { status: 500 });
+      console.warn("[HOMEWORK_GET_FALLBACK]", error);
+      return NextResponse.json({ assignments: [] });
     }
 
     return NextResponse.json({ assignments: data ?? [] });

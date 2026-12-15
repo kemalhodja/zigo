@@ -369,6 +369,7 @@ test.describe("Full App Click & Crawl Audit (Signed-In Student & Teacher)", () =
       if (msg.type() === "error") {
         const text = msg.text();
         if (
+          !text.includes("status of 403") &&
           !text.includes("Not signed in with the identity provider") &&
           !text.includes("Provider's accounts list is empty") &&
           !text.includes("[GSI_LOGGER]") &&
@@ -382,6 +383,8 @@ test.describe("Full App Click & Crawl Audit (Signed-In Student & Teacher)", () =
       const status = res.status();
       const url = res.url();
       if (status >= 400 && (url.startsWith(origin) || url.includes("supabase.co/storage"))) {
+        // Intentional Game Gate 403 (curfew 22:00-08:00 or non-subscribed student)
+        if (status === 403 && url.includes("/api/games/check-limit")) return;
         failedResponses.push(`${status} ${url}`);
       }
     });

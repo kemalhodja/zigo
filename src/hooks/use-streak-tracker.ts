@@ -18,9 +18,12 @@ export function useStreakTracker() {
         const { data: session } = await supabase.auth.getSession();
         if (!session?.session) return;
 
-        // Call the RPC function (update_user_streak henüz üretilmiş tiplerde yok)
-        const rpc = supabase.rpc as unknown as (fn: string) => Promise<{ data: unknown; error: { message: string } | null }>;
-        const { data, error } = await rpc("update_user_streak");
+        // Call the RPC function directly on supabase to preserve `this` binding
+        const { data, error } = await (
+          supabase as unknown as {
+            rpc: (fn: string) => Promise<{ data: unknown; error: { message: string } | null }>;
+          }
+        ).rpc("update_user_streak");
 
         if (error) {
           console.error("Streak tracking error:", error);
