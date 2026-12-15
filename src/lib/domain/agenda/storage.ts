@@ -43,7 +43,7 @@ function performGlobalLessonsResetIfNeeded(): void {
             data.lessons = []; // Ders programını tamamen sıfırla
             localStorage.setItem(k, JSON.stringify(data));
           }
-        } catch {}
+        } catch { /* ignore malformed storage entry */ }
       }
     }
 

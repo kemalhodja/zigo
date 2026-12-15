@@ -53,7 +53,7 @@ export function playSuccessChime(): void {
       osc.start(now + i * 0.08);
       osc.stop(now + i * 0.08 + 0.45);
     });
-  } catch {}
+  } catch { /* audio playback unavailable */ }
 }
 
 /**
@@ -84,5 +84,5 @@ export function playSchoolBell(): void {
       osc.start(now + idx * 0.18);
       osc.stop(now + idx * 0.18 + 0.65);
     });
-  } catch {}
+  } catch { /* audio playback unavailable */ }
 }

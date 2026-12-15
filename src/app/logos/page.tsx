@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowLeft, Check, Download, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 const LOGOS = [
@@ -41,7 +41,6 @@ const LOGOS = [
 ];
 
 export default function LogosPage() {
-  const [activeTab, setActiveTab] = useState<string>("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const handleCopyLink = (file: string, id: string) => {

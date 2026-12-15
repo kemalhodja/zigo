@@ -1,7 +1,8 @@
 "use client";
 
+import { AlertCircle, Bot, Check, Loader2, PlusCircle, RefreshCw,Sparkles, X } from "lucide-react";
 import { useState } from "react";
-import { Bot, Sparkles, X, Check, Loader2, AlertCircle, PlusCircle, RefreshCw } from "lucide-react";
+
 import type { DraftQuestion, QuestionFormat } from "@/app/quizzes/create/page";
 
 interface AiQuestionGeneratorModalProps {
@@ -15,7 +16,7 @@ export function AiQuestionGeneratorModal({
   isOpen,
   onClose,
   onQuestionsGenerated,
-  currentCount,
+  currentCount: _currentCount,
 }: AiQuestionGeneratorModalProps) {
   const [topic, setTopic] = useState("");
   const [grade, setGrade] = useState("8. Sınıf LGS");
