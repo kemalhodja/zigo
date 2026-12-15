@@ -13,13 +13,13 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = {
   title: "Zeka Oyunları Salonu | Eğitici Zeka ve Kelime Oyunları",
   description:
-    "Zigo Oyun Salonu: Sudoku, 2048, Kelime Bulmaca (Wordle) ve Boru Bağlama gibi zihinsel gelişimi destekleyen eğitici zeka oyunları.",
+    "Zigo Oyun Salonu: Matematik Ustası, Kelime Avı, Zigo Tabu, Sudoku, Zihin Avcısı ve Blok Zeka ile zihinsel gelişimi destekleyen eğitici zeka oyunları.",
   keywords: [
     "zeka oyunları",
     "eğitici oyunlar",
     "kelime oyunu",
     "sudoku çöz",
-    "2048 oyunu",
+    "zigo tabu",
     "öğrenci oyunları",
   ],
   alternates: {
