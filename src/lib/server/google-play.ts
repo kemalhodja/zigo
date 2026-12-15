@@ -52,6 +52,7 @@ export type GooglePlayVerificationResult = {
   isTestPurchase?: boolean;
   autoRenewing?: boolean;
   isAcknowledged?: boolean;
+  obfuscatedAccountId?: string | null;
   raw?: unknown;
 };
 
@@ -220,6 +221,7 @@ export async function verifyGooglePlaySubscription(
             expiryTimeMillis: expiryMs,
             expiryTimeIso: expiryIso,
             subscriptionState: state,
+            obfuscatedAccountId: v2Data.externalAccountIdentifiers?.obfuscatedExternalAccountId ?? null,
             isTrial: v2Data.lineItems?.some((item: { offerDetails?: { offerTags?: string[] } }) =>
               item.offerDetails?.offerTags?.some((tag: string) => /trial|free|promo/i.test(tag)),
             ),

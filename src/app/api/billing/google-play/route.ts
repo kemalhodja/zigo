@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { activateZigoPlus } from "@/lib/domain/billing";
 import { shouldBlockSelfServeOrgCheckout } from "@/lib/domain/organization-sales";
 import { getCurrentProfile, parseOrganizationType } from "@/lib/domain/profiles";
 import { getTrialDaysForRole } from "@/lib/domain/subscription-campaign";
@@ -156,13 +157,10 @@ export async function POST(request: Request) {
       // silent
     }
 
-    // 3. Set users.is_premium = true and ad_free_until (users schema does not have updated_at)
-    await untypedFrom(dbClient, "users")
-      .update({
-        is_premium: true,
-        ad_free_until: finalExpiryTime,
-      })
-      .eq("id", profile.id);
+    // 3. Activate Zigo Plus across users, user_subscriptions, and RPC
+    await activateZigoPlus(adminDb, profile.id, {
+      currentPeriodEnd: finalExpiryTime,
+    });
 
     return NextResponse.json({
       success: true,

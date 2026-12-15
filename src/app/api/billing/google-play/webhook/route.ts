@@ -2,8 +2,10 @@ import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { activateZigoPlus, deactivateZigoPlus } from "@/lib/domain/billing";
 import { DEFAULT_GOOGLE_PLAY_PACKAGE_NAME, verifyGooglePlaySubscription } from "@/lib/server/google-play";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { untypedFrom } from "@/lib/supabase/untyped-tables";
 
 /**
  * Google Cloud Pub/Sub Webhook Payload Schema for Real-Time Developer Notifications (RTDN)
@@ -116,8 +118,12 @@ export async function POST(request: Request) {
     else if (notificationType === 12 || notificationType === 13) newStatus = "expired";
 
     let expiresAtIso: string | null = null;
+    let verifiedObfuscatedUserId: string | null = null;
+    let verifiedOrderId: string | null = null;
+    let verifiedProductId: string = subscriptionId;
+    let verifiedPlanId: string = subscriptionId;
 
-    // Verify expiry time from Google Play API if configured
+    // Verify expiry time & account identifier from Google Play API if configured
     try {
       const verifiedPurchase = await verifyGooglePlaySubscription(purchaseToken, subscriptionId, packageName);
       if (verifiedPurchase.expiryTimeIso) {
@@ -125,6 +131,15 @@ export async function POST(request: Request) {
       } else if (verifiedPurchase.expiryTimeMillis) {
         expiresAtIso = new Date(Number(verifiedPurchase.expiryTimeMillis)).toISOString();
       }
+      if (
+        verifiedPurchase.obfuscatedAccountId &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(verifiedPurchase.obfuscatedAccountId)
+      ) {
+        verifiedObfuscatedUserId = verifiedPurchase.obfuscatedAccountId;
+      }
+      verifiedOrderId = verifiedPurchase.orderId ?? null;
+      verifiedProductId = verifiedPurchase.productId || subscriptionId;
+      verifiedPlanId = verifiedPurchase.basePlanId || subscriptionId;
     } catch (err) {
       console.warn("[GOOGLE_PLAY_WEBHOOK] API verify error:", err);
     }
@@ -138,48 +153,35 @@ export async function POST(request: Request) {
       .eq("purchase_token", purchaseToken)
       .maybeSingle();
 
-    if (gpRecord?.user_id) {
-      const targetUserId = gpRecord.user_id;
+    const targetUserId = gpRecord?.user_id ?? verifiedObfuscatedUserId;
 
-      // Determine active premium entitlement:
-      // If canceled, user stays premium until expiry_time passes
-      const finalExpiry = expiresAtIso || gpRecord.expiry_time;
+    if (targetUserId) {
+      const finalExpiry = expiresAtIso || gpRecord?.expiry_time || null;
       const isPastExpiry = finalExpiry ? new Date(finalExpiry).getTime() <= Date.now() : false;
       const isStillPremium = (newStatus === "active" || (newStatus === "canceled" && !isPastExpiry)) && !isPastExpiry;
 
-      // Update google_play_purchases table
-      if (expiresAtIso) {
-        await adminClient
-          .from("google_play_purchases")
-          .update({
-            expiry_time: expiresAtIso,
-            verified_at: now,
-          })
-          .eq("purchase_token", purchaseToken);
-      }
-
-      // Update user_subscriptions table (schema: user_id, tier, current_period_end, updated_at)
-      await (adminClient.from("user_subscriptions") as unknown as {
-        upsert: (data: Record<string, unknown>, opts: { onConflict: string }) => Promise<unknown>;
-      }).upsert(
+      // Upsert google_play_purchases so even webhook-first purchases are recorded
+      await untypedFrom(adminClient, "google_play_purchases").upsert(
         {
           user_id: targetUserId,
-          tier: isStillPremium ? "zigo_plus" : "free",
-          current_period_end: finalExpiry ?? (isStillPremium ? null : "1970-01-01T00:00:00.000Z"),
-          updated_at: now,
+          plan_id: gpRecord?.plan_id ?? verifiedPlanId,
+          product_id: gpRecord?.product_id ?? verifiedProductId,
+          purchase_token: purchaseToken,
+          order_id: verifiedOrderId,
+          package_name: packageName,
+          expiry_time: finalExpiry ?? now,
+          verified_at: now,
         },
-        { onConflict: "user_id" },
+        { onConflict: "purchase_token" },
       );
 
-      // Update users table (schema: is_premium, ad_free_until)
-      await (adminClient.from("users") as unknown as {
-        update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<unknown> };
-      })
-        .update({
-          is_premium: isStillPremium,
-          ad_free_until: isStillPremium ? finalExpiry : null,
-        })
-        .eq("id", targetUserId);
+      if (isStillPremium) {
+        await activateZigoPlus(adminClient, targetUserId, {
+          currentPeriodEnd: finalExpiry ?? undefined,
+        });
+      } else {
+        await deactivateZigoPlus(adminClient, targetUserId);
+      }
 
       return NextResponse.json({
         status: "success",

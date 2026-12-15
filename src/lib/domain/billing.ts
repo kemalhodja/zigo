@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { isLocalDemoSupabase } from "@/lib/domain/demo-env";
 import { getSiteUrl } from "@/lib/domain/deploy-config";
+import { parsePaytrMerchantOid } from "@/lib/domain/paytr";
 import { ensureStripeCampaignCoupon } from "@/lib/domain/stripe-campaign-provision";
 import {
   calculateDynamicPrice,
@@ -221,4 +222,29 @@ export async function deactivateZigoPlus(supabase: SupabaseClient<Database>, use
   }
 
   return { success: true };
+}
+
+export async function activateZigoPlusFromPaytr(merchantOid: string) {
+  const parsed = parsePaytrMerchantOid(merchantOid);
+  if (!parsed) {
+    throw new Error("Invalid PayTR merchant_oid.");
+  }
+  const admin = createAdminClient();
+  if (!admin) {
+    throw new Error("Service role required for PayTR subscription activation.");
+  }
+
+  const periodEndIso = new Date(
+    Date.now() + parsed.intervalDays * 24 * 60 * 60 * 1000,
+  ).toISOString();
+
+  await activateZigoPlus(admin, parsed.userId, {
+    currentPeriodEnd: periodEndIso,
+  });
+
+  return {
+    userId: parsed.userId,
+    interval: parsed.interval,
+    currentPeriodEnd: periodEndIso,
+  };
 }
