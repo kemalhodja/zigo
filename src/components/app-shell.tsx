@@ -436,14 +436,14 @@ function Header({
 
   return (
     <header className={`safe-top zigo-topbar sticky top-0 z-10 min-w-0 px-4 py-2 backdrop-blur-xl border-b shadow-sm transition-all duration-300 ${
-      isDarkPage 
-        ? "bg-slate-950/80 border-slate-800/50" 
-        : "bg-white/80 border-slate-200/50"
+      isDarkPage
+        ? "bg-slate-950/90 border-slate-800/80 text-white"
+        : "bg-white/95 border-slate-200/80 text-night"
     } ${isHomePage ? "hidden md:block" : "block"}`}>
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           {!isHomePage ? <BackButton fallbackHref="/" /> : null}
-          <LogoLink roleAccentLabel={roleAccentLabel} viewerRole={viewerRole} />
+          <LogoLink isDarkPage={isDarkPage} roleAccentLabel={roleAccentLabel} viewerRole={viewerRole} />
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -516,7 +516,15 @@ function Header({
   );
 }
 
-function LogoLink({ roleAccentLabel, viewerRole }: { roleAccentLabel: string; viewerRole: ViewerRole }) {
+function LogoLink({
+  isDarkPage = false,
+  roleAccentLabel,
+  viewerRole,
+}: {
+  isDarkPage?: boolean;
+  roleAccentLabel: string;
+  viewerRole: ViewerRole;
+}) {
   const pathname = usePathname();
   const m = useMessages();
 
@@ -531,7 +539,7 @@ function LogoLink({ roleAccentLabel, viewerRole }: { roleAccentLabel: string; vi
 
   return (
     <Link href="/" className="tap-scale flex min-w-0 items-center gap-1.5 overflow-hidden" onClick={handleLogoClick}>
-      <span className="zigo-wordmark shrink-0">Zigo</span>
+      <span className={`zigo-wordmark shrink-0 ${isDarkPage ? "!text-white" : ""}`}>Zigo</span>
       {showRoleAccent ? (
         <span className="role-accent-chip inline-flex max-w-[6.5rem] truncate rounded-full px-2 py-0.5 sm:max-w-[8rem]">
           {roleAccentLabel}
