@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { demoLogin, dismissAppIntro, isDemoAuthAvailable } from "./helpers";
+
 const SEED_ROUTES = [
   "/",
   "/pricing",
@@ -343,5 +345,104 @@ test.describe("Full App Click & Crawl Audit (Guest)", () => {
       allIssues,
       `Found ${allIssues.length} issue(s) across ${visited.size} routes:\n${JSON.stringify(allIssues, null, 2)}`,
     ).toEqual([]);
+  });
+});
+
+test.describe("Full App Click & Crawl Audit (Signed-In Student & Teacher)", () => {
+  test("crawls authenticated student & teacher routes when demo auth is available", async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    test.setTimeout(180_000);
+    const origin = new URL(baseURL ?? "http://127.0.0.1:3005").origin;
+    const studentAvailable = await isDemoAuthAvailable(request, "student");
+    test.skip(!studentAvailable, "Demo student auth not available on target environment");
+
+    const allIssues: RouteIssue[] = [];
+    let pageErrors: string[] = [];
+    let consoleErrors: string[] = [];
+    let failedResponses: string[] = [];
+
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        const text = msg.text();
+        if (
+          !text.includes("Not signed in with the identity provider") &&
+          !text.includes("Provider's accounts list is empty") &&
+          !text.includes("[GSI_LOGGER]") &&
+          !text.includes("net::ERR_NAME_NOT_RESOLVED")
+        ) {
+          consoleErrors.push(text);
+        }
+      }
+    });
+    page.on("response", (res) => {
+      const status = res.status();
+      const url = res.url();
+      if (status >= 400 && (url.startsWith(origin) || url.includes("supabase.co/storage"))) {
+        failedResponses.push(`${status} ${url}`);
+      }
+    });
+
+    await demoLogin(page, "student");
+    await dismissAppIntro(page).catch(() => {});
+
+    const studentRoutes = [
+      "/",
+      "/explore",
+      "/micro",
+      "/games",
+      "/games/math",
+      "/games/memory",
+      "/games/word",
+      "/games/sudoku",
+      "/games/taboo",
+      "/learn",
+      "/questions",
+      "/student",
+      "/profile",
+      "/notifications",
+      "/store",
+      "/exams",
+      "/pricing",
+      "/rooms?room=sessiz-odak",
+    ];
+
+    for (const route of studentRoutes) {
+      pageErrors = [];
+      consoleErrors = [];
+      failedResponses = [];
+      await page.goto(`${origin}${route}`, { waitUntil: "load", timeout: 25_000 }).catch(() => {});
+      allIssues.push(...(await auditCurrentPage(page, `STUDENT:${route}`, pageErrors, consoleErrors, failedResponses)));
+    }
+
+    const teacherAvailable = await isDemoAuthAvailable(request, "teacher");
+    if (teacherAvailable) {
+      await demoLogin(page, "teacher");
+      await dismissAppIntro(page).catch(() => {});
+      const teacherRoutes = [
+        "/",
+        "/explore",
+        "/teacher",
+        "/teacher/lessons",
+        "/teacher/homework",
+        "/teacher/live",
+        "/create",
+        "/pricing",
+        "/profile",
+      ];
+      for (const route of teacherRoutes) {
+        pageErrors = [];
+        consoleErrors = [];
+        failedResponses = [];
+        await page.goto(`${origin}${route}`, { waitUntil: "load", timeout: 25_000 }).catch(() => {});
+        allIssues.push(...(await auditCurrentPage(page, `TEACHER:${route}`, pageErrors, consoleErrors, failedResponses)));
+      }
+    }
+
+    console.log(`[AUTH_CRAWL_AUDIT] Completed. Issues found: ${allIssues.length}`);
+    expect(allIssues, JSON.stringify(allIssues, null, 2)).toEqual([]);
   });
 });
