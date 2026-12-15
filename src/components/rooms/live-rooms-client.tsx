@@ -61,7 +61,7 @@ function SyncedPomodoroPanel({
   onSelectRoom: (nextSlug: string) => void;
   onLeaveRoom: () => void;
 }) {
-  const [phase, setPhase] = useState<RoomPhase>(() => getRoomPhase());
+  const [phase, setPhase] = useState<RoomPhase>(() => getRoomPhase(0));
   const [completedBlocks, setCompletedBlocks] = useState<number>(0);
   const [focusGoalNote, setFocusGoalNote] = useState<string>("");
   const [leaderboard, setLeaderboard] = useState<RoomCompetitor[]>([]);
@@ -116,6 +116,7 @@ function SyncedPomodoroPanel({
 
   // Handle phase change and block completions
   useEffect(() => {
+    setPhase(getRoomPhase(Date.now()));
     let currentBlock = getRoomPhase().blockIndex;
     let currentPhaseType = getRoomPhase().phase;
 

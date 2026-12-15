@@ -10,9 +10,10 @@ import { formatCountdown, getRoomPhase, type RoomPhase } from "@/lib/domain/focu
  * Only rendered on lg+ screens when the desktopLayout flag is enabled.
  */
 export function DesktopFocusRail() {
-  const [phase, setPhase] = useState<RoomPhase>(() => getRoomPhase());
+  const [phase, setPhase] = useState<RoomPhase>(() => getRoomPhase(0));
 
   useEffect(() => {
+    setPhase(getRoomPhase(Date.now()));
     const timer = setInterval(() => setPhase(getRoomPhase(Date.now())), 1000);
     return () => clearInterval(timer);
   }, []);
