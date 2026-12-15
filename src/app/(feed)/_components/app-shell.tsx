@@ -10,7 +10,6 @@ export function AppShell({
   children,
   rightPanel,
 }: {
-  leftNav?: ReactNode;
   children: ReactNode;
   rightPanel?: ReactNode;
 }) {

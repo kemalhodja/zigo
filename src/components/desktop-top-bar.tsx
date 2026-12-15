@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Command, Crown, MessageSquare, Plus, Search, Timer } from "lucide-react";
+import { Bell, Command, MessageSquare, Plus, Search, Timer } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -77,20 +77,8 @@ export function DesktopTopBar({
         </div>
       </form>
 
-      {/* Right Controls: Role Badge, Zigo Plus Pill, Notifications, Quick Actions */}
+      {/* Right Controls: Focus Mode, Notifications, Quick Actions */}
       <div className="flex items-center gap-3 shrink-0">
-        {/* Zigo Plus Promo Pill */}
-        <Link
-          href="/pricing"
-          className="tap-scale flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-50 via-fuchsia-50 to-pink-50 border border-violet-100/80 px-3 py-1.5 text-xs font-black text-violet-800 hover:brightness-95 transition"
-        >
-          <Crown className="h-3.5 w-3.5 text-violet-600" />
-          <span>Zigo Plus</span>
-          <span className="rounded-md bg-violet-600 px-1.5 py-0.5 text-[10px] text-white">
-            %50 Fırsat
-          </span>
-        </Link>
-
         {/* Daily Study Streak 🔥 (authenticated users only) */}
         {!isGuest ? <UserStreakBadge compact={true} /> : null}
 

@@ -103,39 +103,62 @@ export function DesktopSidebar({
     }
   };
 
-  // Primary navigation items
-  const mainNavItems = [
-    {
-      name: "Ana Sayfa",
-      href: "/",
-      icon: Home,
-      isActive: pathname === "/",
-    },
-    {
-      name: "Keşfet",
-      href: "/explore",
-      icon: Compass,
-      isActive: pathname.startsWith("/explore"),
-    },
-    {
-      name: "Reels & Kısa Ders",
-      href: ZIGO_PATHS.micro,
-      icon: Film,
-      isActive: pathname.startsWith(ZIGO_PATHS.micro),
-    },
-    {
-      name: "Zeka Oyunları",
-      href: "/games",
-      icon: Gamepad2,
-      isActive: pathname.startsWith("/games"),
-    },
-    {
-      name: "Zigo Mağaza",
-      href: "/store",
-      icon: ShoppingBag,
-      isActive: pathname.startsWith("/store"),
-    },
-  ];
+  const isGuest = viewerRole === "guest" && !isPlatformAdmin;
+
+  // Primary navigation items (keep guest view focused on core value: Home, Explore, Focus Rooms)
+  const mainNavItems = isGuest
+    ? [
+        {
+          name: "Ana Sayfa",
+          href: "/",
+          icon: Home,
+          isActive: pathname === "/",
+        },
+        {
+          name: "Keşfet",
+          href: "/explore",
+          icon: Compass,
+          isActive: pathname.startsWith("/explore"),
+        },
+        {
+          name: "Odak Odaları",
+          href: "/rooms",
+          icon: Sparkles,
+          isActive: pathname.startsWith("/rooms"),
+        },
+      ]
+    : [
+        {
+          name: "Ana Sayfa",
+          href: "/",
+          icon: Home,
+          isActive: pathname === "/",
+        },
+        {
+          name: "Keşfet",
+          href: "/explore",
+          icon: Compass,
+          isActive: pathname.startsWith("/explore"),
+        },
+        {
+          name: "Reels & Kısa Ders",
+          href: ZIGO_PATHS.micro,
+          icon: Film,
+          isActive: pathname.startsWith(ZIGO_PATHS.micro),
+        },
+        {
+          name: "Zeka Oyunları",
+          href: "/games",
+          icon: Gamepad2,
+          isActive: pathname.startsWith("/games"),
+        },
+        {
+          name: "Zigo Mağaza",
+          href: "/store",
+          icon: ShoppingBag,
+          isActive: pathname.startsWith("/store"),
+        },
+      ];
 
   // Role-specific workspace links
   const roleNavItems = [];
@@ -219,8 +242,6 @@ export function DesktopSidebar({
       },
     );
   }
-
-  const isGuest = viewerRole === "guest" && !isPlatformAdmin;
 
   // Account links (authenticated users only)
   const accountNavItems = isGuest
