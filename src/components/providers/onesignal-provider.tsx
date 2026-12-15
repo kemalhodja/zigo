@@ -13,7 +13,7 @@ export function OneSignalProvider({ userId, userRole }: OneSignalProviderProps) 
   const initialized = useRef(false);
 
   useEffect(() => {
-    if (initialized.current || !ONESIGNAL_APP_ID || typeof window === "undefined") return;
+    if (initialized.current || !ONESIGNAL_APP_ID || !userId || typeof window === "undefined") return;
     initialized.current = true;
 
     async function initOneSignal() {
@@ -36,7 +36,7 @@ export function OneSignalProvider({ userId, userRole }: OneSignalProviderProps) 
           await OneSignal.User.addTag("role", userRole);
         }
       } catch (err) {
-        console.error("[ONESIGNAL_INIT_ERROR]", err);
+        console.warn("[ONESIGNAL_INIT_WARN]", err);
       }
     }
 
