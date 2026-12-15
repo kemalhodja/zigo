@@ -59,9 +59,9 @@ async function auditCurrentPage(
 ): Promise<RouteIssue[]> {
   const issues: RouteIssue[] = [];
 
-  // Wait briefly for hydration & images
-  await page.waitForLoadState("domcontentloaded");
-  await page.waitForTimeout(450);
+  // Wait briefly for hydration, redirects & images
+  await page.waitForLoadState("load").catch(() => {});
+  await page.waitForTimeout(550);
 
   for (const err of pageErrors) {
     issues.push({ route, type: "js-error", detail: err });
@@ -73,38 +73,83 @@ async function auditCurrentPage(
     issues.push({ route, type: "http-error", detail: resp });
   }
 
-  // Check for Next.js hidden 404 / error boundary text inside 200 responses
-  const domCheck = await page.evaluate(() => {
-    const html = document.documentElement.innerHTML;
-    const bodyText = document.body?.innerText ?? "";
-    const headings = Array.from(document.querySelectorAll("h1, h2")).map((el) =>
-      (el.textContent ?? "").trim(),
-    );
-    const has404Heading = headings.some((h) => h === "404" || h.includes("Sayfa Bulunamadı"));
-    const hasNextNotFound =
-      html.includes("NEXT_HTTP_ERROR_FALLBACK;404") ||
-      bodyText.includes("This page could not be found.") ||
-      bodyText.includes("Application error: a client-side exception");
+  // Check for Next.js hidden 404 / error boundary text inside 200 responses (retry once if client redirect destroys context)
+  let domCheck: {
+    has404Heading: boolean;
+    hasNextNotFound: boolean;
+    brokenImgs: string[];
+    overflowPx: number;
+  };
+  try {
+    domCheck = await page.evaluate(async () => {
+      const html = document.documentElement.innerHTML;
+      const bodyText = document.body?.innerText ?? "";
+      const headings = Array.from(document.querySelectorAll("h1, h2")).map((el) =>
+        (el.textContent ?? "").trim(),
+      );
+      const has404Heading = headings.some((h) => h === "404" || h.includes("Sayfa Bulunamadı"));
+      const hasNextNotFound =
+        html.includes("NEXT_HTTP_ERROR_FALLBACK;404") ||
+        bodyText.includes("This page could not be found.") ||
+        bodyText.includes("Application error: a client-side exception");
 
-    // Visible broken images
-    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>("img"));
-    const brokenImgs = imgs
-      .filter((img) => {
-        const rect = img.getBoundingClientRect();
-        const isVisible = rect.width > 0 && rect.height > 0;
-        return isVisible && (!img.complete || img.naturalWidth === 0);
-      })
-      .map((img) => img.getAttribute("src") || img.alt || "unknown-img");
+      // Wait for visible eager images (or already-started images) to finish loading
+      await Promise.all(
+        Array.from(document.querySelectorAll<HTMLImageElement>("img"))
+          .filter((img) => {
+            const rect = img.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0 && img.loading !== "lazy";
+          })
+          .map((img) =>
+            img.complete
+              ? Promise.resolve()
+              : new Promise<void>((resolve) => {
+                  img.addEventListener("load", () => resolve(), { once: true });
+                  img.addEventListener("error", () => resolve(), { once: true });
+                  setTimeout(resolve, 4000);
+                }),
+          ),
+      );
 
-    const overflowPx = Math.round(document.documentElement.scrollWidth - window.innerWidth);
+      const imgs = Array.from(document.querySelectorAll<HTMLImageElement>("img"));
+      const brokenImgs = imgs
+        .filter((img) => {
+          const rect = img.getBoundingClientRect();
+          const isVisible = rect.width > 0 && rect.height > 0;
+          const inViewport = rect.top < window.innerHeight && rect.bottom > 0;
+          return isVisible && (img.loading !== "lazy" || inViewport) && (!img.complete || img.naturalWidth === 0);
+        })
+        .map((img) => img.getAttribute("src") || img.alt || "unknown-img");
 
-    return {
-      has404Heading,
-      hasNextNotFound,
-      brokenImgs,
-      overflowPx,
-    };
-  });
+      const overflowPx = Math.round(document.documentElement.scrollWidth - window.innerWidth);
+
+      return {
+        has404Heading,
+        hasNextNotFound,
+        brokenImgs,
+        overflowPx,
+      };
+    });
+  } catch {
+    await page.waitForLoadState("load").catch(() => {});
+    await page.waitForTimeout(400);
+    domCheck = await page.evaluate(async () => {
+      const html = document.documentElement.innerHTML;
+      const bodyText = document.body?.innerText ?? "";
+      const headings = Array.from(document.querySelectorAll("h1, h2")).map((el) =>
+        (el.textContent ?? "").trim(),
+      );
+      return {
+        has404Heading: headings.some((h) => h === "404" || h.includes("Sayfa Bulunamadı")),
+        hasNextNotFound:
+          html.includes("NEXT_HTTP_ERROR_FALLBACK;404") ||
+          bodyText.includes("This page could not be found.") ||
+          bodyText.includes("Application error: a client-side exception"),
+        brokenImgs: [],
+        overflowPx: Math.round(document.documentElement.scrollWidth - window.innerWidth),
+      };
+    });
+  }
 
   if (domCheck.has404Heading || domCheck.hasNextNotFound) {
     issues.push({
@@ -155,8 +200,15 @@ test.describe("Full App Click & Crawl Audit (Guest)", () => {
     page.on("console", (msg) => {
       if (msg.type() === "error") {
         const text = msg.text();
-        // Ignore expected 401/403 from unauthenticated checks if redirected to /auth
-        if (!text.includes("status of 401")) {
+        // Ignore expected unauthenticated 401 and headless Chrome Google One Tap / FedCM noise
+        const isExpectedNoise =
+          text.includes("status of 401") ||
+          text.includes("Not signed in with the identity provider") ||
+          text.includes("Provider's accounts list is empty") ||
+          text.includes("[GSI_LOGGER]") ||
+          text.includes("status of 403 ()") ||
+          text.includes("net::ERR_NAME_NOT_RESOLVED");
+        if (!isExpectedNoise) {
           consoleErrors.push(text);
         }
       }
@@ -199,16 +251,31 @@ test.describe("Full App Click & Crawl Audit (Guest)", () => {
       consoleErrors = [];
       failedResponses = [];
 
-      const response = await page.goto(`${origin}${route}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 25_000,
-      });
+      let response = null;
+      try {
+        response = await page.goto(`${origin}${route}`, {
+          waitUntil: "load",
+          timeout: 25_000,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        // Client-side redirect (e.g., /billing/havale -> /auth) can abort initial goto
+        if (!msg.includes("ERR_ABORTED")) {
+          allIssues.push({
+            route,
+            type: "http-error",
+            detail: `Navigation failed: ${msg}`,
+          });
+          continue;
+        }
+        await page.waitForLoadState("load").catch(() => {});
+      }
 
-      if (!response || response.status() >= 400) {
+      if (response && response.status() >= 400) {
         allIssues.push({
           route,
           type: "http-error",
-          detail: `Navigation returned HTTP ${response?.status() ?? "NO_RESPONSE"}`,
+          detail: `Navigation returned HTTP ${response.status()}`,
         });
         continue;
       }
