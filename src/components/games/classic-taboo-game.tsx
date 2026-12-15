@@ -219,6 +219,27 @@ export function ClassicTabooGame({ userId = "guest" }: { userId?: string }) {
     toast.info("Son işlem geri alındı.");
   }, [history, gameState, playSound, triggerHaptic, toast]);
 
+  useEffect(() => {
+    if (gameState !== "playing") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        handleCorrect();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        handlePass();
+      } else if (e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        handleTaboo();
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        handleUndo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
   const nextTurn = () => {
     triggerHaptic("medium");
     if (currentTurn === "team1") {

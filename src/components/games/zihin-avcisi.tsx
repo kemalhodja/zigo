@@ -481,6 +481,14 @@ export function ZihinAvcisi({ userId = "guest", onGameEnd }: ZihinAvcisiProps) {
 
       {/* Game Grid */}
       <div className="bg-slate-900 rounded-3xl p-3 border border-slate-800 shadow-2xl mb-3 relative overflow-hidden">
+        {/* Peek Phase Banner */}
+        {isPeeking && (
+          <div className="mb-2 flex items-center justify-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/20 px-3 py-1 text-xs font-black text-amber-300 animate-pulse">
+              👀 Kartları Ezberle!
+            </span>
+          </div>
+        )}
         {/* Combo Popup Banner */}
         {comboPopup && (
           <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">

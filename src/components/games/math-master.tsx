@@ -508,6 +508,25 @@ export function MathMaster({ userId = "guest", onGameEnd }: MathMasterProps) {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [isGameOver]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (mode === null || isGameOver) return;
+      if (e.key === "Escape" || e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        setIsPaused((prev) => !prev);
+        return;
+      }
+      if (isPaused || selectedAnswer !== null || !question) return;
+      const idx = ["1", "2", "3", "4"].indexOf(e.key);
+      if (idx !== -1 && question.options[idx] !== undefined) {
+        e.preventDefault();
+        void handleAnswer(question.options[idx]);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
   if (mode === null) {
     return (
       <div className="w-full max-w-sm mx-auto p-6 bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl text-center select-none">
@@ -696,7 +715,10 @@ export function MathMaster({ userId = "guest", onGameEnd }: MathMasterProps) {
                 className={`tap-scale border-b-4 rounded-2xl py-4 text-2xl font-black text-white transition-all shadow-lg ${btnClass} flex items-center justify-center gap-2`}
               >
                 <span className="text-base opacity-70">{color.shape}</span>
-                {opt}
+                <span>{opt}</span>
+                <span className="hidden sm:inline-flex items-center justify-center rounded-md bg-black/20 px-1.5 py-0.5 text-[10px] font-black text-white/80">
+                  {i + 1}
+                </span>
               </button>
             );
           })}
