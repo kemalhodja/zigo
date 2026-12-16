@@ -9,12 +9,20 @@ type UserStreakBadgeProps = {
 };
 
 export function UserStreakBadge({
-  streakCount: initialStreak = 3,
-  xpPoints: initialXp = 120,
+  streakCount: initialStreak = 0,
+  xpPoints: initialXp = 0,
   compact = false,
 }: UserStreakBadgeProps) {
   const [streakCount, setStreakCount] = useState(initialStreak);
   const [xpPoints, setXpPoints] = useState(initialXp);
+
+  useEffect(() => {
+    setStreakCount(initialStreak);
+  }, [initialStreak]);
+
+  useEffect(() => {
+    setXpPoints(initialXp);
+  }, [initialXp]);
 
   useEffect(() => {
     const handleStreakUpdate = (e: Event) => {

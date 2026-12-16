@@ -207,7 +207,9 @@ export default async function RootLayout({
               roleAccentLabel={getRoleAccentLabel(shellState.viewerRole, messages, {
                 isPlatformAdmin: shellState.isPlatformAdmin,
               })}
+              streakDays={shellState.streakDays}
               teacherInboxCount={shellState.teacherInboxCount}
+              totalPoints={shellState.totalPoints}
               unreadCount={shellState.unreadCount}
               userId={shellState.userId}
               viewerRole={shellState.viewerRole}
@@ -234,13 +236,13 @@ export default async function RootLayout({
 
 const getShellState = cache(async () => {
   if (!hasSupabaseEnv()) {
-    return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined, initialShortcuts: [] as CustomShortcut[] };
+    return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, streakDays: 0, totalPoints: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined, initialShortcuts: [] as CustomShortcut[] };
   }
 
   try {
     const profile = await getCachedUserProfile();
     if (!profile) {
-      return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined, initialShortcuts: [] as CustomShortcut[] };
+      return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, streakDays: 0, totalPoints: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined, initialShortcuts: [] as CustomShortcut[] };
     }
 
     const supabase = await createClient();
@@ -274,12 +276,14 @@ const getShellState = cache(async () => {
       canCreateSocialPost,
       unreadCount,
       teacherInboxCount,
+      streakDays: profile.streak_days ?? 0,
+      totalPoints: profile.total_points ?? 0,
       viewerRole,
       isPlatformAdmin,
       userId: profile.id,
       initialShortcuts,
     };
   } catch {
-    return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined, initialShortcuts: [] as CustomShortcut[] };
+    return { canCreateSocialPost: false, unreadCount: 0, teacherInboxCount: 0, streakDays: 0, totalPoints: 0, viewerRole: "guest" as ViewerRole, isPlatformAdmin: false, userId: undefined as string | undefined, initialShortcuts: [] as CustomShortcut[] };
   }
 });

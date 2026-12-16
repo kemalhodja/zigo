@@ -12,7 +12,9 @@ type DesktopTopBarProps = {
   canCreateSocialPost?: boolean;
   isPlatformAdmin?: boolean;
   roleAccentLabel: string;
+  streakDays?: number;
   teacherInboxCount?: number;
+  totalPoints?: number;
   unreadCount: number;
   viewerRole: ViewerRole;
 };
@@ -22,7 +24,9 @@ export function DesktopTopBar({
   canCreateSocialPost = false,
   isPlatformAdmin = false,
   roleAccentLabel,
+  streakDays = 0,
   teacherInboxCount = 0,
+  totalPoints = 0,
   unreadCount = 0,
   viewerRole,
 }: DesktopTopBarProps) {
@@ -79,7 +83,7 @@ export function DesktopTopBar({
       {/* Right Controls: Focus Mode, Notifications, Quick Actions */}
       <div className="flex items-center gap-3 shrink-0">
         {/* Daily Study Streak 🔥 (authenticated users only) */}
-        {!isGuest ? <UserStreakBadge compact={true} /> : null}
+        {!isGuest ? <UserStreakBadge compact={true} streakCount={streakDays} xpPoints={totalPoints} /> : null}
 
         {/* Global Focus Timer Trigger (students only) */}
         {viewerRole === "student" ? (

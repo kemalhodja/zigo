@@ -38,7 +38,9 @@ type AppShellProps = {
   isPreviewMode?: boolean;
   isPlatformAdmin?: boolean;
   roleAccentLabel: string;
+  streakDays?: number;
   teacherInboxCount?: number;
+  totalPoints?: number;
   unreadCount: number;
   userId?: string;
   viewerRole: ViewerRole;
@@ -51,7 +53,9 @@ export function AppShell({
   isPreviewMode = false,
   isPlatformAdmin = false,
   roleAccentLabel,
+  streakDays = 0,
   teacherInboxCount = 0,
+  totalPoints = 0,
   unreadCount: initialUnreadCount,
   userId,
   viewerRole,
@@ -241,7 +245,9 @@ export function AppShell({
             canCreateSocialPost={canCreateSocialPost}
             isPlatformAdmin={isPlatformAdmin}
             roleAccentLabel={roleAccentLabel}
+            streakDays={streakDays}
             teacherInboxCount={teacherInboxCount}
+            totalPoints={totalPoints}
             unreadCount={unreadCount}
             viewerRole={viewerRole}
           />
