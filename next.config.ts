@@ -77,24 +77,9 @@ const nextConfig: NextConfig = {
   },
 };
 
-async function withOptionalBundleAnalyzer(config: NextConfig): Promise<NextConfig> {
-  if (process.env.ANALYZE !== "true") return config;
-
-  try {
-    const pkg = "@next/bundle-analyzer";
-    const { default: bundleAnalyzer } = await import(pkg);
-    return bundleAnalyzer({ enabled: true })(config);
-  } catch {
-    console.warn("ANALYZE=true but @next/bundle-analyzer is not installed; continuing without analyzer.");
-    return config;
-  }
-}
-
 import { withSentryConfig } from "@sentry/nextjs";
 
-export default withSentryConfig(
-  withOptionalBundleAnalyzer(nextConfig),
-  {
+export default withSentryConfig(nextConfig, {
     silent: true,
     org: "zigo-education",
     project: "zigo-web",

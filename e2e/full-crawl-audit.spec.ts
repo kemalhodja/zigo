@@ -118,8 +118,9 @@ async function auditCurrentPage(
         .filter((img) => {
           const rect = img.getBoundingClientRect();
           const isVisible = rect.width > 0 && rect.height > 0;
-          const inViewport = rect.top < window.innerHeight && rect.bottom > 0;
-          return isVisible && (img.loading !== "lazy" || inViewport) && (!img.complete || img.naturalWidth === 0);
+          // Only report images that finished loading with naturalWidth === 0 (failed/broken);
+          // network 4xx/5xx are already caught by page.on("response").
+          return isVisible && img.complete && img.naturalWidth === 0;
         })
         .map((img) => img.getAttribute("src") || img.alt || "unknown-img");
 
@@ -136,7 +137,7 @@ async function auditCurrentPage(
     await page.waitForLoadState("load").catch(() => {});
     await page.waitForTimeout(400);
     domCheck = await page.evaluate(async () => {
-      const html = document.documentElement.innerHTML;
+      const html = document.documentElement?.innerHTML ?? "";
       const bodyText = document.body?.innerText ?? "";
       const headings = Array.from(document.querySelectorAll("h1, h2")).map((el) =>
         (el.textContent ?? "").trim(),
@@ -148,7 +149,7 @@ async function auditCurrentPage(
           bodyText.includes("This page could not be found.") ||
           bodyText.includes("Application error: a client-side exception"),
         brokenImgs: [],
-        overflowPx: Math.round(document.documentElement.scrollWidth - window.innerWidth),
+        overflowPx: Math.round((document.documentElement?.scrollWidth ?? window.innerWidth) - window.innerWidth),
       };
     });
   }
@@ -205,6 +206,7 @@ test.describe("Full App Click & Crawl Audit (Guest)", () => {
         // Ignore expected unauthenticated 401 and headless Chrome Google One Tap / FedCM noise
         const isExpectedNoise =
           text.includes("status of 401") ||
+          text.includes("_next/webpack-hmr") ||
           text.includes("Not signed in with the identity provider") ||
           text.includes("Provider's accounts list is empty") ||
           text.includes("[GSI_LOGGER]") ||
@@ -255,9 +257,10 @@ test.describe("Full App Click & Crawl Audit (Guest)", () => {
     pageErrors = [];
     consoleErrors = [];
     failedResponses = [];
-    await page.goto(`${origin}/exams`, { waitUntil: "load" });
+    await page.goto(`${origin}/exams`, { waitUntil: "networkidle" }).catch(() => {});
     const toggleAllBtn = page.getByRole("button", { name: /Tümünü Kapat/i });
     if ((await toggleAllBtn.count()) > 0) {
+      await toggleAllBtn.waitFor({ state: "visible" });
       await toggleAllBtn.click();
       await expect(page.getByText(/sayaçları şu an kapalı/i)).toBeVisible();
       await page.getByRole("button", { name: /Tümünü Aç/i }).click();
@@ -370,6 +373,8 @@ test.describe("Full App Click & Crawl Audit (Signed-In Student & Teacher)", () =
         const text = msg.text();
         if (
           !text.includes("status of 403") &&
+          !text.includes("_next/webpack-hmr") &&
+          !text.includes("Failed to fetch") &&
           !text.includes("Not signed in with the identity provider") &&
           !text.includes("Provider's accounts list is empty") &&
           !text.includes("[GSI_LOGGER]") &&

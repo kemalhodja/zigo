@@ -13,10 +13,16 @@ export function useStreakTracker() {
     trackedRef.current = true;
 
     async function trackStreak() {
+      const todayKey = new Date().toISOString().slice(0, 10);
       try {
+        if (window.localStorage.getItem("zigo_streak_checked_day") === todayKey) {
+          return;
+        }
         const supabase = createClient();
         const { data: session } = await supabase.auth.getSession();
         if (!session?.session) return;
+
+        window.localStorage.setItem("zigo_streak_checked_day", todayKey);
 
         // Call the RPC function directly on supabase to preserve `this` binding
         const { data, error } = await (
