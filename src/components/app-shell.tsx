@@ -17,7 +17,6 @@ import { RegistrationCampaignAnnouncement } from "@/components/registration-camp
 import { RoleNextActionBar } from "@/components/role-next-action-bar";
 import { ScrollToTopOnLogoTap } from "@/components/scroll-to-top-on-logo-tap";
 import { SeoFooter } from "@/components/seo-footer";
-import { CustomShortcutsMobileStrip } from "@/components/shortcuts/custom-shortcuts-bar";
 import { ShortcutManagerModal } from "@/components/shortcuts/shortcut-manager-modal";
 import { UserShortcutsProvider } from "@/components/shortcuts/user-shortcuts-provider";
 import { useStreakTracker } from "@/hooks/use-streak-tracker";
@@ -273,14 +272,6 @@ export function AppShell({
             <div className="lg:hidden">
               <RoleNextActionBar canCreateSocialPost={canCreateSocialPost} viewerRole={viewerRole} />
             </div>
-          ) : null}
-          {!isImmersive &&
-          !pathname.startsWith("/auth") &&
-          !pathname.startsWith("/onboarding") &&
-          !pathname.startsWith("/setup") &&
-          (viewerRole !== "guest" || isPlatformAdmin) &&
-          pathname !== "/" ? (
-            <CustomShortcutsMobileStrip />
           ) : null}
           {children}
           {hideQuickDock || isPlatformAdmin || pathname === "/" ? null : (

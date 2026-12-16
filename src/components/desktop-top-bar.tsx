@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { CustomShortcutsTopBarButton } from "@/components/shortcuts/custom-shortcuts-bar";
 import { UserStreakBadge } from "@/components/user-streak-badge";
 import type { ViewerRole } from "@/lib/domain/role-theme";
 
@@ -81,9 +80,6 @@ export function DesktopTopBar({
       <div className="flex items-center gap-3 shrink-0">
         {/* Daily Study Streak 🔥 (authenticated users only) */}
         {!isGuest ? <UserStreakBadge compact={true} /> : null}
-
-        {/* Personal Shortcuts Modal Trigger (authenticated users only) */}
-        {!isGuest ? <CustomShortcutsTopBarButton /> : null}
 
         {/* Global Focus Timer Trigger (students only) */}
         {viewerRole === "student" ? (

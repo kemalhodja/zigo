@@ -29,9 +29,9 @@ export const SUBSCRIPTION_LIST_PRICES = {
   student: { monthly: 79, yearly: 690 },
   parent: { monthly: 79, yearly: 690 },
   teacher: { monthly: 149, yearly: 1190 },
-  institution: { monthly: 1490, yearly: 14900 },
-  platform: { monthly: 990, yearly: 9900 },
-  publisher: { monthly: 990, yearly: 9900 },
+  institution: { monthly: 149, yearly: 1190 },
+  platform: { monthly: 149, yearly: 1190 },
+  publisher: { monthly: 149, yearly: 1190 },
 } as const;
 
 export type B2bEnterpriseTier = {
