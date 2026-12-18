@@ -85,6 +85,10 @@ function SyncedPomodoroPanel({
       setCompletedBlocks(savedBlocks ? parseInt(savedBlocks, 10) || 0 : 0);
       const savedGoal = localStorage.getItem(FOCUS_GOAL_STORAGE_KEY);
       if (savedGoal) setFocusGoalNote(savedGoal);
+      const savedAmbient = localStorage.getItem("zigo:focus_room:ambient");
+      if (savedAmbient === "rain" || savedAmbient === "white" || savedAmbient === "off") {
+        setAmbientMode(savedAmbient);
+      }
     } catch {
       // Ignore storage access errors
     }
@@ -367,6 +371,11 @@ function SyncedPomodoroPanel({
                 onClick={() => {
                   triggerHaptic("light");
                   setAmbientMode(opt.id);
+                  try {
+                    localStorage.setItem("zigo:focus_room:ambient", opt.id);
+                  } catch {
+                    // Ignore storage errors
+                  }
                 }}
                 className={`tap-scale rounded-lg px-2.5 py-1 text-[11px] font-black transition ${
                   ambientMode === opt.id
