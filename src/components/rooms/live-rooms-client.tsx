@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAudio } from "@/hooks/use-audio";
 import { useFocusRoom, useFocusRoomCounts } from "@/hooks/use-focus-room";
@@ -66,6 +66,10 @@ function SyncedPomodoroPanel({
   const [focusGoalNote, setFocusGoalNote] = useState<string>("");
   const [leaderboard, setLeaderboard] = useState<RoomCompetitor[]>([]);
   const [loadingLeaderboard, setLoadingLeaderboard] = useState(true);
+  const [ambientMode, setAmbientMode] = useState<"off" | "rain" | "white">("off");
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const { playSound } = useAudio();
 
   const { participants, connected, leave } = useFocusRoom({
@@ -157,6 +161,80 @@ function SyncedPomodoroPanel({
     return () => clearInterval(timer);
   }, [slug, playSound, viewer.id]);
 
+  // Manage Web Audio ambient focus soundscape (no external audio files needed)
+  useEffect(() => {
+    const stopAudio = () => {
+      try {
+        audioSourceRef.current?.stop();
+      } catch {
+        // Ignore already stopped
+      }
+      audioSourceRef.current = null;
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        void audioCtxRef.current.close().catch(() => {});
+      }
+      audioCtxRef.current = null;
+    };
+
+    if (ambientMode === "off") {
+      stopAudio();
+      return stopAudio;
+    }
+
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return stopAudio;
+      const ctx = new AudioCtx();
+      audioCtxRef.current = ctx;
+
+      const bufferSize = ctx.sampleRate * 2;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i += 1) {
+        const white = Math.random() * 2 - 1;
+        if (ambientMode === "rain") {
+          lastOut = (lastOut + 0.04 * white) / 1.04;
+          output[i] = lastOut * 1.8;
+        } else {
+          output[i] = white * 0.25;
+        }
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = ambientMode === "rain" ? 700 : 1200;
+
+      const gain = ctx.createGain();
+      gain.gain.value = ambientMode === "rain" ? 0.14 : 0.06;
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      source.start();
+      audioSourceRef.current = source;
+    } catch {
+      // Ignore autoplay or Web Audio restrictions
+    }
+
+    return stopAudio;
+  }, [ambientMode]);
+
+  async function handleInviteCopy() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      triggerHaptic("light");
+      setInviteCopied(true);
+      setTimeout(() => setInviteCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  }
+
   const progressPct = useMemo(() => {
     const total = phase.phase === "focus" ? 25 * 60 : 5 * 60;
     return Math.min(100, Math.max(0, Math.round(((total - phase.secondsRemaining) / total) * 100)));
@@ -199,18 +277,27 @@ function SyncedPomodoroPanel({
             <h3 className="mt-0.5 text-xl font-black text-night">{roomName}</h3>
             <p className="mt-0.5 text-xs font-medium text-slate-500">{roomDescription}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic("light");
-              leave();
-              trackEvent("focus_room_left", { slug });
-              onLeaveRoom();
-            }}
-            className="tap-scale shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-600 transition hover:bg-slate-50"
-          >
-            Odalar Listesi
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleInviteCopy()}
+              className="tap-scale rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-black text-indigo-700 transition hover:bg-indigo-50"
+            >
+              {inviteCopied ? "✓ Link Kopyalandı" : "🔗 Davet Et"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                leave();
+                trackEvent("focus_room_left", { slug });
+                onLeaveRoom();
+              }}
+              className="tap-scale shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-600 transition hover:bg-slate-50"
+            >
+              Odalar Listesi
+            </button>
+          </div>
         </div>
 
         {/* Personal Focus Goal Input (State Persistent) */}
@@ -263,7 +350,58 @@ function SyncedPomodoroPanel({
               Tamamladığın: {completedBlocks} Blok 🏆
             </span>
           </div>
+
+          {/* Ambient Focus Soundscape Controls */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-3">
+            <span className="text-[11px] font-bold text-slate-400">Odak Sesi:</span>
+            {(
+              [
+                { id: "off", label: "🔇 Sessiz" },
+                { id: "rain", label: "🌧️ Yağmur" },
+                { id: "white", label: "🌊 Beyaz Gürültü" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic("light");
+                  setAmbientMode(opt.id);
+                }}
+                className={`tap-scale rounded-lg px-2.5 py-1 text-[11px] font-black transition ${
+                  ambientMode === opt.id
+                    ? "bg-indigo-500 text-white shadow-xs"
+                    : "bg-white/10 text-slate-300 hover:bg-white/20"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {/* Break Activity Card during 5-minute break */}
+        {phase.phase === "break" ? (
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
+            <p className="text-xs font-black text-amber-900">
+              ☕ 5 Dakikalık Mola Zamanı! Su içip gözlerini dinlendir.
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <Link
+                href="/games"
+                className="tap-scale rounded-xl bg-white px-3 py-1.5 text-xs font-black text-indigo-700 border border-indigo-100 shadow-2xs hover:bg-indigo-50"
+              >
+                🧠 Kısa Zeka Oyunu
+              </Link>
+              <Link
+                href="/quizzes"
+                className="tap-scale rounded-xl bg-white px-3 py-1.5 text-xs font-black text-emerald-700 border border-emerald-100 shadow-2xs hover:bg-emerald-50"
+              >
+                ⚡ Hızlı Quiz Çöz
+              </Link>
+            </div>
+          </div>
+        ) : null}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
