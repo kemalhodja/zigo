@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { GooglePlaySubscriptionModal } from "@/components/google-play-subscription-modal";
+import { GOOGLE_PLAY_STORE_URL } from "@/lib/app-links";
 import { isCapacitorAndroidClient } from "@/lib/client/capacitor-runtime";
 import {
   isGooglePlayBillingAvailable,
@@ -427,12 +427,22 @@ function PlanPriceRow({
               <span>{loading ? b.loading : "Google Play ile Abone Ol"}</span>
             </button>
           ) : (
-            <Link
-              className="tap-scale flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 px-4 py-2.5 text-xs font-black text-slate-950 shadow-md transition hover:brightness-105"
-              href={`/billing/havale?planId=${encodeURIComponent(planId)}`}
-            >
-              <span>🏦 EFT / Havale / FAST ile Abone Ol ↗</span>
-            </Link>
+            <div className="rounded-xl border border-amber-300/30 bg-amber-500/10 px-3.5 py-2.5 text-left">
+              <p className="text-xs font-black text-amber-200">
+                📱 Zigo Plus şu an yalnızca Google Play&apos;de aktif
+              </p>
+              <p className="mt-0.5 text-[11px] font-semibold text-white/75">
+                Web ve iOS abonelikleri çok yakında açılacaktır.{" "}
+                <a
+                  href={GOOGLE_PLAY_STORE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline text-amber-300 hover:text-amber-200"
+                >
+                  Google Play&apos;den İndir
+                </a>
+              </p>
+            </div>
           )}
         </div>
       </div>
