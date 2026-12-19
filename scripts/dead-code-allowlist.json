@@ -60,7 +60,11 @@
     "seed-60-quality-teacher-posts-v4.mjs",
     "seed-60-quality-teacher-posts-v5.mjs",
     "seed-news-sports-culture.mjs",
-    "seed-news-sports-culture-v2.mjs"
+    "seed-news-sports-culture-v2.mjs",
+    "seed-diverse-accounts-posts.mjs",
+    "seed-existing-accounts-diverse-posts.mjs",
+    "seed-more-teacher-accounts.mjs",
+    "seed-10000-teachers.mjs"
   ],
   "components": [
     "social-primitives.tsx",

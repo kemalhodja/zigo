@@ -13,6 +13,7 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
+  PenTool,
   Plus,
   Shield,
   ShoppingBag,
@@ -182,6 +183,12 @@ export function DesktopSidebar({
         icon: HelpCircle,
         isActive: pathname.startsWith("/questions"),
       },
+      {
+        name: "Akıllı Tahta",
+        href: "/board",
+        icon: PenTool,
+        isActive: pathname.startsWith("/board"),
+      },
     );
   } else if (
     viewerRole === "teacher" ||
@@ -217,6 +224,12 @@ export function DesktopSidebar({
         href: "/questions",
         icon: HelpCircle,
         isActive: pathname.startsWith("/questions"),
+      },
+      {
+        name: "Akıllı Tahta",
+        href: "/board",
+        icon: PenTool,
+        isActive: pathname.startsWith("/board"),
       },
     );
   } else if (viewerRole === "parent") {

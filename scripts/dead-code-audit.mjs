@@ -65,11 +65,11 @@ function loadSourceCorpus() {
 function isReferenced(symbol, corpus, originPath) {
   const needle = basename(symbol, ".tsx").replace(/\.ts$/, "");
   const importPatterns = [
-    new RegExp(`from\\s+["']@/components/${needle}["']`),
-    new RegExp(`from\\s+["']\\.\\./components/${needle}["']`),
+    new RegExp(`from\\s+["']@/components/(?:[^"']+/)?${needle}["']`),
+    new RegExp(`from\\s+["']\\.\\./components/(?:[^"']+/)?${needle}["']`),
     new RegExp(`from\\s+["']\\./${needle}["']`),
-    new RegExp(`["']@/components/${needle}["']`),
-    new RegExp(`["']\\.\\./\\.\\./components/${needle}["']`),
+    new RegExp(`["']@/components/(?:[^"']+/)?${needle}["']`),
+    new RegExp(`["']\\.\\./\\.\\./components/(?:[^"']+/)?${needle}["']`),
   ];
 
   for (const file of corpus) {
