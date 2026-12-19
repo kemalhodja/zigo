@@ -7,6 +7,11 @@ import { BackButton } from "@/components/back-button";
 import { CreatorSubscriptionModal } from "@/components/creator-subscription-modal";
 import { FollowButton } from "@/components/follow-button";
 import { ProfileCover } from "@/components/profile-cover";
+import {
+  extractExperienceYears,
+  getLocalizedRoleLabel,
+  ProfileCredibilityStrip,
+} from "@/components/profile-credibility-strip";
 import { ProfileHighlights } from "@/components/profile-highlights";
 import { ProfileOrgBadge } from "@/components/profile-org-badge";
 import { ProfileSocialLinks } from "@/components/profile-social-links";
@@ -267,11 +272,15 @@ export default async function PublicProfilePage({ params, searchParams }: Public
 
           {/* Name + bio */}
           <div className="mt-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base font-black text-night">{profile.full_name}</h1>
               {profile.is_verified ? <VerifiedBadge className="size-4" /> : null}
-              <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[0.62rem] font-black uppercase tracking-[0.12em] text-slate-600">
-                {profile.role}
+              <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[0.65rem] font-black text-slate-700">
+                {getLocalizedRoleLabel(
+                  profile.role,
+                  profile.organization_type,
+                  profile.is_verified
+                )}
               </span>
             </div>
             {profile.bio ? (
@@ -279,6 +288,20 @@ export default async function PublicProfilePage({ params, searchParams }: Public
                 {profile.bio}
               </p>
             ) : null}
+            <ProfileCredibilityStrip
+              branchesCount={branches.length}
+              city={(profile as unknown as { city?: string | null }).city}
+              district={(profile as unknown as { district?: string | null }).district}
+              gradeLevel={(profile as unknown as { grade_level?: string | null }).grade_level}
+              hasAvatar={Boolean(profile.avatar_url)}
+              hasBio={Boolean(profile.bio)}
+              isOwnProfile={isOwnProfile}
+              isVerified={profile.is_verified}
+              level={(profile as unknown as { level?: number | null }).level}
+              reputationScore={(profile as unknown as { reputation_score?: number | null }).reputation_score}
+              role={profile.role}
+              totalPoints={(profile as unknown as { total_points?: number | null }).total_points}
+            />
             <ProfileSocialLinks 
               bio={profile.bio} 
               websiteUrl={profile.website_url} 
@@ -310,7 +333,7 @@ export default async function PublicProfilePage({ params, searchParams }: Public
                     fullName: profile.full_name,
                     avatarUrl: profile.avatar_url,
                     branch: branches[0] || "Branş Öğretmeni",
-                    experienceYears: 5,
+                    experienceYears: extractExperienceYears(profile.bio),
                     recommendationRate: reviewSummary.recommendation_rate,
                   }}
                   triggerButton={

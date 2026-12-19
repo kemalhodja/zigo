@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ExamScoreCalculatorModal } from "@/components/exam-score-calculator-modal";
 import { CreatePrivateLessonModal } from "@/components/private-lesson-post-modal";
 import { ProfileCover } from "@/components/profile-cover";
+import { ProfileCredibilityStrip } from "@/components/profile-credibility-strip";
 import { ProfileOrgBadge } from "@/components/profile-org-badge";
 import { ProfileSocialLinks } from "@/components/profile-social-links";
 import { ProfileSocialStats } from "@/components/profile-social-stats";
@@ -86,6 +87,18 @@ export function ProfileHeader({
             organizationType={profile.organization_type}
             role={profile.role}
             isVerified={profile.isVerified}
+          />
+
+          <ProfileCredibilityStrip
+            branchesCount={profile.branches.length}
+            city={profile.city}
+            district={profile.district}
+            gradeLevel={profile.grade_level}
+            hasAvatar={Boolean(profile.avatarUrl)}
+            hasBio={Boolean(profile.bio && profile.bio.trim().length >= 10)}
+            isOwnProfile={!profile.isSignedOut}
+            isVerified={profile.isVerified}
+            role={profile.role}
           />
           
           {/* Highlights */}
