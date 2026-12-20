@@ -82,8 +82,8 @@ export function DesktopTopBar({
 
       {/* Right Controls: Focus Mode, Notifications, Quick Actions */}
       <div className="flex items-center gap-3 shrink-0">
-        {/* Daily Study Streak 🔥 (authenticated users only) */}
-        {!isGuest ? <UserStreakBadge compact={true} streakCount={streakDays} xpPoints={totalPoints} /> : null}
+        {/* Daily Study Streak 🔥 & XP (students only) */}
+        {viewerRole === "student" ? <UserStreakBadge compact={true} streakCount={streakDays} xpPoints={totalPoints} /> : null}
 
         {/* Global Focus Timer Trigger (students only) */}
         {viewerRole === "student" ? (

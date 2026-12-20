@@ -139,18 +139,6 @@ export function DesktopSidebar({
           icon: Film,
           isActive: pathname.startsWith(ZIGO_PATHS.micro),
         },
-        {
-          name: "Zeka Oyunları",
-          href: "/games",
-          icon: Gamepad2,
-          isActive: pathname.startsWith("/games"),
-        },
-        {
-          name: "Zigo Mağaza",
-          href: "/store",
-          icon: ShoppingBag,
-          isActive: pathname.startsWith("/store"),
-        },
       ];
 
   // Role-specific workspace links
@@ -175,6 +163,18 @@ export function DesktopSidebar({
         href: "/focus",
         icon: Sparkles,
         isActive: pathname.startsWith("/focus") || pathname.startsWith("/rooms"),
+      },
+      {
+        name: "Zeka Oyunları",
+        href: "/games",
+        icon: Gamepad2,
+        isActive: pathname.startsWith("/games"),
+      },
+      {
+        name: "Zigo Mağaza",
+        href: "/store",
+        icon: ShoppingBag,
+        isActive: pathname.startsWith("/store"),
       },
       {
         name: "Soru Sor",
@@ -232,6 +232,12 @@ export function DesktopSidebar({
         href: "/family",
         icon: GraduationCap,
         isActive: pathname.startsWith("/family"),
+      },
+      {
+        name: "Zigo Mağaza",
+        href: "/store",
+        icon: ShoppingBag,
+        isActive: pathname.startsWith("/store"),
       },
       {
         name: "Öğretmen Bul",

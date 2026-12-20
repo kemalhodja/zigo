@@ -85,7 +85,12 @@ export default async function StorePage({ searchParams }: StorePageProps) {
     return <StorePreview mode="signed-out" messages={m} />;
   }
 
-  if (profile.role === "teacher") {
+  if (
+    profile.role === "teacher" ||
+    profile.role === "education_institution" ||
+    profile.role === "education_platform" ||
+    profile.role === "publisher"
+  ) {
     return <StorePreview mode="teacher" messages={m} />;
   }
 
