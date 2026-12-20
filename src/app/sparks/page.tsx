@@ -1,7 +1,7 @@
 import { StoryViewer, type StoryViewerItem } from "@/components/story-viewer";
 import { hasSupabaseEnv, withSupabaseFallback } from "@/lib/config";
-import { allowDemoContent } from "@/lib/domain/demo-env";
 import { checkIsUserSubscribedToCreator } from "@/lib/domain/creator-subscription";
+import { allowDemoContent } from "@/lib/domain/demo-env";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { type ActiveStory, getActiveStories } from "@/lib/domain/social";
 import { getServerMessages } from "@/lib/i18n/server";

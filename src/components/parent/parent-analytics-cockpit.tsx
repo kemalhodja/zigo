@@ -5,14 +5,13 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
-
-import type { ChildQuizActivityItem } from "@/lib/domain/parent-dashboard";
 import {
   buildParentAnalyticsSummary,
   buildParentDigest,
   buildParentWhatsAppWeeklyReport,
   type ParentInsightLevel,
 } from "@/lib/domain/parent-analytics";
+import type { ChildQuizActivityItem } from "@/lib/domain/parent-dashboard";
 
 interface ParentAnalyticsCockpitProps {
   childName: string;

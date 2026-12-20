@@ -82,7 +82,6 @@ export default function FocusPage() {
       authListener?.subscription.unsubscribe();
       if (timerRef.current) clearInterval(timerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const activateSessionState = (session: FocusSession) => {
@@ -175,14 +174,17 @@ export default function FocusPage() {
 
   const startTimer = () => {
     if (timerRef.current) clearInterval(timerRef.current);
+    const targetEndAt = Date.now() + Math.max(1, timeLeft) * 1000;
     timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          void handleComplete();
-          return 0;
+      const remaining = Math.max(0, Math.round((targetEndAt - Date.now()) / 1000));
+      setTimeLeft(remaining);
+      if (remaining <= 0) {
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
         }
-        return prev - 1;
-      });
+        void handleComplete();
+      }
     }, 1000);
   };
 

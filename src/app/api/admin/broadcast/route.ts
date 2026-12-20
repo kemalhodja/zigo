@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       query = query.eq("role", payload.targetRole);
     }
 
-    const { data: targetUsers, error: fetchError } = await query;
+    const { data: targetUsers, error: fetchError } = await query.limit(5000);
     if (fetchError || !targetUsers || targetUsers.length === 0) {
       return NextResponse.json({ error: "Hedef kitlede kullanıcı bulunamadı." }, { status: 400 });
     }
@@ -36,9 +36,13 @@ export async function POST(request: Request) {
       message: fullMessage,
     }));
 
-    const { error: insertError } = await auth.supabase.from("notifications").insert(notifications);
-    if (insertError) {
-      return NextResponse.json({ error: insertError.message }, { status: 400 });
+    const CHUNK_SIZE = 500;
+    for (let i = 0; i < notifications.length; i += CHUNK_SIZE) {
+      const chunk = notifications.slice(i, i + CHUNK_SIZE);
+      const { error: insertError } = await auth.supabase.from("notifications").insert(chunk);
+      if (insertError) {
+        return NextResponse.json({ error: insertError.message }, { status: 400 });
+      }
     }
 
     return NextResponse.json({

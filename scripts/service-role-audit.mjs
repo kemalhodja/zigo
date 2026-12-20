@@ -60,6 +60,8 @@ const ALLOWED_ADMIN_IMPORTS = new Set([
   "src/lib/domain/creator-subscription.ts",
   "src/app/api/explore/route.ts",
   "src/lib/domain/game-limits-server.ts",
+  "src/app/api/family/student-link/route.ts",
+  "src/app/api/streak/track/route.ts",
 ]);
 
 const ALLOWED_SERVICE_ROLE_MENTIONS = new Set([

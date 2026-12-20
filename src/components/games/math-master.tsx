@@ -348,7 +348,6 @@ export function MathMaster({ userId = "guest", onGameEnd }: MathMasterProps) {
     } catch {
       // Ignore parse errors.
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

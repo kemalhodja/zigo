@@ -365,7 +365,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                     Bekleyen {totalPendingApprovals} Onay / İnceleme İşlemi Var
                   </h4>
                   <p className="text-xs font-semibold text-amber-800">
-                    Hesap doğrulama, öğrenci belgeleri, havale dekontları ve rol başvuruları yönetici onayı bekliyor.
+                    Hesap doğrulama, öğrenci belgeleri, sponsorlu reklamlar ve rol başvuruları yönetici onayı bekliyor.
                   </p>
                 </div>
               </div>
@@ -414,7 +414,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               ]}
               revenueData={[
                 { month: 'Aktif Reklam', amount: revenueOps.activeSponsorCampaigns },
-                { month: 'Bekleyen Havale', amount: revenueOps.pendingBankTransfers },
+                { month: 'Bekleyen Onay', amount: revenueOps.pendingBankTransfers },
               ]}
               dailySignups={dailySignups}
               roleDistribution={roleDistribution}

@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+
 import {
+  type DayOfWeek,
   DAYS_OF_WEEK,
   getLessonsForDay,
   getStoredAgenda,
   getTodayDayOfWeek,
-  type DayOfWeek,
   type StoredAgendaState,
 } from "@/lib/domain/agenda";
 

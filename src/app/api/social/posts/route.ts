@@ -161,8 +161,11 @@ export async function POST(request: Request) {
     const body = createSocialPostSchema.parse(rawBody);
     const areaId = body.areaId;
 
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
+    const trOffsetMs = 3 * 60 * 60 * 1000;
+    const trNow = new Date(Date.now() + trOffsetMs);
+    const startOfDay = new Date(
+      Date.UTC(trNow.getUTCFullYear(), trNow.getUTCMonth(), trNow.getUTCDate()) - trOffsetMs,
+    );
 
     let dailyPostCount = 0;
     try {

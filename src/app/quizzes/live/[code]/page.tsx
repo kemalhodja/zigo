@@ -1,8 +1,8 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { ArrowLeft, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, CheckCircle2, Clock, Sparkles, Trophy, Users, XCircle } from "lucide-react";
+import { use, useEffect, useState } from "react";
 
 interface PageProps {
   params: Promise<{ code: string }>;
@@ -20,7 +20,7 @@ export default function StudentLiveQuizPage({ params }: PageProps) {
   const [joined, setJoined] = useState(false);
   const [phase, setPhase] = useState<"lobby" | "question" | "answered" | "review" | "podium">("lobby");
   const [score, setScore] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [, setSelectedOption] = useState<number | null>(null);
   const [lastCorrect, setLastCorrect] = useState<boolean | null>(null);
 
   // Restore name from localStorage if available
@@ -28,7 +28,7 @@ export default function StudentLiveQuizPage({ params }: PageProps) {
     try {
       const saved = localStorage.getItem("zigo_live_student_name");
       if (saved) setStudentName(saved);
-    } catch {}
+    } catch { /* ignore */ }
   }, []);
 
   function triggerHaptic(type: "click" | "success" | "warn" = "click") {
@@ -45,7 +45,7 @@ export default function StudentLiveQuizPage({ params }: PageProps) {
     triggerHaptic("success");
     try {
       localStorage.setItem("zigo_live_student_name", studentName.trim());
-    } catch {}
+    } catch { /* ignore */ }
     setJoined(true);
     // Simulate teacher starting question after 3 seconds in demo
     setTimeout(() => {

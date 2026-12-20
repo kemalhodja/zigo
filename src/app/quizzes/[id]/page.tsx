@@ -1,32 +1,25 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import Link from "next/link";
 import {
-  Check,
-  CheckCircle2,
+  BookOpen,
   ChevronDown,
   ChevronUp,
-  HelpCircle,
   Keyboard,
   Monitor,
   Printer,
   RotateCcw,
   Sparkles,
   UserPlus,
-  XCircle,
-  BookOpen,
 } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
-import { KeyboardShortcutsModal } from "@/components/ui/keyboard-shortcuts-modal";
 import { SmartBoardPresenter } from "@/components/classroom/smart-board-presenter";
+import { QuizPrintBookletModal } from "@/components/quiz/quiz-print-booklet-modal";
 import { WhatsAppChallengeCard } from "@/components/share/whatsapp-challenge-card";
 import { HomeworkModal } from "@/components/teacher/homework-modal";
-import {
-  PrintableQuestion,
-  QuizPrintBookletModal,
-} from "@/components/quiz/quiz-print-booklet-modal";
+import { KeyboardShortcutsModal } from "@/components/ui/keyboard-shortcuts-modal";
 import { createClient } from "@/lib/supabase/client";
 
 type QuestionItem = {
@@ -76,7 +69,7 @@ export default function SolveQuizPage() {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
-  const [isGuest, setIsGuest] = useState(false);
+  const [, setIsGuest] = useState(false);
   const [canAssignHomework, setCanAssignHomework] = useState(false);
   const [expandedReviews, setExpandedReviews] = useState<Record<number, boolean>>({});
 

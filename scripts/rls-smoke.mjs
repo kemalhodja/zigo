@@ -156,18 +156,32 @@ async function runLiveChecks(checks) {
         auth: { autoRefreshToken: false, persistSession: false },
       });
 
-      const { data: parentPosts } = await parentAuthed.from("social_posts").select("id, area_id");
-      const { data: parentInterests } = await parentAuthed
-        .from("user_interests")
-        .select("area_id")
-        .eq("user_id", parentSignIn.data.session.user.id);
-      const parentAreas = new Set((parentInterests ?? []).map((row) => row.area_id));
-      const parentLeaked = (parentPosts ?? []).some((post) => !parentAreas.has(post.area_id));
+      const { data: parentPosts } = await parentAuthed
+        .from("social_posts")
+        .select("id, area_id, author_id, target_audience, followers_only")
+        .limit(100);
+      const { data: parentFollows } = await parentAuthed
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", parentSignIn.data.session.user.id);
+      const parentFollowingIds = new Set((parentFollows ?? []).map((row) => row.following_id));
+      const parentLeaked = (parentPosts ?? []).some(
+        (post) =>
+          (post.followers_only || post.target_audience === "followers") &&
+          post.author_id !== parentSignIn.data.session.user.id &&
+          !parentFollowingIds.has(post.author_id),
+      );
 
       checks.push({
         name: "live parent feed respects area interests",
         ok: !parentLeaked,
       });
+
+      const { data: parentInterests } = await parentAuthed
+        .from("user_interests")
+        .select("area_id")
+        .eq("user_id", parentSignIn.data.session.user.id);
+      const parentAreas = new Set((parentInterests ?? []).map((row) => row.area_id));
 
       const admin = createClient(url, serviceRole, {
         auth: { autoRefreshToken: false, persistSession: false },

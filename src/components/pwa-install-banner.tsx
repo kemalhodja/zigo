@@ -3,9 +3,9 @@
 import { Download, Monitor, MoreVertical, PlusSquare, Share, Smartphone, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { GooglePlayBadge } from "@/components/google-play-badge";
 import { isCapacitorAndroidClient, isCapacitorClient } from "@/lib/client/capacitor-runtime";
 import { isGooglePlayBillingAvailable } from "@/lib/client/google-play-billing";
-import { GooglePlayBadge } from "@/components/google-play-badge";
 
 type Platform = "ios" | "android" | "desktop" | null;
 

@@ -1,27 +1,23 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+
 import {
-  DAYS_OF_WEEK,
-  HOMEWORK_PRIORITY_LABELS,
-  REMINDER_OPTIONS,
-  type ArchivedExam,
   type DayOfWeek,
+  DAYS_OF_WEEK,
   type ExamItem,
   type ExamSubtopic,
-  type HomeworkItem,
-  type ScheduleLesson,
-  getSubjectColor,
   getCurrentAndNextClass,
   getLessonsForDay,
   getNationalExamTemplates,
+  getStoredAgenda,
   getTodayDayOfWeek,
-  isExamFinished,
-  isHomeworkExpired,
+  type HomeworkItem,
   playSchoolBell,
   playSuccessChime,
-  getStoredAgenda,
+  REMINDER_OPTIONS,
   saveAgendaState,
+  type ScheduleLesson,
   type StoredAgendaState,
 } from "@/lib/domain/agenda";
 
@@ -41,7 +37,7 @@ export function AgendaManager({
   targetUserId,
   isParentView = false,
   childProfiles = [],
-  currentUserName = "Öğrenci",
+  currentUserName: _currentUserName = "Öğrenci",
   userRole,
 }: AgendaManagerProps) {
   const isAllowedRole = userRole === "student" || userRole === "parent" || isParentView;
@@ -53,8 +49,8 @@ export function AgendaManager({
     "schedule"
   );
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>(getTodayDayOfWeek());
-  const [viewMode, setViewMode] = useState<ViewMode>("day");
-  const [homeworkFilter, setHomeworkFilter] = useState<HomeworkFilter>("all");
+  const [_viewMode, _setViewMode] = useState<ViewMode>("day");
+  const [_homeworkFilter, _setHomeworkFilter] = useState<HomeworkFilter>("all");
   const [agenda, setAgenda] = useState<StoredAgendaState>({
     lessons: [],
     exams: [],
@@ -62,7 +58,7 @@ export function AgendaManager({
     archivedExams: [],
   });
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [_isLoaded, setIsLoaded] = useState(false);
 
   // Form Modals / Toggles
   const [showAddLesson, setShowAddLesson] = useState(false);
@@ -70,9 +66,9 @@ export function AgendaManager({
   const [showAddHomework, setShowAddHomework] = useState(false);
 
   // Archive modal state
-  const [archivingExam, setArchivingExam] = useState<ExamItem | null>(null);
-  const [archiveScore, setArchiveScore] = useState<string>("");
-  const [archiveNotes, setArchiveNotes] = useState<string>("");
+  const [_archivingExam, _setArchivingExam] = useState<ExamItem | null>(null);
+  const [_archiveScore, _setArchiveScore] = useState<string>("");
+  const [_archiveNotes, _setArchiveNotes] = useState<string>("");
 
   // Subtopic adding state for exams
   const [newSubtopicInputs, setNewSubtopicInputs] = useState<Record<string, string>>({});
@@ -170,7 +166,7 @@ export function AgendaManager({
       if (typeof window !== "undefined" && "vibrate" in navigator) {
         navigator.vibrate(pattern);
       }
-    } catch {}
+    } catch { /* ignore */ }
   };
 
   // --- Canlı Ders Durumu ---
@@ -191,7 +187,7 @@ export function AgendaManager({
   const totalWeeklyHours = Math.round((totalWeeklyLessons * 40) / 60);
   const activeExamsCount = agenda.exams.length;
   const pendingHomeworksCount = agenda.homeworks.filter((h) => !h.isCompleted).length;
-  const urgentHomeworksCount = agenda.homeworks.filter(
+  const _urgentHomeworksCount = agenda.homeworks.filter(
     (h) => !h.isCompleted && (h.priority === "urgent" || h.priority === "high")
   ).length;
 

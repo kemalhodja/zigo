@@ -570,7 +570,7 @@ export function WordHunt({ userId = "guest", onGameEnd }: WordHuntProps) {
               triggerHaptic("medium");
               try {
                 localStorage.setItem("zigo_wordhunt_preferred_lang", "TR");
-              } catch {}
+              } catch { /* ignore */ }
             }}
             className="tap-scale w-full bg-gradient-to-r from-teal-500 to-emerald-600 text-white font-black py-4 rounded-xl shadow-lg hover:brightness-110 transition text-lg"
           >
@@ -582,7 +582,7 @@ export function WordHunt({ userId = "guest", onGameEnd }: WordHuntProps) {
               triggerHaptic("medium");
               try {
                 localStorage.setItem("zigo_wordhunt_preferred_lang", "EN");
-              } catch {}
+              } catch { /* ignore */ }
             }}
             className="tap-scale w-full bg-gradient-to-r from-indigo-500 to-blue-600 text-white font-black py-4 rounded-xl shadow-lg hover:brightness-110 transition text-lg"
           >
@@ -706,7 +706,7 @@ export function WordHunt({ userId = "guest", onGameEnd }: WordHuntProps) {
                   triggerHaptic("medium");
                   try {
                     localStorage.setItem("zigo_wordhunt_preferred_lang", nextLang);
-                  } catch {}
+                  } catch { /* ignore */ }
                 }}
                 aria-label="Dili Değiştir"
                 className="tap-scale bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl px-2 py-1 text-xs font-bold text-white transition-colors flex items-center gap-1"

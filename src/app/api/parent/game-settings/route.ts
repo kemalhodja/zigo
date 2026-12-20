@@ -26,10 +26,11 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const childProfileId = searchParams.get("childProfileId");
-    if (!childProfileId) {
-      return NextResponse.json({ error: "childProfileId gerekli" }, { status: 400 });
+    const childProfileParsed = z.string().uuid().safeParse(searchParams.get("childProfileId"));
+    if (!childProfileParsed.success) {
+      return NextResponse.json({ error: "Geçersiz childProfileId" }, { status: 400 });
     }
+    const childProfileId = childProfileParsed.data;
 
     const admin = createAdminClient() ?? supabase;
     const { data } = await untypedFrom(admin, "parent_game_settings")
@@ -83,9 +84,10 @@ export async function POST(request: Request) {
         parent_user_id: authData.user.id,
         child_profile_id: body.childProfileId,
         daily_limit_minutes: body.dailyLimitMinutes,
-        night_ban_enabled: body.nightBanEnabled,
-        night_ban_start: body.nightBanStart,
-        night_ban_end: body.nightBanEnd,
+        // Mandatory 22:00-08:00 night curfew per platform policy
+        night_ban_enabled: true,
+        night_ban_start: "22:00",
+        night_ban_end: "08:00",
         updated_at: new Date().toISOString(),
       },
       { onConflict: "parent_user_id,child_profile_id" }

@@ -88,7 +88,6 @@ export function ClassicTabooGame({ userId = "guest" }: { userId?: string }) {
     } catch {
       // Ignored
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [STORAGE_KEY]);
 
   // Save game progress
@@ -252,7 +251,7 @@ export function ClassicTabooGame({ userId = "guest" }: { userId?: string }) {
       void saveProgress(bestTeamScore, round, { team1: scores.team1, team2: scores.team2 });
       try {
         if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY);
-      } catch {}
+      } catch { /* ignore */ }
       confetti({
         particleCount: 150,
         spread: 80,
@@ -277,7 +276,7 @@ export function ClassicTabooGame({ userId = "guest" }: { userId?: string }) {
     if (typeof window !== "undefined") {
       try {
         localStorage.removeItem(STORAGE_KEY);
-      } catch {}
+      } catch { /* ignore */ }
     }
   };
 

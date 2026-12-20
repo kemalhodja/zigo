@@ -9,15 +9,15 @@ import { ReelVideoPlayer } from "@/components/reel-video-player";
 import { SocialMediaScene } from "@/components/social-media-scenes";
 import { SocialPill, VerifiedBadge } from "@/components/social-primitives";
 import { hasSupabaseEnv, withSupabaseFallback } from "@/lib/config";
-import { allowDemoContent } from "@/lib/domain/demo-env";
 import { checkIsUserSubscribedToCreator } from "@/lib/domain/creator-subscription";
+import { allowDemoContent } from "@/lib/domain/demo-env";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { classifyExternalLink, getFollowingFeed, getReelFeed, getSocialPostById, isFollowing, type SocialFeedPost } from "@/lib/domain/social";
 import { getUserSubscription } from "@/lib/domain/subscription";
 import { getServerMessages } from "@/lib/i18n/server";
 import type { Messages } from "@/lib/i18n/types";
-import { createClient } from "@/lib/supabase/server";
 import type { UserRole } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
 
 function buildDemoReels(d: Messages["demo"]) {
   return [

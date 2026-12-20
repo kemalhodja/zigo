@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AdCampaignsManager } from "@/components/ad-campaigns-manager";
 import { AnalyticsDashboard } from "@/components/analytics-dashboard";
 import { CreateAdCampaignModal } from "@/components/create-ad-campaign-modal";
+import { CreatorSubscriptionStudioCard } from "@/components/creator-subscription-studio-card";
 import { InviteCodesPanel } from "@/components/invite-codes-panel";
 import { LessonRequestsPanel } from "@/components/lesson-requests-panel";
 import { MiniGamesArcadeSection } from "@/components/mini-games-arcade-section";
@@ -17,14 +18,13 @@ import { TeacherTrustBadges } from "@/components/teacher-trust-badges";
 import { TeacherTrustModal } from "@/components/teacher-trust-modal";
 import { WhatsAppSupportCard } from "@/components/whatsapp-support-card";
 import { ZigoPlusPlansSection } from "@/components/zigo-plus-plans-section";
-import { CreatorSubscriptionStudioCard } from "@/components/creator-subscription-studio-card";
+import { hasSupabaseEnv, withSupabaseFallback } from "@/lib/config";
+import { canUseDevBillingBypass } from "@/lib/domain/billing";
 import {
   getCreatorSubscriptionSettings,
   getCreatorSubscriptionStats,
   isEligibleCreator,
 } from "@/lib/domain/creator-subscription";
-import { hasSupabaseEnv, withSupabaseFallback } from "@/lib/config";
-import { canUseDevBillingBypass } from "@/lib/domain/billing";
 import { displayEducationAreaName } from "@/lib/domain/education-catalog";
 import { isMicroQuizPack } from "@/lib/domain/micro-quiz-pack";
 import { getOrgDashboardSnapshot } from "@/lib/domain/org-dashboard";
@@ -41,8 +41,8 @@ import {
   type TeacherActivationStepId,
 } from "@/lib/domain/verification-activation";
 import { getServerMessages } from "@/lib/i18n/server";
-import { createClient } from "@/lib/supabase/server";
 import type { UserRole } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function TeacherPage({
   searchParams,

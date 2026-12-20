@@ -1,10 +1,20 @@
 import { NextResponse } from "next/server";
 
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { getSiteUrl } from "@/lib/domain/deploy-config";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { getUserSubscription } from "@/lib/domain/subscription";
 import { createAdminClient, hasServiceRoleEnv } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+
+function isSafeHttpUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
   try {
@@ -25,9 +35,7 @@ export async function POST(request: Request) {
     }
 
     // Subscription check: Creating sponsored ads requires active Zigo Plus subscription (unless admin)
-    const isPrivileged =
-      profile.role === "platform" ||
-      Boolean((profile as unknown as { is_platform_admin?: boolean }).is_platform_admin);
+    const isPrivileged = await tryIsCurrentUserPlatformAdmin(supabase);
 
     if (!isPrivileged) {
       const subscription = await getUserSubscription(supabase, profile.id);
@@ -64,6 +72,13 @@ export async function POST(request: Request) {
     const ctaLabel = (body.buttonText || body.title || "Sponsorlu Reklam").trim() || "Sponsorlu Reklam";
     const siteUrl = getSiteUrl();
     const rawTargetUrl = body.targetUrl?.trim();
+    if (rawTargetUrl && !isSafeHttpUrl(rawTargetUrl)) {
+      return NextResponse.json({ error: "Geçersiz hedef bağlantı protokolü. Yalnızca http/https desteklenir." }, { status: 400 });
+    }
+    const rawMediaUrl = body.mediaUrl?.trim();
+    if (rawMediaUrl && !rawMediaUrl.startsWith("/") && !isSafeHttpUrl(rawMediaUrl)) {
+      return NextResponse.json({ error: "Geçersiz medya bağlantısı." }, { status: 400 });
+    }
     const targetUrl =
       rawTargetUrl && rawTargetUrl.length >= 8
         ? rawTargetUrl

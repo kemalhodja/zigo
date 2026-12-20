@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+
 import { AgendaManager } from "@/components/agenda/agenda-manager";
 import { SocialMediaFrame } from "@/components/social-media-frame";
 import { TeacherLessonMarketplaceTab } from "@/components/teacher-lesson-marketplace-tab";
@@ -8,6 +9,7 @@ import { UserCreatorSubscriptions } from "@/components/user-creator-subscription
 import type { UserSubscribedCreatorItem } from "@/lib/domain/creator-subscription";
 import type { PrivateLessonPostWithDetails } from "@/lib/domain/private-lessons";
 import type { Messages } from "@/lib/i18n/server";
+
 import type { ProfileDataResult } from "../profile-data";
 
 interface ProfileTabsContentProps {

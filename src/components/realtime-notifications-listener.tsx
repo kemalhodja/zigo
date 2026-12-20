@@ -16,6 +16,7 @@ type NotificationAlert = {
 export function formatNotificationAlert(payload: unknown): NotificationAlert {
   const row = (payload && typeof payload === "object" ? payload : {}) as {
     id?: unknown;
+    kind?: unknown;
     type?: unknown;
     title?: unknown;
     message?: unknown;
@@ -31,7 +32,8 @@ export function formatNotificationAlert(payload: unknown): NotificationAlert {
         ? row.body.trim()
         : "";
   const actor = typeof row.actor_name === "string" ? row.actor_name.trim() : "";
-  const type = typeof row.type === "string" ? row.type.trim().toLowerCase() : "";
+  const rawType = typeof row.kind === "string" ? row.kind : typeof row.type === "string" ? row.type : "";
+  const type = rawType.trim().toLowerCase();
 
   let fallbackTitle = "Yeni Bildirim";
   let fallbackBody = "Zigo hesabınızda yeni bir hareket var.";
@@ -91,7 +93,7 @@ export function RealtimeNotificationsListener({ userId }: { userId?: string }) {
   const router = useRouter();
   const [alert, setAlert] = useState<NotificationAlert | null>(null);
 
-  useRealtime("social_notifications", `user_id=eq.${userId || "none"}`, (payload) => {
+  useRealtime("notifications", `user_id=eq.${userId || "none"}`, (payload) => {
     if (!userId || !payload) return;
 
     const formatted = formatNotificationAlert(payload);

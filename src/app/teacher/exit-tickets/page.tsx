@@ -1,27 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
 import {
   ArrowLeft,
   BookOpen,
-  CheckCircle2,
   Clock,
   Flame,
-  HelpCircle,
   Lightbulb,
   MessageCircle,
   Play,
   Plus,
-  QrCode,
-  RotateCcw,
-  Send,
-  Share2,
-  Sparkles,
-  Users,
-  XCircle,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
 
 interface ExitTicketQuestion {
   id: string;
@@ -124,7 +116,7 @@ export default function ExitTicketsPage() {
           setActiveSession(parsed[0]);
         }
       }
-    } catch {}
+    } catch { /* ignore */ }
   }, []);
 
   function triggerHaptic(type: "click" | "success" | "warn" = "click") {
@@ -191,7 +183,7 @@ export default function ExitTicketsPage() {
     setActiveSession(newTicket);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch {}
+    } catch { /* ignore */ }
 
     setShowCreateModal(false);
     // Reset inputs

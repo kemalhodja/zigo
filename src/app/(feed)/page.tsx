@@ -54,7 +54,7 @@ export default async function HomePage() {
     <div className="flex flex-col gap-0 md:gap-4">
       {/* Mobile Feed Header */}
       <div className="md:hidden sticky top-0 z-50 flex items-center justify-between bg-white px-4 pb-3 border-b border-slate-100" style={{ paddingTop: 'max(12px, env(safe-area-inset-top, 12px))' }}>
-        <Link href="/create" className="text-night">
+        <Link href="/create" aria-label="Yeni gönderi oluştur" className="text-night">
           <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
           </svg>
@@ -62,7 +62,7 @@ export default async function HomePage() {
         <span className="flex items-center gap-1 font-bold text-xl text-night">
           Takip edilenler
         </span>
-        <Link href="/notifications" className="text-night">
+        <Link href="/notifications" aria-label="Bildirimler" className="text-night">
           <svg aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
           </svg>

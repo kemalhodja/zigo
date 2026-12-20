@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ExamScoreCalculatorModal } from "@/components/exam-score-calculator-modal";
 import { ExamCountdownCards } from "@/components/exam-countdown-cards";
+import { ExamScoreCalculatorModal } from "@/components/exam-score-calculator-modal";
 import { BreadcrumbJsonLd, ExamFaqJsonLd } from "@/components/seo/json-ld";
 import { getNextExams, seasonPhase } from "@/lib/domain/exam-season";
 import { getCurrentProfile } from "@/lib/domain/profiles";

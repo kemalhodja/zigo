@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import React, { useCallback,useEffect, useState } from "react";
+
 import {
+  type AgendaAlertSummary,
   buildAgendaAlertSummary,
   getStoredAgenda,
   migrateAgendaStorage,
-  type AgendaAlertSummary,
 } from "@/lib/domain/agenda";
 
 type HomeAgendaAlertProps = {

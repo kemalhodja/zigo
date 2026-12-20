@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+
 import { ExamScoreCalculatorModal } from "@/components/exam-score-calculator-modal";
 import { CreatePrivateLessonModal } from "@/components/private-lesson-post-modal";
 import { ProfileCover } from "@/components/profile-cover";
@@ -11,6 +12,7 @@ import { ProfileSocialStats } from "@/components/profile-social-stats";
 import { SocialAvatar, VerifiedBadge } from "@/components/social-primitives";
 import type { getEducationAreas } from "@/lib/domain/profiles";
 import type { Messages } from "@/lib/i18n/server";
+
 import type { ProfileDataResult } from "../profile-data";
 
 interface ProfileHeaderProps {

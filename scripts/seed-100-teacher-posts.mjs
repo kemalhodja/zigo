@@ -1342,7 +1342,7 @@ async function uploadWebp(sb, bucket, path, buffer) {
   return data.publicUrl;
 }
 
-async function renderVisualForPost(post, authorName, idx) {
+async function renderVisualForPost(post, authorName, _idx) {
   const v = post.visual;
   if (v.type === "formula") {
     return renderFormulaWebp({ ...v, footer: authorName });

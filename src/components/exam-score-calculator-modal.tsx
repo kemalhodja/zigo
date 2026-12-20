@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
+  calcLgsNet,
   calculateLgsScore,
   calculateYksScore,
-  calcLgsNet,
   calcYksNet,
   DEFAULT_LGS_STATE,
   DEFAULT_YKS_STATE,
@@ -17,7 +17,7 @@ const LGS_STORAGE_KEY = "zigo_exam_calc_lgs_v1";
 const YKS_STORAGE_KEY = "zigo_exam_calc_yks_v1";
 
 export function ExamScoreCalculatorModal({
-  userRole,
+  userRole: _userRole,
   trigger,
 }: {
   userRole?: string;

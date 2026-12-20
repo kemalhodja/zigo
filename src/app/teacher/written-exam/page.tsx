@@ -1,25 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  BookOpen,
   Check,
   ChevronDown,
   Copy,
-  Download,
   Edit3,
   FileText,
-  HelpCircle,
   Loader2,
   Printer,
-  RotateCcw,
-  Save,
-  School,
   Sparkles,
-  X,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 interface RubricStep {
   step: string;
@@ -267,7 +260,7 @@ export default function WrittenExamPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [showConfigPanel, setShowConfigPanel] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [_editingIndex, _setEditingIndex] = useState<number | null>(null);
 
   // Restore from localStorage
   useEffect(() => {
@@ -276,7 +269,7 @@ export default function WrittenExamPage() {
       if (saved) {
         setExam(JSON.parse(saved));
       }
-    } catch {}
+    } catch { /* ignore */ }
   }, []);
 
   function triggerHaptic(type: "click" | "success" | "warn" = "click") {
@@ -290,7 +283,7 @@ export default function WrittenExamPage() {
   function saveToLocal(data: ExamData) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {}
+    } catch { /* ignore */ }
   }
 
   async function handleGenerateExam(e?: React.FormEvent) {
@@ -355,7 +348,7 @@ export default function WrittenExamPage() {
         text += `SORU ${q.number} CEVABI VE BAREMİ:\n`;
         text += `Model Çözüm:\n${q.solution}\n`;
         text += `Puanlama Kriterleri:\n`;
-        q.rubric.forEach((r, ri) => {
+        q.rubric.forEach((r, _ri) => {
           text += `  - ${r.step} (${r.points} Puan)\n`;
         });
         text += `\n`;

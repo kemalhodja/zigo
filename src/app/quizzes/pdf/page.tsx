@@ -1,30 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
-  Clock,
-  Download,
-  Eye,
-  FileText,
-  Maximize2,
-  Minimize2,
   Plus,
   Printer,
   RotateCcw,
   Sparkles,
-  Upload,
-  XCircle,
 } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 import {
   InteractiveOpticalForm,
 } from "@/components/quiz/interactive-optical-form";
 import {
-  PrintableQuestion,
+  type PrintableQuestion,
   QuizPrintBookletModal,
 } from "@/components/quiz/quiz-print-booklet-modal";
 import { WhatsAppChallengeCard } from "@/components/share/whatsapp-challenge-card";
@@ -194,8 +186,8 @@ export default function PdfQuizzesArenaPage() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-  const [customPdfUrl, setCustomPdfUrl] = useState("");
-  const [isCustomPdfModalOpen, setIsCustomPdfModalOpen] = useState(false);
+  const [_customPdfUrl, _setCustomPdfUrl] = useState("");
+  const [_isCustomPdfModalOpen, _setIsCustomPdfModalOpen] = useState(false);
 
   const currentExam =
     BUILTIN_PDF_EXAMS.find((e) => e.id === selectedExamId) ?? BUILTIN_PDF_EXAMS[0];
@@ -389,8 +381,8 @@ export default function PdfQuizzesArenaPage() {
             {/* Questions List (Two-Column Styled) */}
             <div className="mt-4 space-y-6">
               {currentExam.questions.map((q, idx) => {
-                const isSelected = answers[idx] !== null;
-                const chosenLetter =
+                const _isSelected = answers[idx] !== null;
+                const _chosenLetter =
                   answers[idx] !== null ? String.fromCharCode(65 + answers[idx]!) : null;
 
                 return (

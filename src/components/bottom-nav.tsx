@@ -71,7 +71,7 @@ export function BottomNav({
             onTouchStart={() => router.prefetch(item.href)}
             onClick={() => {
               if (typeof navigator !== "undefined" && navigator.vibrate) {
-                try { navigator.vibrate(8); } catch {}
+                try { navigator.vibrate(8); } catch { /* ignore */ }
               }
             }}
             className={`tap-scale relative flex touch-manipulation flex-col items-center justify-center gap-0 rounded-lg py-1 transition ${

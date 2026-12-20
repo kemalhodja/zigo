@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
+import { getUserSubscription } from "@/lib/domain/subscription";
 import { createClient } from "@/lib/supabase/server";
 
 function turkeyDateString() {
@@ -40,6 +41,11 @@ export async function POST(request: Request) {
     // Only students are limited; skip DB writes for other roles
     if (userData?.role !== "student") {
       return NextResponse.json({ ok: true, tracked: false, reason: "not_student" });
+    }
+
+    const subscription = await getUserSubscription(supabase, authData.user.id);
+    if (!subscription.isPremium) {
+      return NextResponse.json({ error: "Oyun süresi kaydı için Zigo Plus aboneliği gereklidir." }, { status: 403 });
     }
 
     const safeSeconds = Math.min(Math.floor(playedSeconds), 900);

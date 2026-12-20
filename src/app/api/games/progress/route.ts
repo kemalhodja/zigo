@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { isNightBanActive, turkeyHourAndDate } from "@/lib/domain/game-limits";
+import { resolveStudentGameLimits } from "@/lib/domain/game-limits-server";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { getUserSubscription } from "@/lib/domain/subscription";
 import { createClient } from "@/lib/supabase/server";
@@ -107,6 +109,30 @@ async function handlePost(req: NextRequest) {
       { error: "Oyun ilerlemesi kaydetmek için Zigo Plus aboneliği gereklidir." },
       { status: 403 },
     );
+  }
+
+  if (profile.role === "student") {
+    const limits = await resolveStudentGameLimits(profile.id);
+    const { turkeyHour, todayTR } = turkeyHourAndDate();
+    if (isNightBanActive(turkeyHour, limits)) {
+      return NextResponse.json(
+        { error: "Gece oyun yasağı aktif (22:00 - 08:00). İlerleme kaydedilemedi." },
+        { status: 403 },
+      );
+    }
+    const { data: usageRow } = await looseFrom(supabase, "game_daily_usage")
+      .select("played_seconds")
+      .eq("user_id", profile.id)
+      .eq("play_date", todayTR)
+      .maybeSingle();
+
+    const usedSeconds = Number((usageRow as { played_seconds?: number | null } | null)?.played_seconds ?? 0);
+    if (usedSeconds >= limits.dailyLimitMinutes * 60) {
+      return NextResponse.json(
+        { error: "Günlük oyun süresi dolduğu için ilerleme kaydedilemedi." },
+        { status: 403 },
+      );
+    }
   }
 
   const body = await req.json() as { game_type: GameType; score: number; level?: number };

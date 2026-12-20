@@ -8,12 +8,12 @@ import { StateCard } from "@/components/state-card";
 import { SupabaseSetupCard } from "@/components/supabase-setup-card";
 import { hasSupabaseEnv, withSupabaseFallback } from "@/lib/config";
 import { getCurrentProfile, getEducationAreas, getUserInterestAreaIds, parseOrganizationType } from "@/lib/domain/profiles";
+import { getRoleAccentLabel } from "@/lib/domain/role-theme";
 import { listSponsoredTeacherCampaigns } from "@/lib/domain/teacher-campaign";
 import { getServerMessages } from "@/lib/i18n/server";
 import type { Messages } from "@/lib/i18n/types";
-import { createClient } from "@/lib/supabase/server";
 import type { UserRole } from "@/lib/supabase/database.types";
-import { getRoleAccentLabel } from "@/lib/domain/role-theme";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function OnboardingPage() {
   const m = await getServerMessages();

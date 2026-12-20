@@ -1,24 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Award,
   CheckCircle2,
   Clock,
   Crown,
-  Maximize2,
   Play,
-  QrCode,
   RotateCcw,
   Sparkles,
-  Trophy,
   Users,
   Volume2,
   VolumeX,
-  XCircle,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
 import { CertificateModal } from "@/components/teacher/certificate-modal";
 
 interface LiveStudent {

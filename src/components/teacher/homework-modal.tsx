@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { AlertCircle, BookOpen, Calendar, Check, Loader2, Sparkles, Users, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { createClient } from "@/lib/supabase/client";
 
@@ -70,7 +70,6 @@ export function HomeworkModal({
     return () => {
       cancelled = true;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -151,7 +150,7 @@ export function HomeworkModal({
           completedCount: 0,
         });
         localStorage.setItem("zigo_teacher_homeworks", JSON.stringify(existing));
-      } catch {}
+      } catch { /* ignore */ }
 
       setSuccess(true);
       triggerHaptic("success");

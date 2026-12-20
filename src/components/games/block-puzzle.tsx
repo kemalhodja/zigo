@@ -155,7 +155,7 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
     if (typeof window !== "undefined") {
       try {
         localStorage.removeItem(STORAGE_KEY);
-      } catch {}
+      } catch { /* ignore */ }
     }
   }, [STORAGE_KEY]);
 
@@ -178,7 +178,7 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
           return;
         }
       }
-    } catch {}
+    } catch { /* ignore */ }
     initGame();
   }, [STORAGE_KEY, initGame]);
 
@@ -196,7 +196,7 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
     linesClearedRef.current = last.linesClearedTotal;
     playSound("pop");
     if (typeof navigator !== "undefined" && navigator.vibrate) {
-      try { navigator.vibrate(15); } catch {}
+      try { navigator.vibrate(15); } catch { /* ignore */ }
     }
     try {
       localStorage.setItem(
@@ -210,7 +210,7 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
           isGameOver: false,
         })
       );
-    } catch {}
+    } catch { /* ignore */ }
   }, [history, isGameOver, playSound, STORAGE_KEY]);
 
   useEffect(() => {
@@ -227,7 +227,7 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
           isGameOver: false,
         })
       );
-    } catch {}
+    } catch { /* ignore */ }
   }, [board, options, score, linesClearedTotal, level, isGameOver, STORAGE_KEY]);
 
   useEffect(() => {
@@ -242,9 +242,9 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
     if (!hasMove) {
       playSound("wrong");
       if (typeof navigator !== "undefined" && navigator.vibrate) {
-        try { navigator.vibrate([40, 60, 40]); } catch {}
+        try { navigator.vibrate([40, 60, 40]); } catch { /* ignore */ }
       }
-      try { if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch {}
+      try { if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
       setIsGameOver(true);
       confetti({
         particleCount: 80,
@@ -396,7 +396,7 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
             isGameOver: false,
           })
         );
-      } catch {}
+      } catch { /* ignore */ }
     }
   };
 
@@ -475,13 +475,13 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
 
       if (prev.isValidDrop && prev.targetRow !== null && prev.targetCol !== null) {
         if (typeof navigator !== "undefined" && navigator.vibrate) {
-          try { navigator.vibrate(14); } catch {}
+          try { navigator.vibrate(14); } catch { /* ignore */ }
         }
         handleDropRef.current(prev.targetRow, prev.targetCol, prev.shape, prev.shapeIdx);
       } else {
         playSoundRef.current("error"); // Geçersiz bırakma durumunda hata sesi çal
         if (typeof navigator !== "undefined" && navigator.vibrate) {
-          try { navigator.vibrate([25, 35, 25]); } catch {}
+          try { navigator.vibrate([25, 35, 25]); } catch { /* ignore */ }
         }
       }
       applyDragState({ isDragging: false, shapeIdx: null, shape: null, x: 0, y: 0, offsetX: 0, offsetY: 0, touchOffsetY: 0, targetRow: null, targetCol: null, isValidDrop: false });
@@ -505,7 +505,7 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
   const onPointerDownBlock = (e: React.PointerEvent, shape: ShapeType, idx: number) => {
     if (isGameOver || disabled) return;
     if (typeof navigator !== "undefined" && navigator.vibrate) {
-      try { navigator.vibrate(8); } catch {}
+      try { navigator.vibrate(8); } catch { /* ignore */ }
     }
     
     // Stabilite için pointer'ı yakala
@@ -579,7 +579,7 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
                   <button
                     type="button"
                     onClick={() => {
-                      try { if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch {}
+                      try { if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
                       initGame();
                     }}
                     aria-label="Oyunu sıfırla"
@@ -589,7 +589,7 @@ export function BlockPuzzle({ userId = "guest", onGameEnd }: BlockPuzzleProps) {
                   </button>
                   <button 
                     onClick={() => {
-                      try { if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch {}
+                      try { if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
                       setIsGameOver(true);
                       handleGameFinish(scoreRef.current, linesClearedRef.current, levelRef.current);
                     }}

@@ -179,7 +179,6 @@ export function TabooGame({ userId = "guest" }: { userId?: string }) {
     } catch {
       // Best effort
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [TABOO_STORAGE_KEY]);
 
   // Persist active session state to localStorage
@@ -222,7 +221,6 @@ export function TabooGame({ userId = "guest" }: { userId?: string }) {
     setTimeout(() => {
       inputRef.current?.focus();
     }, 100);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [triggerHaptic]);
 
   // Fetch duel or deck on mount

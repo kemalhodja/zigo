@@ -9,8 +9,6 @@ import {
   isGooglePlayBillingAvailable,
   purchaseGooglePlaySubscription,
 } from "@/lib/client/google-play-billing";
-import { getDistrictsForCity } from "@/lib/domain/turkey-cities-districts";
-import { getMediaPlaybackUrl } from "@/lib/domain/video-delivery";
 import {
   formatSponsorPriceTry,
   getSponsorGooglePlayProductId,
@@ -18,6 +16,8 @@ import {
   resolveSponsorCategory,
   type SponsorPackageDuration,
 } from "@/lib/domain/sponsored-pricing";
+import { getDistrictsForCity } from "@/lib/domain/turkey-cities-districts";
+import { getMediaPlaybackUrl } from "@/lib/domain/video-delivery";
 import { useMessages } from "@/lib/i18n/locale-context";
 
 
@@ -55,7 +55,7 @@ export function CreateAdCampaignModal({
   const _m = useMessages();
   const [isOpen, setIsOpen] = useState(false);
   const [method, setMethod] = useState<"existing" | "new">(existingPostId ? "existing" : "new");
-  const [step, setStep] = useState<"form" | "payment">("form");
+  const [_step, setStep] = useState<"form" | "payment">("form");
 
   // Image fit mode toggle (cover = crop, contain = letterbox)
   const [imageFit, setImageFit] = useState<"cover" | "contain">("cover");
@@ -63,6 +63,7 @@ export function CreateAdCampaignModal({
   // Package selection (payment)
   const pricingOptions = getSponsorPricingOptions(profile);
   const [selectedDays, setSelectedDays] = useState<SponsorPackageDuration>(7);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const selectedPricingOption = pricingOptions.find((o) => o.days === selectedDays) ?? pricingOptions[0];
 
   // Google Play payment state
@@ -117,6 +118,31 @@ export function CreateAdCampaignModal({
 
   // Revoke object URL on unmount
   useEffect(() => {
+    try {
+      const raw = localStorage.getItem("zigo_ad_campaign_draft_v1");
+      if (raw) {
+        const draft = JSON.parse(raw) as {
+          title?: string;
+          caption?: string;
+          ctaChannel?: "whatsapp" | "dm" | "website";
+          whatsappPhone?: string;
+          websiteUrl?: string;
+          ctaText?: string;
+          selectedDays?: SponsorPackageDuration;
+        };
+        if (draft.title) setTitle(draft.title);
+        if (draft.caption) setCaption(draft.caption);
+        if (draft.ctaChannel) setCtaChannel(draft.ctaChannel);
+        if (draft.whatsappPhone) setWhatsappPhone(draft.whatsappPhone);
+        if (draft.websiteUrl) setWebsiteUrl(draft.websiteUrl);
+        if (draft.ctaText) setCtaText(draft.ctaText);
+        if (draft.selectedDays === 7 || draft.selectedDays === 30) {
+          setSelectedDays(draft.selectedDays);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
     return () => {
       if (localPreviewUrl && localPreviewUrl.startsWith("blob:")) {
         URL.revokeObjectURL(localPreviewUrl);
@@ -254,6 +280,29 @@ export function CreateAdCampaignModal({
     )
   );
 
+  const isDirty = Boolean(title.trim() || caption.trim() || websiteUrl.trim() || mediaUrl);
+
+  useEffect(() => {
+    if (!isOpen || success) return;
+    try {
+      localStorage.setItem(
+        "zigo_ad_campaign_draft_v1",
+        JSON.stringify({ title, caption, ctaChannel, whatsappPhone, websiteUrl, ctaText, selectedDays }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isOpen, success, title, caption, ctaChannel, whatsappPhone, websiteUrl, ctaText, selectedDays]);
+
+  function handleRequestClose() {
+    if (isDirty && !success && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
+    setIsOpen(false);
+  }
+
   // Resolve Target URL & CTA Label based on channel choice
   function getResolvedTargetUrl() {
     if (ctaChannel === "whatsapp") {
@@ -272,6 +321,11 @@ export function CreateAdCampaignModal({
     e.preventDefault();
     setError(null);
 
+    if (method === "existing" && !selectedPostId) {
+      setError("Lütfen tanıtımını yapmak istediğiniz gönderiyi seçin.");
+      return;
+    }
+
     // Validation for WhatsApp Channel
     if (ctaChannel === "whatsapp") {
       const cleanPhone = whatsappPhone.replace(/\D/g, "");
@@ -286,8 +340,9 @@ export function CreateAdCampaignModal({
       return;
     }
 
-    // Proceed to payment step
+    // Proceed to Google Play payment & ad submission
     setStep("payment");
+    await handlePaymentSubmit();
   }
 
   async function handlePaymentSubmit() {
@@ -387,6 +442,11 @@ export function CreateAdCampaignModal({
         throw new Error(checkoutJson.error || "Google Play ödemesi tamamlanamadı.");
       }
 
+      try {
+        localStorage.removeItem("zigo_ad_campaign_draft_v1");
+      } catch {
+        // Ignore storage errors
+      }
       setSuccess(true);
       setTimeout(() => {
         setIsOpen(false);
@@ -422,13 +482,41 @@ export function CreateAdCampaignModal({
                 <h2 className="mt-1 text-xl font-black">Reklam & Afiş Kampanyası Oluştur</h2>
               </div>
               <button
+                aria-label="Kapat"
                 className="tap-scale flex size-8 items-center justify-center rounded-full bg-slate-800 text-slate-400 hover:text-white"
-                onClick={() => setIsOpen(false)}
+                onClick={handleRequestClose}
                 type="button"
               >
                 ✕
               </button>
             </div>
+
+            {confirmDiscard ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-950/40 px-3.5 py-2.5 text-xs">
+                <span className="font-bold text-amber-200">
+                  Taslağınız tarayıcıda kaydedildi. Pencereyi kapatmak istiyor musunuz?
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDiscard(false)}
+                    className="rounded-lg bg-slate-800 px-2.5 py-1 font-bold text-slate-200 hover:bg-slate-700"
+                  >
+                    Düzenlemeye Dön
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmDiscard(false);
+                      setIsOpen(false);
+                    }}
+                    className="rounded-lg bg-amber-400 px-2.5 py-1 font-black text-slate-950 hover:brightness-105"
+                  >
+                    Kapat
+                  </button>
+                </div>
+              </div>
+            ) : null}
 
             {/* Mobile Tab Switcher (Visible on < lg screens) */}
             <div className="mt-3 flex rounded-xl bg-slate-800 p-1 lg:hidden">
@@ -878,12 +966,37 @@ export function CreateAdCampaignModal({
                     ) : null}
                   </div>
 
+                  {/* Package Duration Selector */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300">Tanıtım Süresi &amp; Paket</label>
+                    <div className="mt-1.5 grid grid-cols-3 gap-2">
+                      {pricingOptions.map((opt) => {
+                        const isSelected = selectedDays === opt.days;
+                        return (
+                          <button
+                            key={opt.days}
+                            type="button"
+                            onClick={() => setSelectedDays(opt.days)}
+                            className={`rounded-xl border p-2.5 text-left transition ${
+                              isSelected
+                                ? "border-amber-400 bg-amber-400/15 text-white"
+                                : "border-slate-700 bg-slate-800/70 text-slate-300 hover:border-slate-500"
+                            }`}
+                          >
+                            <div className="text-xs font-black">{opt.days} Gün</div>
+                            <div className="mt-0.5 text-[11px] font-bold text-amber-300">₺{opt.priceTry}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {error ? <p className="rounded-lg bg-rose-950/80 border border-rose-500/50 p-2.5 text-xs font-bold text-rose-200">{error}</p> : null}
 
                   <div className="flex justify-end gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() => setIsOpen(false)}
+                      onClick={handleRequestClose}
                       className="rounded-xl bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-slate-700"
                     >
                       İptal

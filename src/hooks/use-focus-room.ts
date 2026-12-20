@@ -149,8 +149,6 @@ export function useFocusRoom(options: {
       channelRef.current = null;
       setConnected(false);
     };
-    // participant object identity must not re-subscribe on every render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, enabled, participant.user_id]);
 
   const leave = useCallback(() => {
@@ -222,7 +220,6 @@ export function useFocusRoomCounts(slugs: string[], enabled: boolean) {
         }
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slugsKey, enabled]);
 
   return counts;

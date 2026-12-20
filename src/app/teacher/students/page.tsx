@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import {
   Award,
   BarChart2,
@@ -14,7 +13,9 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
-import { CertificateModal, type CertificateData } from "@/components/teacher/certificate-modal";
+import { useEffect, useState } from "react";
+
+import { type CertificateData,CertificateModal } from "@/components/teacher/certificate-modal";
 import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
 import { createClient } from "@/lib/supabase/client";
 
@@ -151,8 +152,8 @@ export default function TeacherStudentsPage() {
           const existing = studentMap.get(uid);
           const correct = Number(attempt.correct_answers ?? 0);
           const total = Number(attempt.total_questions ?? 1);
-          const score = Number(attempt.points_awarded ?? correct * 10);
-          const maxScore = Math.max(total * 10, 1);
+          const _score = Number(attempt.points_awarded ?? correct * 10);
+          const _maxScore = Math.max(total * 10, 1);
           const pct = Number(attempt.score_percent ?? (total > 0 ? Math.round((correct / total) * 100) : 0));
 
           if (!existing) {
@@ -202,7 +203,6 @@ export default function TeacherStudentsPage() {
       }
     }
     void load();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const sorted = [...students].sort((a, b) => {

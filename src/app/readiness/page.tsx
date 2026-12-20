@@ -6,10 +6,10 @@ import { RoleQaPanel } from "@/components/role-qa-panel";
 import { hasSupabaseEnv } from "@/lib/config";
 import { isCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { getLiveGates, mapLiveGatesToChecklist } from "@/lib/domain/live-gates";
-import { createClient } from "@/lib/supabase/server";
 import { masterReleaseSequence, premiumSocialGates, zigoProductTarget } from "@/lib/domain/product-standard";
 import { localizeLiveGates } from "@/lib/i18n/localize-live-gates";
 import { getServerMessages, type Messages } from "@/lib/i18n/server";
+import { createClient } from "@/lib/supabase/server";
 
 const verificationCommands = [
   "npm run test:smoke",

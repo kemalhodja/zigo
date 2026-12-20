@@ -13,10 +13,10 @@ import { WhatsAppSupportCard } from "@/components/whatsapp-support-card";
 import { hasSupabaseEnv } from "@/lib/config";
 import { isCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { getLiveGates } from "@/lib/domain/live-gates";
-import { createClient } from "@/lib/supabase/server";
 import { MIGRATION_FILES } from "@/lib/domain/migration-target";
 import { localizeLiveGates } from "@/lib/i18n/localize-live-gates";
 import { getServerMessages } from "@/lib/i18n/server";
+import { createClient } from "@/lib/supabase/server";
 
 const verificationCommands = [
   "npm run test:smoke",

@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Check, Eye, EyeOff, Printer, Sparkles, X } from "lucide-react";
+import { Eye, EyeOff, Printer, X } from "lucide-react";
+import { useState } from "react";
 
 export interface PrintableQuestion {
   text: string;
@@ -34,7 +34,7 @@ export function QuizPrintBookletModal({
   hideAnswerKeyToggle = false,
 }: QuizPrintBookletModalProps) {
   const [schoolName, setSchoolName] = useState("T.C. MİLLİ EĞİTİM BAKANLIĞI / ZİGO AKADEMİ");
-  const [examDuration, setExamDuration] = useState("40");
+  const [examDuration] = useState("40");
   const [showAnswerKey, setShowAnswerKey] = useState(defaultShowAnswerKey);
   const [showOpticalSheet, setShowOpticalSheet] = useState(true);
 

@@ -16,13 +16,13 @@ import { ProfileHighlights } from "@/components/profile-highlights";
 import { ProfileOrgBadge } from "@/components/profile-org-badge";
 import { ProfileSocialLinks } from "@/components/profile-social-links";
 import { ProfileSocialStats } from "@/components/profile-social-stats";
+import { CreatorProfileJsonLd } from "@/components/seo/json-ld";
 import { SocialMediaFrame } from "@/components/social-media-frame";
 import { SocialAvatar, VerifiedBadge } from "@/components/social-primitives";
 import { TeacherReviewsSection } from "@/components/teacher-reviews-section";
 import { TeacherShareKit } from "@/components/teacher-share-kit";
 import { TeacherTrustBadges } from "@/components/teacher-trust-badges";
 import { TeacherTrustModal } from "@/components/teacher-trust-modal";
-import { CreatorProfileJsonLd } from "@/components/seo/json-ld";
 import { hasSupabaseEnv } from "@/lib/config";
 import {
   checkIsUserSubscribedToCreator,

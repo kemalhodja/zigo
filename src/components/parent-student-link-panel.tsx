@@ -32,6 +32,8 @@ type LinkStateResponse = {
 export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "parent" }) {
   const toast = useToast();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [confirmUnlinkId, setConfirmUnlinkId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [identifierInput, setIdentifierInput] = useState("");
   const [state, setState] = useState<LinkStateResponse>({
@@ -41,13 +43,17 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
   });
 
   const loadLinks = useCallback(async () => {
+    setLoadError(null);
     try {
       const res = await fetch("/api/family/student-link", { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setLoadError("Bağlantı listesi yüklenemedi. Lütfen tekrar deneyin.");
+        return;
+      }
       const data = (await res.json()) as LinkStateResponse;
       setState(data);
     } catch {
-      // Ignore transient network errors
+      setLoadError("Ağ hatası nedeniyle bağlantı listesi alınamadı.");
     } finally {
       setLoading(false);
     }
@@ -144,6 +150,19 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
           KVKK Onaylı
         </span>
       </div>
+
+      {loadError ? (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => void loadLinks()}
+            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-black text-rose-700 shadow-xs hover:bg-rose-100"
+          >
+            Tekrar Dene
+          </button>
+        </div>
+      ) : null}
 
       {/* Send Request Form (Both Student & Parent) */}
       <form onSubmit={handleSendRequest} className="flex flex-wrap items-center gap-2">
@@ -283,15 +302,39 @@ export function ParentStudentLinkPanel({ userRole }: { userRole: "student" | "pa
                 </div>
               </div>
               {userRole === "parent" ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void postAction({ action: "unlink", linkId: item.id })}
-                  className="tap-scale inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
-                >
-                  <Unlink className="h-3.5 w-3.5" />
-                  Bağlantıyı Kes
-                </button>
+                confirmUnlinkId === item.id ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setConfirmUnlinkId(null);
+                        void postAction({ action: "unlink", linkId: item.id });
+                      }}
+                      className="tap-scale rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                    >
+                      Evet, Kes
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmUnlinkId(null)}
+                      className="tap-scale rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
+                    >
+                      Vazgeç
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setConfirmUnlinkId(item.id)}
+                    className="tap-scale inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                  >
+                    <Unlink className="h-3.5 w-3.5" />
+                    Bağlantıyı Kes
+                  </button>
+                )
               ) : (
                 <span className="rounded-lg bg-emerald-100/80 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
                   Aktif

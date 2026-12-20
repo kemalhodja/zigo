@@ -1,37 +1,34 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  Bot,
   Check,
-  CheckCircle2,
   Copy,
   Edit3,
   Eye,
   Image as ImageIcon,
-  Layers,
   Plus,
   Printer,
   RotateCcw,
   Sparkles,
   Trash2,
   X,
-  Bot,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
-import { MathFormulaHelper } from "@/components/teacher/math-formula-helper";
-import type { PrintableQuestion } from "@/components/quiz/quiz-print-booklet-modal";
 import {
   createEmptyQuestion,
-  DRAFT_STORAGE_KEY,
-  TEMPLATE_PRESETS,
   type Difficulty,
+  DRAFT_STORAGE_KEY,
   type DraftQuestion,
   type QuestionFormat,
+  TEMPLATE_PRESETS,
 } from "@/components/quiz/quiz-builder-presets";
+import { MathFormulaHelper } from "@/components/teacher/math-formula-helper";
 
 export type { Difficulty, DraftQuestion, QuestionFormat };
 
@@ -75,7 +72,7 @@ export default function CreateQuizPage() {
       setActiveQuestionIdx(0);
     } else {
       setQuestions((prev) => [...prev, ...newQuestions]);
-      setActiveQuestionIdx((prev) => questions.length);
+      setActiveQuestionIdx((_prev) => questions.length);
     }
   }
 

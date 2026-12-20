@@ -127,7 +127,6 @@ export function ZihinAvcisi({ userId = "guest", onGameEnd }: ZihinAvcisiProps) {
       .catch(() => {
         setStartLevel(0);
       });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   const initLevel = useCallback((lvlIndex: number) => {
@@ -200,7 +199,6 @@ export function ZihinAvcisi({ userId = "guest", onGameEnd }: ZihinAvcisiProps) {
     } catch {
       // Local persistence is best effort.
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cards, moves, totalScore, timeElapsed, isLevelComplete]);
 
   const handlePause = useCallback(() => {

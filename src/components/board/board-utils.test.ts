@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+
 import {
+  type BoardElement,
   buildLessonTemplateElements,
   clampZoom,
   createEmptyPage,
@@ -8,7 +10,6 @@ import {
   parseImportedBoardJson,
   screenToBoardPoint,
   translateElement,
-  type BoardElement,
 } from "./board-utils";
 
 describe("board-utils", () => {

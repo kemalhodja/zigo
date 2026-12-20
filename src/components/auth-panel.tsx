@@ -214,7 +214,7 @@ export function AuthPanel() {
         return;
       }
 
-      const rawNext = searchParams.get("next");
+      const rawNext = searchParams.get("next") ?? searchParams.get("redirect");
       const safeNext =
         rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/\\")
           ? rawNext
@@ -443,14 +443,19 @@ export function AuthPanel() {
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-bold leading-5 text-slate-500">{a.recaptchaNotice}</p>
         ) : null}
 
+        {mode === "sign-up" ? (
+          <div className="rounded-lg bg-slate-50 px-4 py-3">
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{a.nextStep}</p>
+            <p className="mt-1 text-sm font-semibold leading-6 text-slate-600">{a.learnerNext}</p>
+            <div className="mt-3">
+              <RegistrationAccountPicker value={accountKind} onChange={setAccountKind} />
+            </div>
+          </div>
+        ) : null}
+
         <button
           className="tap-scale w-full rounded-lg bg-gradient-to-r from-crystal via-berry to-aqua px-4 py-3.5 text-sm font-black text-white disabled:opacity-60"
-          disabled={
-            status === "loading" ||
-            (mode === "sign-up" && (!termsAccepted || !kvkkAccepted || !accountKind || fullName.trim().length < 2)) ||
-            (mode === "sign-up" && !city.trim()) ||
-            (mode === "sign-up" && password.length > 0 && !validateRegistrationPassword(password).ok)
-          }
+          disabled={status === "loading"}
           type="submit"
         >
           {status === "loading" ? (mode === "sign-in" ? a.signingIn : a.creating) : mode === "sign-in" ? a.signIn : a.createAccount}
@@ -465,17 +470,12 @@ export function AuthPanel() {
         {message}
       </p>
 
-      <section className="rounded-lg bg-slate-50 px-4 py-3">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{a.nextStep}</p>
-        <p className="mt-1 text-sm font-semibold leading-6 text-slate-600">
-          {mode === "sign-up" ? a.learnerNext : a.signInNext}
-        </p>
-        {mode === "sign-up" ? (
-          <div className="mt-3">
-            <RegistrationAccountPicker value={accountKind} onChange={setAccountKind} />
-          </div>
-        ) : null}
-      </section>
+      {mode === "sign-in" ? (
+        <section className="rounded-lg bg-slate-50 px-4 py-3">
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{a.nextStep}</p>
+          <p className="mt-1 text-sm font-semibold leading-6 text-slate-600">{a.signInNext}</p>
+        </section>
+      ) : null}
     </div>
   );
 }

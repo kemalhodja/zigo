@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({

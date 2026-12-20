@@ -74,6 +74,11 @@ export async function POST(request: Request) {
     let syncedCount = 0;
     let skippedCount = 0;
 
+    // Aggregate offline queue items by date (played_seconds) and game_type (progress)
+    // to avoid N+1 RPC and DB round-trips during reconnection bursts.
+    const secondsByDate = new Map<string, number>();
+    const progressByGame = new Map<string, { maxScore: number; maxLevel: number; plays: number }>();
+
     for (const item of parsed.data.items) {
       if (item.timestamp > now + 60_000 || now - item.timestamp > MAX_QUEUE_AGE_MS) {
         skippedCount++;
@@ -86,17 +91,10 @@ export async function POST(request: Request) {
       if (typeof data.played_seconds === "number" && Number.isFinite(data.played_seconds) && data.played_seconds > 0) {
         if (!isAdmin && profile.role === "student") {
           const safeSeconds = Math.min(Math.floor(data.played_seconds), 900);
-          const { error: rpcErr } = await (supabase as unknown as {
-            rpc: (fn: string, args: Record<string, string | number>) => Promise<{ error: { message: string } | null }>;
-          }).rpc("increment_game_seconds", {
-            p_user_id: profile.id,
-            p_date: turkeyDateString(item.timestamp),
-            p_seconds: safeSeconds,
-          });
-          if (!rpcErr) handled = true;
-        } else {
-          handled = true;
+          const dateKey = turkeyDateString(item.timestamp);
+          secondsByDate.set(dateKey, (secondsByDate.get(dateKey) ?? 0) + safeSeconds);
         }
+        handled = true;
       }
 
       const rawGameType = typeof data.game_type === "string" ? data.game_type : null;
@@ -118,40 +116,13 @@ export async function POST(request: Request) {
           ? Math.max(0, Math.min(Math.floor(data.level), MAX_LEVEL))
           : 0;
 
-        const { data: existingData } = await looseFrom(supabase, "game_progress")
-          .select("high_score, last_level, total_plays")
-          .eq("user_id", profile.id)
-          .eq("game_type", rawGameType)
-          .maybeSingle();
-
-        const existing = existingData as { high_score?: number; last_level?: number; total_plays?: number } | null;
-        const newHighScore = Math.max(rawScore, existing?.high_score ?? 0);
-        const newLastLevel = Math.max(rawLevel, existing?.last_level ?? 0);
-        const newTotalPlays = (existing?.total_plays ?? 0) + 1;
-
-        if (existing) {
-          const { error } = await looseFrom(supabase, "game_progress")
-            .update({
-              high_score: newHighScore,
-              last_level: newLastLevel,
-              total_plays: newTotalPlays,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("user_id", profile.id)
-            .eq("game_type", rawGameType);
-          if (!error) handled = true;
-        } else {
-          const { error } = await looseFrom(supabase, "game_progress")
-            .insert({
-              user_id: profile.id,
-              game_type: rawGameType,
-              high_score: newHighScore,
-              last_level: newLastLevel,
-              total_plays: newTotalPlays,
-              updated_at: new Date().toISOString(),
-            });
-          if (!error) handled = true;
-        }
+        const prev = progressByGame.get(rawGameType);
+        progressByGame.set(rawGameType, {
+          maxScore: Math.max(rawScore, prev?.maxScore ?? 0),
+          maxLevel: Math.max(rawLevel, prev?.maxLevel ?? 0),
+          plays: (prev?.plays ?? 0) + 1,
+        });
+        handled = true;
       }
 
       if (handled) {
@@ -159,6 +130,66 @@ export async function POST(request: Request) {
       } else {
         skippedCount++;
       }
+    }
+
+    const rpcClient = supabase as unknown as {
+      rpc: (fn: string, args: Record<string, string | number>) => Promise<{ error: { message: string } | null }>;
+    };
+
+    if (secondsByDate.size > 0) {
+      await Promise.all(
+        Array.from(secondsByDate.entries()).map(([dateKey, totalSeconds]) =>
+          rpcClient.rpc("increment_game_seconds", {
+            p_user_id: profile.id,
+            p_date: dateKey,
+            p_seconds: Math.min(totalSeconds, 7200),
+          }),
+        ),
+      );
+    }
+
+    if (progressByGame.size > 0) {
+      const gameTypes = Array.from(progressByGame.keys());
+      const { data: existingRows } = await looseFrom(supabase, "game_progress")
+        .select("game_type, high_score, last_level, total_plays")
+        .eq("user_id", profile.id)
+        .in("game_type", gameTypes);
+
+      const existingMap = new Map<string, { high_score?: number; last_level?: number; total_plays?: number }>();
+      for (const row of (existingRows ?? []) as Array<{ game_type: string; high_score?: number; last_level?: number; total_plays?: number }>) {
+        existingMap.set(row.game_type, row);
+      }
+
+      const nowIso = new Date().toISOString();
+      await Promise.all(
+        Array.from(progressByGame.entries()).map(([gameType, agg]) => {
+          const existing = existingMap.get(gameType);
+          const newHighScore = Math.max(agg.maxScore, existing?.high_score ?? 0);
+          const newLastLevel = Math.max(agg.maxLevel, existing?.last_level ?? 0);
+          const newTotalPlays = (existing?.total_plays ?? 0) + agg.plays;
+
+          if (existing) {
+            return looseFrom(supabase, "game_progress")
+              .update({
+                high_score: newHighScore,
+                last_level: newLastLevel,
+                total_plays: newTotalPlays,
+                updated_at: nowIso,
+              })
+              .eq("user_id", profile.id)
+              .eq("game_type", gameType);
+          }
+
+          return looseFrom(supabase, "game_progress").insert({
+            user_id: profile.id,
+            game_type: gameType,
+            high_score: newHighScore,
+            last_level: newLastLevel,
+            total_plays: newTotalPlays,
+            updated_at: nowIso,
+          });
+        }),
+      );
     }
 
     return NextResponse.json({

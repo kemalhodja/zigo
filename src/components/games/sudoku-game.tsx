@@ -125,7 +125,7 @@ export function SudokuGame({ userId = "guest", onGameEnd }: SudokuGameProps) {
     if (isGameOver || hasWon) {
       try {
         localStorage.removeItem(STORAGE_KEY);
-      } catch {}
+      } catch { /* ignore */ }
       return;
     }
     if (!isTimerRunning) return;

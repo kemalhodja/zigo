@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { AutoMarkNotificationsRead } from "@/components/auto-mark-notifications-read";
 import { HomeAgendaAlert } from "@/components/agenda/home-agenda-alert";
+import { AutoMarkNotificationsRead } from "@/components/auto-mark-notifications-read";
 import { FollowRequestActions } from "@/components/follow-request-actions";
 import { MarkNotificationsReadButton } from "@/components/mark-notifications-read-button";
 import { NotificationItemLink } from "@/components/notification-item-link";

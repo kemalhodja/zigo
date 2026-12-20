@@ -4,8 +4,8 @@ import Link from "next/link";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import {
-  calculateLgsScore,
   calcLgsNet,
+  calculateLgsScore,
   DEFAULT_LGS_STATE,
   type LgsFormState,
 } from "@/lib/domain/exam-score-calculator";

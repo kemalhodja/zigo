@@ -29,12 +29,17 @@ type AdCampaignsManagerProps = {
 export function AdCampaignsManager({ profile = null }: AdCampaignsManagerProps = {}) {
   const [campaigns, setCampaigns] = useState<AdCampaign[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
 
   function fetchCampaigns() {
     setLoading(true);
+    setFetchError(null);
     fetch("/api/social/posts?limit=30&sponsored=mine")
-      .then((res) => res.json())
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Kampanyalar yüklenemedi.");
+        return res.json();
+      })
       .then((data) => {
         if (data.data && Array.isArray(data.data)) {
           // Filter sponsored posts
@@ -45,7 +50,9 @@ export function AdCampaignsManager({ profile = null }: AdCampaignsManagerProps =
           setCampaigns(sponsored);
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        setFetchError("Sponsorlu tanıtımlar yüklenirken bir hata oluştu.");
+      })
       .finally(() => setLoading(false));
   }
 
@@ -73,6 +80,17 @@ export function AdCampaignsManager({ profile = null }: AdCampaignsManagerProps =
       {loading ? (
         <div className="rounded-2xl bg-slate-900 p-8 text-center text-xs font-bold text-slate-400 animate-pulse">
           Tanıtım kampanyalarınız yükleniyor...
+        </div>
+      ) : fetchError ? (
+        <div className="rounded-2xl border border-rose-500/40 bg-rose-950/30 p-6 text-center space-y-3">
+          <p className="text-xs font-bold text-rose-200">{fetchError}</p>
+          <button
+            type="button"
+            onClick={fetchCampaigns}
+            className="rounded-xl bg-rose-500/20 px-4 py-2 text-xs font-black text-rose-100 hover:bg-rose-500/30"
+          >
+            Tekrar Dene
+          </button>
         </div>
       ) : campaigns.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 p-8 text-center space-y-3">

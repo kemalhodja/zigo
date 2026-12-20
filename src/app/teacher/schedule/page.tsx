@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import {
   BarChart2,
   Calendar,
@@ -12,6 +11,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 type LessonPlan = {
   id: string;
@@ -100,7 +100,7 @@ export default function TeacherSchedulePage() {
 
   useEffect(() => {
     fetchPlans();
-  }, [year, month]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [year, month]);
 
   async function fetchPlans() {
     setLoading(true);

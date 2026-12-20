@@ -47,21 +47,21 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
-  buildLessonTemplateElements,
-  clampZoom,
-  createEmptyPage,
-  getElementBounds,
-  isPointNearElement,
-  parseImportedBoardJson,
-  screenToBoardPoint,
-  translateElement,
   type BgImagePlacement,
   type BoardBackground,
   type BoardElement,
   type BoardPage,
   type BoardTool,
+  buildLessonTemplateElements,
+  clampZoom,
+  createEmptyPage,
+  getElementBounds,
+  isPointNearElement,
   type LessonTemplateId,
+  parseImportedBoardJson,
   type Point,
+  screenToBoardPoint,
+  translateElement,
 } from "./board-utils";
 
 type PersistedBoardState = {

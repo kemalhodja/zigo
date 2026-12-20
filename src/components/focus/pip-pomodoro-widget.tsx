@@ -1,7 +1,7 @@
 "use client";
 
+import { Award, ExternalLink, Minimize2, Pause, Play, RotateCcw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Award, ExternalLink, Minimize2, Pause, Play, RotateCcw, Timer, X } from "lucide-react";
 
 interface PipPomodoroWidgetProps {
   initialSeconds?: number;
@@ -74,6 +74,9 @@ export function PipPomodoroWidget({
     }
   }, [secondsLeft, isRunning, currentTopic, isMinimized, isVisible]);
 
+  const secondsLeftRef = useRef(secondsLeft);
+  secondsLeftRef.current = secondsLeft;
+
   // Global event listener to toggle widget from TopBar or other components
   useEffect(() => {
     function handleToggle(e: Event) {
@@ -94,7 +97,7 @@ export function PipPomodoroWidget({
 
     if (isRunning) {
       if (!targetTimeRef.current) {
-        targetTimeRef.current = Date.now() + secondsLeft * 1000;
+        targetTimeRef.current = Date.now() + secondsLeftRef.current * 1000;
       }
 
       interval = setInterval(() => {
@@ -115,7 +118,7 @@ export function PipPomodoroWidget({
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isRunning, onSessionComplete, secondsLeft]);
+  }, [isRunning, onSessionComplete]);
 
   // Format time mm:ss
   const minutes = Math.floor(secondsLeft / 60);
@@ -185,7 +188,7 @@ export function PipPomodoroWidget({
   }
 
   return (
-    <div className="hidden lg:block fixed bottom-6 right-6 z-40 animate-in slide-in-from-bottom-5 duration-200">
+    <div className="fixed bottom-20 right-4 z-40 animate-in slide-in-from-bottom-5 duration-200 lg:bottom-6 lg:right-6">
       <div className="w-80 rounded-3xl border border-slate-700/80 bg-slate-900/95 p-5 text-white shadow-2xl backdrop-blur-md">
         {/* Top Bar */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">

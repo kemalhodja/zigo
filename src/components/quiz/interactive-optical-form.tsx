@@ -1,7 +1,8 @@
 "use client";
 
+import { Clock, X } from "lucide-react";
+import Link from "next/link";
 import { useMemo } from "react";
-import { Check, CheckCircle2, Clock, RotateCcw, X, XCircle } from "lucide-react";
 
 export interface InteractiveOpticalFormProps {
   totalQuestions: number;
@@ -265,7 +266,7 @@ export function InteractiveOpticalForm({
               <span className="text-xs font-black text-indigo-600">İzle →</span>
             </a>
 
-            <a
+            <Link
               href="/questions"
               className="tap-scale flex items-center justify-between rounded-xl bg-white p-2.5 border border-purple-100 shadow-2xs hover:border-purple-300 transition"
             >
@@ -277,7 +278,7 @@ export function InteractiveOpticalForm({
                 </div>
               </div>
               <span className="text-xs font-black text-purple-600">Sor →</span>
-            </a>
+            </Link>
           </div>
         </div>
       )}

@@ -31,6 +31,21 @@ export async function GET(request: Request) {
         .eq("object_path", parsed.data)
         .maybeSingle();
 
+      let isRestricted = false;
+      const isUnattachedUpload = Boolean(uploadRow && !uploadRow.post_id);
+
+      if (isUnattachedUpload && uploadRow?.owner_id) {
+        isRestricted = true;
+        const supabase = await createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+        if (user.id !== uploadRow.owner_id) {
+          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+      }
+
       if (uploadRow?.post_id) {
         const { data: post } = await admin
           .from("social_posts")
@@ -42,7 +57,7 @@ export async function GET(request: Request) {
           author?: { role?: string | null; is_private?: boolean | null } | null;
         })?.author;
 
-        const isRestricted =
+        isRestricted =
           Boolean((post as unknown as { followers_only?: boolean | null })?.followers_only) ||
           post?.target_audience === "followers" ||
           authorInfo?.role === "student" ||
@@ -80,8 +95,11 @@ export async function GET(request: Request) {
           },
         });
       }
+      if (isRestricted || isUnattachedUpload) {
+        return NextResponse.json({ error: "Media unavailable" }, { status: 404 });
+      }
     } catch {
-      // Fallback below
+      return NextResponse.json({ error: "Media unavailable" }, { status: 404 });
     }
   }
 

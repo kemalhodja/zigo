@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+
 import { SocialAvatar, VerifiedBadge } from "@/components/social-primitives";
 
 export interface CreatorSubscriptionModalProps {

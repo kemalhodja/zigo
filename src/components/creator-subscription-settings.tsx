@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+
 import { CreatorSubscribersListModal } from "@/components/creator-subscribers-list-modal";
 import { DEFAULT_CREATOR_PERKS } from "@/lib/domain/creator-subscription";
 
@@ -23,7 +24,7 @@ export function CreatorSubscriptionSettings({
   initialPrice = 99,
   initialPerks,
   totalSubscribers = 0,
-  estimatedMonthlyRevenue = 0,
+  estimatedMonthlyRevenue: _estimatedMonthlyRevenue = 0,
   creatorName = "Öğretmen",
   onSaved,
 }: CreatorSubscriptionSettingsProps) {
@@ -44,10 +45,10 @@ export function CreatorSubscriptionSettings({
       if (typeof navigator !== "undefined" && "vibrate" in navigator) {
         try {
           navigator.vibrate(25);
-        } catch {}
+        } catch { /* ignore */ }
       }
       setTimeout(() => setCopied(false), 2500);
-    } catch {}
+    } catch { /* ignore */ }
   }
 
   async function handleSave() {

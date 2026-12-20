@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
@@ -11,6 +9,9 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
 import { HomeworkModal } from "@/components/teacher/homework-modal";
 import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
 
@@ -69,7 +70,7 @@ export default function TeacherHomeworkPage() {
           setHomeworks(mapped);
           try {
             localStorage.setItem("zigo_teacher_homeworks", JSON.stringify(mapped));
-          } catch {}
+          } catch { /* ignore */ }
           return;
         }
         try {
@@ -78,7 +79,7 @@ export default function TeacherHomeworkPage() {
             setHomeworks(JSON.parse(saved));
             return;
           }
-        } catch {}
+        } catch { /* ignore */ }
         setHomeworks([]);
       })
       .catch(() => {
@@ -89,7 +90,7 @@ export default function TeacherHomeworkPage() {
             setHomeworks(JSON.parse(saved));
             return;
           }
-        } catch {}
+        } catch { /* ignore */ }
         setHomeworks([]);
       });
     return () => {

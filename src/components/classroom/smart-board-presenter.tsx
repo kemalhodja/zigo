@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, Maximize2, Minimize2, Play, RotateCcw, Timer, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface SmartBoardQuestion {
   text: string;

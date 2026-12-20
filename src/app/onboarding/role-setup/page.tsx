@@ -23,9 +23,9 @@ import {
   getEducationAreas,
   getUserInterestAreaIds,
 } from "@/lib/domain/profiles";
+import { getRoleAccentLabel } from "@/lib/domain/role-theme";
 import { getServerMessages, type Messages } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
-import { getRoleAccentLabel } from "@/lib/domain/role-theme";
 
 export default async function RoleSetupPage() {
   const m = await getServerMessages();
