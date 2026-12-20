@@ -104,7 +104,7 @@ export function DesktopSidebar({
 
   const isGuest = viewerRole === "guest" && !isPlatformAdmin;
 
-  // Primary navigation items (keep guest view focused on core value: Home, Explore, Focus Rooms)
+  // Primary navigation items (keep guest view focused on Home & Explore)
   const mainNavItems = isGuest
     ? [
         {
@@ -118,12 +118,6 @@ export function DesktopSidebar({
           href: "/explore",
           icon: Compass,
           isActive: pathname.startsWith("/explore"),
-        },
-        {
-          name: "Odak Odaları",
-          href: "/rooms",
-          icon: Sparkles,
-          isActive: pathname.startsWith("/rooms"),
         },
       ]
     : [
@@ -175,6 +169,12 @@ export function DesktopSidebar({
         href: "/learn",
         icon: Sparkles,
         isActive: pathname.startsWith("/learn"),
+      },
+      {
+        name: "Odak & Pomodoro",
+        href: "/focus",
+        icon: Sparkles,
+        isActive: pathname.startsWith("/focus") || pathname.startsWith("/rooms"),
       },
       {
         name: "Soru Sor",

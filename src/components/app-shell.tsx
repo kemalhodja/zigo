@@ -327,7 +327,7 @@ export function AppShell({
         ) : null}
         <PullToRefresh />
         <ScrollToTopOnLogoTap />
-        <PipPomodoroWidget />
+        {viewerRole === "student" ? <PipPomodoroWidget /> : null}
         {viewerRole !== "guest" || isPlatformAdmin ? <ShortcutManagerModal /> : null}
       </div>
     </div>

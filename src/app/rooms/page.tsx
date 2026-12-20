@@ -1,6 +1,9 @@
+import { redirect } from "next/navigation";
+
 import { BackButton } from "@/components/back-button";
 import { LiveRoomsClient, type RoomViewer } from "@/components/rooms/live-rooms-client";
 import { hasSupabaseEnv } from "@/lib/config";
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -37,6 +40,19 @@ export default async function StudyRoomsPage({ searchParams }: StudyRoomsPagePro
       const profile = await getCurrentProfile(supabase);
 
       if (profile) {
+        const isAdmin = await tryIsCurrentUserPlatformAdmin(supabase);
+        if (!isAdmin && profile.role !== "student") {
+          if (profile.role === "parent") redirect("/parent");
+          if (
+            profile.role === "teacher" ||
+            profile.role === "education_institution" ||
+            profile.role === "education_platform" ||
+            profile.role === "publisher"
+          ) {
+            redirect("/teacher");
+          }
+          redirect("/");
+        }
         const rawAvatar = (profile as unknown as { avatar_url?: string | null }).avatar_url ?? null;
         viewer = {
           id: profile.id,
@@ -47,17 +63,18 @@ export default async function StudyRoomsPage({ searchParams }: StudyRoomsPagePro
         const {
           data: { user },
         } = await supabase.auth.getUser();
-        if (user) {
-          const metaName =
-            typeof user.user_metadata?.full_name === "string"
-              ? user.user_metadata.full_name
-              : user.email?.split("@")[0] || "Öğrenci";
-          viewer = {
-            id: user.id,
-            name: metaName,
-            avatarUrl: null,
-          };
+        if (!user) {
+          redirect("/auth?next=/rooms");
         }
+        const metaName =
+          typeof user.user_metadata?.full_name === "string"
+            ? user.user_metadata.full_name
+            : user.email?.split("@")[0] || "Öğrenci";
+        viewer = {
+          id: user.id,
+          name: metaName,
+          avatarUrl: null,
+        };
       }
     } catch (err) {
       console.warn("StudyRoomsPage viewer fetch fallback:", err);
