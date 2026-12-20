@@ -3,6 +3,8 @@
 import { Award, Download, Share2, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
+
 export interface CertificateData {
   studentName: string;
   quizTitle: string;
@@ -24,6 +26,7 @@ interface Props {
 
 export function CertificateModal({ isOpen, onClose, data }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
   const date = data.date ?? new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
 
   // Draw certificate on canvas for print/share
@@ -171,7 +174,7 @@ export function CertificateModal({ isOpen, onClose, data }: Props) {
     const text = encodeURIComponent(
       `🏆 ${data.studentName} öğrencim "${data.quizTitle}" sınavında ${data.score}/${data.maxScore} puan aldı! Tebrikler! 🎉\n\nZigo Eğitim Platformu`
     );
-    window.open(`https://wa.me/?text=${text}`, "_blank");
+    requestWhatsAppRedirect(`https://wa.me/?text=${text}`, "WhatsApp Sertifika Paylaşımı");
   }
 
   function handlePrint() {
@@ -242,6 +245,7 @@ export function CertificateModal({ isOpen, onClose, data }: Props) {
           </button>
         </div>
       </div>
+      {gateModals}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
 import {
   ArrowLeft,
   BookOpen,
@@ -93,6 +94,7 @@ const DEFAULT_SAMPLE_TICKETS: ExitTicketSession[] = [
 ];
 
 export default function ExitTicketsPage() {
+  const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
   const router = useRouter();
 
   // State
@@ -229,7 +231,10 @@ export default function ExitTicketsPage() {
   function handleShareWhatsAppReport() {
     triggerHaptic("click");
     const text = `📢 Sayın Velilerimiz,\n\nBugünkü ${activeSession.subject} dersimizde son 5 dakikada uyguladığımız "Çıkış Bileti (Exit Ticket)" analizi tamamlanmıştır:\n\n📌 Konu: ${activeSession.topic}\n📊 Sınıf Kazanım Anlaşılma Ortalaması: %${averageScore}\n\nÖğrencilerimizin eksik kazanıma göre telafi ödevleri Zigo üzerinden atanmıştır. Takip etmenizi rica ederiz.\n🔗 www.zigo.com.tr`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
+    requestWhatsAppRedirect(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
+      "WhatsApp Çıkış Bileti Raporu",
+    );
   }
 
   return (
@@ -658,6 +663,7 @@ export default function ExitTicketsPage() {
           </div>
         </div>
       )}
+      {gateModals}
     </div>
   );
 }

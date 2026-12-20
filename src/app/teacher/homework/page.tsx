@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { HomeworkModal } from "@/components/teacher/homework-modal";
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
 
 interface HomeworkItem {
   id: string;
@@ -26,6 +27,7 @@ interface HomeworkItem {
 }
 
 export default function TeacherHomeworkPage() {
+  const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
   const router = useRouter();
   const [homeworks, setHomeworks] = useState<HomeworkItem[]>([]);
   const [filter, setFilter] = useState<"all" | "active" | "completed">("all");
@@ -118,7 +120,10 @@ export default function TeacherHomeworkPage() {
     triggerHaptic("click");
     const link = typeof window !== "undefined" ? `${window.location.origin}/quizzes` : "https://www.zigo.com.tr/quizzes";
     const text = `📢 Sayın Veliler ve Sevgili Öğrenciler (${hw.classes.join(", ")}),\n\n"${hw.quizTitle}" başlıklı ödeviniz atanmıştır.\n\n🗓️ Son Teslim: ${new Date(hw.dueDate).toLocaleDateString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}\n${hw.note ? `📝 Öğretmen Notu: ${hw.note}\n` : ""}\n🔗 Ödeve Zigo üzerinden erişebilirsiniz: ${link}`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
+    requestWhatsAppRedirect(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
+      "WhatsApp Ödev Paylaşımı",
+    );
   }
 
   function handleCopyLink(hw: HomeworkItem) {
@@ -379,6 +384,7 @@ export default function TeacherHomeworkPage() {
           if (saved) setHomeworks(JSON.parse(saved));
         }}
       />
+      {gateModals}
     </div>
   );
 }

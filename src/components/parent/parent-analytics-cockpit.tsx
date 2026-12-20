@@ -4,6 +4,8 @@ import { Award, BookOpen, Check, GraduationCap, MessageCircle, Printer, ShieldCh
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
+
 import type { ChildQuizActivityItem } from "@/lib/domain/parent-dashboard";
 import {
   buildParentAnalyticsSummary,
@@ -40,6 +42,7 @@ const LEVEL_BAR: Record<ParentInsightLevel, string> = {
 type Tab = "overview" | "quizzes" | "screen_time";
 
 export function ParentAnalyticsCockpit({ childName, totalPoints, gradeLevel, activity }: ParentAnalyticsCockpitProps) {
+  const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [copiedWhatsApp, setCopiedWhatsApp] = useState(false);
   const summary = useMemo(() => buildParentAnalyticsSummary(activity), [activity]);
@@ -65,9 +68,7 @@ export function ParentAnalyticsCockpit({ childName, totalPoints, gradeLevel, act
     setTimeout(() => setCopiedWhatsApp(false), 2500);
 
     const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(reportText)}`;
-    if (typeof window !== "undefined") {
-      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-    }
+    requestWhatsAppRedirect(whatsappUrl, "WhatsApp Haftalık Rapor Paylaşımı");
   };
 
   const tabs: { id: Tab; label: string }[] = [
@@ -217,6 +218,7 @@ export function ParentAnalyticsCockpit({ childName, totalPoints, gradeLevel, act
           </div>
         </div>
       )}
+      {gateModals}
     </div>
   );
 }

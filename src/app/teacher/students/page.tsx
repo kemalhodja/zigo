@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { CertificateModal, type CertificateData } from "@/components/teacher/certificate-modal";
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
 import { createClient } from "@/lib/supabase/client";
 
 type StudentSummary = {
@@ -92,6 +93,7 @@ function timeAgo(iso: string | null): string {
 }
 
 export default function TeacherStudentsPage() {
+  const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
   const [students, setStudents] = useState<StudentSummary[]>([]);
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -419,7 +421,7 @@ export default function TeacherStudentsPage() {
                         type="button"
                         onClick={() => {
                           const wa = `https://wa.me/?text=${encodeURIComponent(`${student.fullName} öğrencim Zigo'daki performansı: ${student.correctRate}% doğruluk oranı, ${student.totalPoints} puan! 🎉`)}`;
-                          window.open(wa, "_blank");
+                          requestWhatsAppRedirect(wa, "WhatsApp Veli Bildirimi");
                         }}
                         className="tap-scale flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-2.5 text-xs font-black text-white hover:bg-emerald-500 transition"
                       >
@@ -470,6 +472,7 @@ export default function TeacherStudentsPage() {
           </div>
         </div>
       </div>
+      {gateModals}
     </div>
   );
 }
