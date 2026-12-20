@@ -94,7 +94,8 @@ export async function POST(request: Request) {
     );
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      console.error("[parent/game-settings] upsert failed:", error);
+      return NextResponse.json({ error: "Oyun ayarları kaydedilemedi." }, { status: 400 });
     }
 
     return NextResponse.json({ success: true });

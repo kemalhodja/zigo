@@ -613,7 +613,7 @@ check("PWA manifest includes install-ready app icons", () => {
     manifest.includes("/apple-touch-icon.svg") &&
     manifest.includes("Open Micro") &&
     manifest.includes('"/micro"') &&
-    layout.includes("/apple-touch-icon.svg") &&
+    (layout.includes("/apple-touch-icon.png") || layout.includes("/apple-touch-icon.svg")) &&
     (setupPage.includes("PWA install") || setupPage.includes("pwaTitle") || setupPage.includes("pwaEyebrow")) &&
     (readinessPage.includes("PWA app icons") || readinessPage.includes("buildChecklist") || hasOps("PWA app icons"))
   );

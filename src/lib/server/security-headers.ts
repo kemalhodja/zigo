@@ -5,9 +5,13 @@ export type SecurityHeader = {
 
 /** CSP tuned for Next.js App Router + Supabase + reCAPTCHA v3 (+ optional Stripe frames). */
 export function buildContentSecurityPolicy(isProduction: boolean): string {
+  const scriptSrc = isProduction
+    ? "script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com";
+
   const directives = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com",
+    scriptSrc,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",

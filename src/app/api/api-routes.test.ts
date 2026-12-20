@@ -76,6 +76,7 @@ describe("API route handlers", () => {
             })),
           })),
           eq: vi.fn(() => ({
+            gte: vi.fn(async () => ({ count: 0, error: null })),
             order: vi.fn(() => ({
               limit: vi.fn(async () => ({ data: [] })),
             })),

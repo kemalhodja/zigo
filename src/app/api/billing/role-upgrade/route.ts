@@ -36,16 +36,14 @@ export async function POST(request: Request) {
       organizationType?: string;
     };
 
-    if (!accountKind) {
-      return NextResponse.json({ error: "Missing accountKind" }, { status: 400 });
+    if (!accountKind || !isRegistrationAccountKind(accountKind)) {
+      return NextResponse.json({ error: "Geçersiz hesap türü." }, { status: 400 });
     }
 
-    const resolvedAccount = isRegistrationAccountKind(accountKind)
-      ? resolveRegistrationAccount(accountKind)
-      : null;
-    const targetRole = resolvedAccount ? resolvedAccount.role : accountKind;
+    const resolvedAccount = resolveRegistrationAccount(accountKind);
+    const targetRole = resolvedAccount.role;
     const targetOrganizationType =
-      resolvedAccount?.organizationType ?? (organizationType?.trim() || null);
+      resolvedAccount.organizationType ?? (organizationType?.trim() || null);
 
     let requiresPayment = false;
     let requestId: string | null = null;
@@ -79,7 +77,8 @@ export async function POST(request: Request) {
         if (error.message.includes("ROLE_CHANGE_REQUIRES_PAYMENT")) {
           requiresPayment = true;
         } else {
-          return NextResponse.json({ error: error.message }, { status: 400 });
+          console.error("[billing/role-upgrade] update_own_account_kind failed:", error);
+          return NextResponse.json({ error: "Hesap türü güncellenemedi." }, { status: 400 });
         }
       }
     } catch (e: unknown) {
@@ -87,7 +86,8 @@ export async function POST(request: Request) {
       if (msg.includes("ROLE_CHANGE_REQUIRES_PAYMENT")) {
         requiresPayment = true;
       } else {
-        return NextResponse.json({ error: msg }, { status: 400 });
+        console.error("[billing/role-upgrade] update_own_account_kind threw:", e);
+        return NextResponse.json({ error: "Hesap türü güncellenemedi." }, { status: 400 });
       }
     }
 
@@ -102,7 +102,8 @@ export async function POST(request: Request) {
       );
 
       if (requestError) {
-        return NextResponse.json({ error: requestError.message }, { status: 400 });
+        console.error("[billing/role-upgrade] request_role_change failed:", requestError);
+        return NextResponse.json({ error: "Rol değişim talebi oluşturulamadı." }, { status: 400 });
       }
 
       requestId =

@@ -1,10 +1,21 @@
 import { NextResponse } from "next/server";
 
+import { getModerationSignal } from "@/lib/domain/moderation";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 const MAX_MODERATION_TEXT_LENGTH = 5_000;
+
+function localFallbackModeration(text: string, provider: string) {
+  const signal = getModerationSignal(text);
+  return NextResponse.json({
+    safe: !signal.isBlocked,
+    needsReview: signal.needsReview,
+    reason: signal.isBlocked ? (signal.reason ?? "keyword_filter") : undefined,
+    provider,
+  });
+}
 
 export async function POST(request: Request) {
   try {
@@ -47,7 +58,7 @@ export async function POST(request: Request) {
 
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
-      return NextResponse.json({ safe: true, provider: "none" });
+      return localFallbackModeration(text, "local");
     }
 
     const response = await fetch("https://api.openai.com/v1/moderations", {
@@ -62,13 +73,13 @@ export async function POST(request: Request) {
 
     if (!response.ok) {
       console.error(`OpenAI Moderation API Error: ${response.status}`);
-      return NextResponse.json({ safe: true, provider: "openai_error" });
+      return localFallbackModeration(text, "openai_error_local_fallback");
     }
 
     const data = await response.json();
     const result = data.results?.[0];
     if (!result) {
-      return NextResponse.json({ safe: true, provider: "openai_empty" });
+      return localFallbackModeration(text, "openai_empty_local_fallback");
     }
 
     const isFlagged = Boolean(result.flagged);

@@ -28,9 +28,14 @@ export async function GET(req: NextRequest) {
 
 async function handleLeaderboard(req: NextRequest) {
   const supabase = await createClient();
-  const gameType = req.nextUrl.searchParams.get("game_type");
+  const { data: authData } = await supabase.auth.getUser();
+  if (!authData.user) {
+    return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+  }
 
-  if (!gameType) {
+  const gameType = req.nextUrl.searchParams.get("game_type")?.trim();
+
+  if (!gameType || gameType.length > 64) {
     return NextResponse.json({ error: "game_type parametresi gerekli" }, { status: 400 });
   }
 
@@ -42,7 +47,8 @@ async function handleLeaderboard(req: NextRequest) {
     .limit(20);
 
   if (progressError) {
-    return NextResponse.json({ error: (progressError as { message?: string }).message ?? "DB error" }, { status: 500 });
+    console.error("[leaderboard] db error:", progressError);
+    return NextResponse.json({ error: "Liderlik tablosu yüklenemedi." }, { status: 500 });
   }
 
   const rows = (progressData ?? []) as ProgressRow[];
@@ -71,7 +77,7 @@ async function handleLeaderboard(req: NextRequest) {
 
   return NextResponse.json(leaderboard, {
     headers: {
-      'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+      "Cache-Control": "private, max-age=30",
     },
   });
 }

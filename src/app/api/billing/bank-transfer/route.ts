@@ -99,6 +99,20 @@ export async function POST(request: Request) {
     } else if (profile.role === "teacher" && !isTeacherPlan && !isInstitutionPlan) {
       const interval = targetPlanId.includes("yearly") ? "yearly" : "monthly";
       targetPlanId = `zigo-plus-teachers-${interval}`;
+    } else if (
+      (profile.role === "education_institution" ||
+        profile.role === "education_platform" ||
+        profile.role === "publisher") &&
+      !isInstitutionPlan
+    ) {
+      const interval = targetPlanId.includes("yearly") ? "yearly" : "monthly";
+      if (profile.role === "education_platform") {
+        targetPlanId = `zigo-plus-platform-${interval}`;
+      } else if (profile.role === "publisher") {
+        targetPlanId = `zigo-plus-publisher-${interval}`;
+      } else {
+        targetPlanId = `zigo-plus-educational-institutions-${interval}`;
+      }
     }
 
     resolveBankTransferPlan(targetPlanId, profile.created_at);

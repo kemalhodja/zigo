@@ -2,8 +2,66 @@ import fs from "fs";
 import { NextResponse } from "next/server";
 import path from "path";
 
-// In-memory cache for the dictionary to avoid reading from disk on every request
+// In-memory cache for the dictionary and filtered pools to avoid disk reads & re-filtering per request
 let cachedDictionary: Record<string, { word: string; meaning: string }[]> | null = null;
+const cachedFilteredPools = new Map<string, { word: string; meaning: string }[]>();
+
+const BANNED_WORD_SUBSTRINGS = [
+  "►",
+  "bkz.",
+  "halk ağzı",
+  "eskimiş",
+  "argo",
+  "osmanlı",
+  "kaba söz",
+  "teklifsiz",
+  "ilçelerinden",
+  "ilçesidir",
+  "illerinden",
+  "seks",
+  "fahişe",
+  "eroin",
+  "kokain",
+  "esrar",
+  "rakı",
+  "votka",
+  "bira",
+  "şarap",
+  "konyak",
+  "ahmak",
+  "aptal",
+  "bok",
+  "zina",
+];
+
+function getFilteredWordPool(
+  lenStr: string,
+  wordLen: number,
+  wordList: { word: string; meaning: string }[],
+): { word: string; meaning: string }[] {
+  const cached = cachedFilteredPools.get(lenStr);
+  if (cached) return cached;
+
+  const seen = new Set<string>();
+  const filteredWords: { word: string; meaning: string }[] = [];
+  for (const item of wordList) {
+    const upper = item.word.toLocaleUpperCase("tr-TR").trim();
+    if (upper.length !== wordLen) continue;
+    if (/[^ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ]/.test(upper)) continue;
+    const mLower = (item.meaning || "").toLocaleLowerCase("tr-TR").trim();
+    if (!mLower || /^\d{2,4}\s/.test(mLower)) continue;
+    if (BANNED_WORD_SUBSTRINGS.some((b) => upper.toLocaleLowerCase("tr-TR").includes(b) || mLower.includes(b))) {
+      continue;
+    }
+    if (seen.has(upper)) continue;
+    seen.add(upper);
+    filteredWords.push({ word: upper, meaning: item.meaning });
+  }
+
+  const pool = filteredWords.length > 0 ? filteredWords : wordList;
+  cachedFilteredPools.set(lenStr, pool);
+  return pool;
+}
 
 export async function GET(request: Request) {
   try {
@@ -45,51 +103,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "No words found for this length" }, { status: 404 });
     }
 
-    // Filter list for clear, recognizable, school-safe Turkish words
-    const bannedSubstrings = [
-      "►",
-      "bkz.",
-      "halk ağzı",
-      "eskimiş",
-      "argo",
-      "osmanlı",
-      "kaba söz",
-      "teklifsiz",
-      "ilçelerinden",
-      "ilçesidir",
-      "illerinden",
-      "seks",
-      "fahişe",
-      "eroin",
-      "kokain",
-      "esrar",
-      "rakı",
-      "votka",
-      "bira",
-      "şarap",
-      "konyak",
-      "ahmak",
-      "aptal",
-      "bok",
-      "zina",
-    ];
-    const seen = new Set<string>();
-    const filteredWords: { word: string; meaning: string }[] = [];
-    for (const item of wordList) {
-      const upper = item.word.toLocaleUpperCase("tr-TR").trim();
-      if (upper.length !== wordLen) continue;
-      if (/[^ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ]/.test(upper)) continue;
-      const mLower = (item.meaning || "").toLocaleLowerCase("tr-TR").trim();
-      if (!mLower || /^\d{2,4}\s/.test(mLower)) continue;
-      if (bannedSubstrings.some((b) => upper.toLocaleLowerCase("tr-TR").includes(b) || mLower.includes(b))) {
-        continue;
-      }
-      if (seen.has(upper)) continue;
-      seen.add(upper);
-      filteredWords.push({ word: upper, meaning: item.meaning });
-    }
-
-    const pool = filteredWords.length > 0 ? filteredWords : wordList;
+    const pool = getFilteredWordPool(lenStr, wordLen, wordList);
 
     if (isDaily) {
       // Turkey Time (UTC+3) deterministic day string YYYY-MM-DD

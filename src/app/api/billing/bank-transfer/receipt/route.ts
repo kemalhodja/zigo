@@ -20,6 +20,25 @@ const receiptSchema = z.object({
   requestId: z.string().uuid(),
 });
 
+async function hasValidReceiptSignature(file: File): Promise<boolean> {
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const ascii = (start: number, length: number) => String.fromCharCode(...header.slice(start, start + length));
+  const startsWith = (...bytes: number[]) => bytes.every((byte, index) => header[index] === byte);
+
+  switch (file.type) {
+    case "image/jpeg":
+      return startsWith(0xff, 0xd8, 0xff);
+    case "image/png":
+      return startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    case "image/webp":
+      return ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP";
+    case "application/pdf":
+      return ascii(0, 5) === "%PDF-";
+    default:
+      return false;
+  }
+}
+
 export async function POST(request: Request) {
   const messages = await getServerMessages();
   const h = messages.billingUi.havale;
@@ -56,6 +75,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: h.apiUnsupportedType }, { status: 400 });
     }
 
+    if (!(await hasValidReceiptSignature(file))) {
+      return NextResponse.json({ error: h.apiUnsupportedType }, { status: 400 });
+    }
+
     if (file.size > MAX_FILE_SIZE_BYTES) {
       return NextResponse.json({ error: h.apiFileTooLarge }, { status: 400 });
     }
@@ -77,7 +100,8 @@ export async function POST(request: Request) {
     });
 
     if (uploadError) {
-      return NextResponse.json({ error: uploadError.message }, { status: 400 });
+      console.error("[bank-transfer/receipt] upload failed:", uploadError);
+      return NextResponse.json({ error: h.receiptFailed }, { status: 400 });
     }
 
     const updated = await attachBankTransferReceipt(supabase, parsed.requestId, objectPath);

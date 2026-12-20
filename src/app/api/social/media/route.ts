@@ -34,8 +34,11 @@ export async function GET(request: Request) {
       let isRestricted = false;
       const isUnattachedUpload = Boolean(uploadRow && !uploadRow.post_id);
 
-      if (isUnattachedUpload && uploadRow?.owner_id) {
+      if (isUnattachedUpload) {
         isRestricted = true;
+        if (!uploadRow?.owner_id) {
+          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
         const supabase = await createClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
@@ -71,14 +74,26 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
           }
           if (user.id !== post.author_id) {
-            const { data: followRow } = await admin
+            const requiresMutual = authorInfo?.role === "student" || authorInfo?.role === "parent";
+            const { data: outgoingFollow } = await admin
               .from("follows")
               .select("id")
               .eq("follower_id", user.id)
               .eq("following_id", post.author_id)
               .maybeSingle();
-            if (!followRow) {
+            if (!outgoingFollow) {
               return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            }
+            if (requiresMutual) {
+              const { data: incomingFollow } = await admin
+                .from("follows")
+                .select("id")
+                .eq("follower_id", post.author_id)
+                .eq("following_id", user.id)
+                .maybeSingle();
+              if (!incomingFollow) {
+                return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+              }
             }
           }
         }
@@ -103,12 +118,14 @@ export async function GET(request: Request) {
     }
   }
 
-  const supabaseUrl = (
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    "https://fuqnjxcoxopomzgbifve.supabase.co"
-  )
-    .trim()
-    .replace(/\/$/, "");
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "Media service unavailable." }, { status: 503 });
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+  if (!supabaseUrl) {
+    return NextResponse.json({ error: "Media service unavailable." }, { status: 503 });
+  }
 
   const publicUrl = `${supabaseUrl}/storage/v1/object/public/social-media/${parsed.data}`;
 

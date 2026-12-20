@@ -177,23 +177,7 @@ export async function updateCreatorSubscriptionSettings(
     });
 
     if (error) {
-      // Fallback direct update if RPC is missing
-      const db = createAdminClient() ?? supabase;
-      const { error: directErr } = await (db.from("users") as unknown as {
-        update: (vals: Record<string, unknown>) => {
-          eq: (col: string, val: string) => Promise<{ error: unknown }>;
-        };
-      })
-        .update({
-          creator_subscription_enabled: parsed.enabled,
-          creator_subscription_price: parsed.price,
-          creator_subscription_perks: parsed.perks ?? null,
-        })
-        .eq("id", user.id);
-
-      if (directErr) {
-        return { success: false, error: "Abonelik ayarları güncellenemedi." };
-      }
+      return { success: false, error: "Abonelik ayarları güncellenemedi." };
     }
 
     return { success: true };
@@ -306,6 +290,43 @@ export async function activateCreatorSubscriptionAfterPayment(
     input.currentPeriodEnd ??
     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
+  // Idempotency guard: avoid sending duplicate notifications when Stripe retries webhooks.
+  let isAlreadyActiveSameSub = false;
+  if (input.stripeSubscriptionId) {
+    try {
+      const { data: existing } = await (db as unknown as {
+        from: (table: string) => {
+          select: (cols: string) => {
+            eq: (col: string, val: string) => {
+              eq: (col2: string, val2: string) => {
+                maybeSingle: () => Promise<{
+                  data: { status?: string | null; stripe_subscription_id?: string | null; expires_at?: string | null } | null;
+                  error: unknown;
+                }>;
+              };
+            };
+          };
+        };
+      })
+        .from("creator_subscriptions")
+        .select("status, stripe_subscription_id, expires_at")
+        .eq("creator_id", input.creatorId)
+        .eq("subscriber_id", input.subscriberId)
+        .maybeSingle();
+
+      if (
+        existing &&
+        existing.status === "active" &&
+        existing.stripe_subscription_id === input.stripeSubscriptionId &&
+        (!input.currentPeriodEnd || existing.expires_at === input.currentPeriodEnd)
+      ) {
+        isAlreadyActiveSameSub = true;
+      }
+    } catch {
+      // Proceed with upsert
+    }
+  }
+
   const { data: upsertData, error: upsertErr } = await (db as unknown as {
     from: (table: string) => {
       upsert: (
@@ -340,7 +361,9 @@ export async function activateCreatorSubscriptionAfterPayment(
     return { success: false, error: "Abonelik kaydı oluşturulamadı." };
   }
 
-  await notifyCreatorOfNewSubscriber(supabase, input.creatorId, input.subscriberId);
+  if (!isAlreadyActiveSameSub) {
+    await notifyCreatorOfNewSubscriber(supabase, input.creatorId, input.subscriberId);
+  }
   return { success: true, subscriptionId: upsertData?.id };
 }
 
@@ -501,6 +524,49 @@ export async function cancelCreatorSubscription(
   }
 
   try {
+    const db = createAdminClient() ?? supabase;
+
+    // Cancel the recurring Stripe subscription first so the user is not billed again.
+    const { data: existingSub } = await (db as unknown as {
+      from: (table: string) => {
+        select: (cols: string) => {
+          eq: (col: string, val: string) => {
+            eq: (col2: string, val2: string) => {
+              maybeSingle: () => Promise<{
+                data: { stripe_subscription_id?: string | null } | null;
+                error: unknown;
+              }>;
+            };
+          };
+        };
+      };
+    })
+      .from("creator_subscriptions")
+      .select("stripe_subscription_id")
+      .eq("creator_id", creatorId)
+      .eq("subscriber_id", user.id)
+      .maybeSingle();
+
+    const stripeSubId = existingSub?.stripe_subscription_id?.trim();
+    const stripeSecret = process.env.STRIPE_SECRET_KEY?.trim();
+    if (stripeSubId && stripeSecret) {
+      const cancelRes = await fetch(
+        `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(stripeSubId)}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${stripeSecret}`,
+          },
+        },
+      );
+      if (!cancelRes.ok && cancelRes.status !== 404) {
+        return {
+          success: false,
+          error: "Ödeme sağlayıcısındaki abonelik iptal edilemedi. Lütfen tekrar deneyin.",
+        };
+      }
+    }
+
     const { data, error } = await (supabase.rpc as unknown as (
       name: string,
       args: Record<string, unknown>,
@@ -515,7 +581,6 @@ export async function cancelCreatorSubscription(
       return { success: true };
     }
 
-    const db = createAdminClient() ?? supabase;
     await (db as unknown as {
       from: (table: string) => {
         update: (vals: Record<string, unknown>) => {
@@ -669,16 +734,19 @@ export async function getUserSubscribedCreators(
 
     if (error || !data) return [];
 
-    return data.map((row) => ({
-      subscriptionId: row.id,
-      creatorId: row.creator_id,
-      creatorName: row.creator?.full_name || "Öğretmen",
-      creatorAvatar: row.creator?.avatar_url || null,
-      creatorRole: row.creator?.role || "teacher",
-      pricePaid: Number(row.price_paid || 0),
-      status: row.status,
-      expiresAt: row.expires_at,
-    }));
+    const now = Date.now();
+    return data
+      .filter((row) => !row.expires_at || new Date(row.expires_at).getTime() > now)
+      .map((row) => ({
+        subscriptionId: row.id,
+        creatorId: row.creator_id,
+        creatorName: row.creator?.full_name || "Öğretmen",
+        creatorAvatar: row.creator?.avatar_url || null,
+        creatorRole: row.creator?.role || "teacher",
+        pricePaid: Number(row.price_paid || 0),
+        status: row.status,
+        expiresAt: row.expires_at,
+      }));
   } catch {
     return [];
   }
@@ -751,16 +819,19 @@ export async function getCreatorSubscribersList(
 
     if (error || !data) return [];
 
-    return data.map((row) => ({
-      subscriptionId: row.id,
-      subscriberId: row.subscriber_id,
-      subscriberName: row.subscriber?.full_name || "Öğrenci",
-      subscriberAvatar: row.subscriber?.avatar_url || null,
-      subscriberRole: row.subscriber?.role || "student",
-      pricePaid: Number(row.price_paid || 0),
-      createdAt: row.created_at,
-      expiresAt: row.expires_at,
-    }));
+    const now = Date.now();
+    return data
+      .filter((row) => !row.expires_at || new Date(row.expires_at).getTime() > now)
+      .map((row) => ({
+        subscriptionId: row.id,
+        subscriberId: row.subscriber_id,
+        subscriberName: row.subscriber?.full_name || "Öğrenci",
+        subscriberAvatar: row.subscriber?.avatar_url || null,
+        subscriberRole: row.subscriber?.role || "student",
+        pricePaid: Number(row.price_paid || 0),
+        createdAt: row.created_at,
+        expiresAt: row.expires_at,
+      }));
   } catch {
     return [];
   }

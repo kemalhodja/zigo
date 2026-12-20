@@ -145,7 +145,12 @@ export async function POST(request: Request) {
       }
     }
 
-    if (event.type === "customer.subscription.updated" && object?.status === "active" && object.id) {
+    if (
+      event.type === "customer.subscription.updated" &&
+      object?.status === "active" &&
+      object.id &&
+      object?.metadata?.kind !== "creator_subscription"
+    ) {
       const userId = await resolveUserIdByStripeSubscription(admin, object.id);
       if (userId) {
         await activateZigoPlus(admin, userId, {

@@ -9,6 +9,7 @@ vi.mock("@/lib/domain/profiles", () => ({
 
 vi.mock("@/lib/server/rate-limit", () => ({
   checkRateLimit: (...args: unknown[]) => mockCheckRateLimit(...args),
+  checkRateLimitAsync: async (...args: unknown[]) => mockCheckRateLimit(...args),
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({

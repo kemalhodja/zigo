@@ -102,6 +102,8 @@ async function hasValidFileSignature(file: File) {
     case "image/webp":
       return ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP";
     case "image/avif":
+    case "image/heic":
+    case "image/heif":
       return ascii(4, 4) === "ftyp";
     case "video/mp4":
     case "video/quicktime":

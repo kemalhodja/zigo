@@ -65,7 +65,7 @@ export async function PATCH(request: Request) {
     }
 
     const isPlatformAdmin = await isCurrentUserPlatformAdmin(supabase);
-    if (profile.role !== "teacher" && !isPlatformAdmin) {
+    if (!isPlatformAdmin && (profile.role !== "teacher" || !profile.is_verified)) {
       return NextResponse.json(
         { error: "Only verified teachers or platform admins can update report status." },
         { status: 403 },

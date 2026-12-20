@@ -60,6 +60,6 @@ describe("POST /api/ai/moderation", () => {
   it("returns safe fallback when OPENAI_API_KEY is absent", async () => {
     const res = await POST(makeReq({ text: "Normal bir soru" }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ safe: true, provider: "none" });
+    expect(await res.json()).toEqual({ safe: true, needsReview: false, provider: "local" });
   });
 });

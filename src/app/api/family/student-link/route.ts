@@ -8,7 +8,7 @@ import {
   type ParentStudentLinkStatus,
 } from "@/lib/domain/parent-student-links";
 import { getCurrentProfile } from "@/lib/domain/profiles";
-import { checkRateLimit } from "@/lib/server/rate-limit";
+import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createAdminClient, hasServiceRoleEnv } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -165,7 +165,7 @@ export async function POST(request: Request) {
   const body = parsed.data;
 
   if (body.action === "send_request") {
-    const rate = checkRateLimit(`family-link:${profile.id}`, 8, 5 * 60 * 1000);
+    const rate = await checkRateLimitAsync(`family-link:${profile.id}`, 8, 5 * 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
         { error: `Çok fazla deneme. Lütfen ${rate.retryAfterSeconds} saniye sonra tekrar deneyin.` },

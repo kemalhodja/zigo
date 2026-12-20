@@ -16,17 +16,21 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
   try {
+    const supabase = await createClient();
+    const profile = await getCurrentProfile(supabase);
+    if (!profile) {
+      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const targetUserId = searchParams.get("targetUserId");
     const type = searchParams.get("type") === "following" ? "following" : "followers";
 
-    if (!targetUserId) {
-      return NextResponse.json({ error: "targetUserId gereklidir." }, { status: 400 });
+    if (!targetUserId || !z.string().uuid().safeParse(targetUserId).success) {
+      return NextResponse.json({ error: "Geçerli bir targetUserId gereklidir." }, { status: 400 });
     }
 
-    const supabase = await createClient();
-    const profile = await getCurrentProfile(supabase);
-    const viewerId = profile?.id ?? null;
+    const viewerId = profile.id;
 
     const list =
       type === "following"

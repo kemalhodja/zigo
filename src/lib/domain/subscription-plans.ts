@@ -335,8 +335,12 @@ export function isZigoSubscriptionProduct(productId?: string | null): boolean {
     normalized.includes("teachersyearly") ||
     normalized.includes("institutionsmonthly") ||
     normalized.includes("institutionsyearly") ||
+    normalized.includes("platformmonthly") ||
+    normalized.includes("platformyearly") ||
     normalized.includes("platformsmonthly") ||
     normalized.includes("platformsyearly") ||
+    normalized.includes("publishermonthly") ||
+    normalized.includes("publisheryearly") ||
     normalized.includes("publishersmonthly") ||
     normalized.includes("publishersyearly") ||
     normalized === "monthly" ||

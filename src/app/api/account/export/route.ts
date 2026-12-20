@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { exportUserData } from "@/lib/domain/account-compliance";
 import { getCurrentProfile } from "@/lib/domain/profiles";
+import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
@@ -10,6 +11,14 @@ export async function GET() {
     const profile = await getCurrentProfile(supabase);
     if (!profile) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rate = await checkRateLimitAsync(`account-export:${profile.id}`, 5, 60 * 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Çok sık veri dışa aktarma isteği gönderdiniz. Lütfen daha sonra tekrar deneyin." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
+      );
     }
 
     const baseData = await exportUserData(supabase);

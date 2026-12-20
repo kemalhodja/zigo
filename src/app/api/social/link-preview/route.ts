@@ -1,3 +1,4 @@
+import { promises as dns } from "dns";
 import { NextResponse } from "next/server";
 
 import { getCurrentProfile } from "@/lib/domain/profiles";
@@ -31,17 +32,32 @@ export function isPrivateIpOrLocalhost(hostname: string): boolean {
     normalized.startsWith("fe80:") ||
     normalized.startsWith("fc00:") ||
     normalized.startsWith("fd00:") ||
+    normalized.startsWith("::ffff:127.") ||
+    normalized.startsWith("::ffff:10.") ||
+    normalized.startsWith("::ffff:192.168.") ||
+    normalized.startsWith("::ffff:169.254.") ||
     normalized.endsWith(".local") ||
     normalized.endsWith(".internal")
   ) {
     return true;
   }
+  // Reject integer / hex / octal IP representations (e.g. 2130706433, 0x7f000001)
+  if (/^(0x[0-9a-f]+|\d+)$/i.test(normalized)) return true;
   // Check private IPv4 ranges (10.x.x.x, 192.168.x.x, 172.16-31.x.x, 100.64-127.x.x)
   if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(normalized)) return true;
   if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(normalized)) return true;
   if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(normalized)) return true;
   if (/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}$/.test(normalized)) return true;
   return false;
+}
+
+async function resolvesToPrivateIp(hostname: string): Promise<boolean> {
+  try {
+    const records = await dns.lookup(hostname, { all: true, verbatim: true });
+    return records.some((record) => isPrivateIpOrLocalhost(record.address));
+  } catch {
+    return false;
+  }
 }
 
 function extractMetaTag(html: string, property: string): string | null {
@@ -120,7 +136,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Unsupported protocol" }, { status: 400 });
     }
 
-    if (isPrivateIpOrLocalhost(parsedUrl.hostname)) {
+    if (isPrivateIpOrLocalhost(parsedUrl.hostname) || (await resolvesToPrivateIp(parsedUrl.hostname))) {
       return NextResponse.json({ error: "Access to private addresses is prohibited" }, { status: 403 });
     }
 

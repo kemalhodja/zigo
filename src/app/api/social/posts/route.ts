@@ -169,14 +169,23 @@ export async function POST(request: Request) {
 
     let dailyPostCount = 0;
     try {
-      const { count } = await supabase
+      const { count, error: countError } = await supabase
         .from("social_posts")
         .select("id", { count: "exact", head: true })
         .eq("author_id", profile.id)
         .gte("created_at", startOfDay.toISOString());
+      if (countError) {
+        return NextResponse.json(
+          { error: "Günlük gönderi limiti şu anda doğrulanamadı. Lütfen tekrar deneyin." },
+          { status: 503 },
+        );
+      }
       dailyPostCount = count ?? 0;
     } catch {
-      dailyPostCount = 0;
+      return NextResponse.json(
+        { error: "Günlük gönderi limiti şu anda doğrulanamadı. Lütfen tekrar deneyin." },
+        { status: 503 },
+      );
     }
 
     const isStudentOrParent = profile.role === "student" || profile.role === "parent";

@@ -81,13 +81,17 @@ export async function getUserSubscription(
 
     if (!error && Array.isArray(subs) && subs.length > 0) {
       const now = Date.now();
+      const inactiveStatuses = new Set(["unpaid", "incomplete", "incomplete_expired", "revoked", "expired"]);
       const activeSub = subs.find((sub) => {
+        const normalizedStatus = sub.status?.trim().toLowerCase() ?? "";
+        if (inactiveStatuses.has(normalizedStatus)) return false;
+
         const isPlusTier = sub.tier === "zigo_plus";
-        const isActiveStatus = sub.status === "active" || sub.status === "trialing";
+        const isActiveStatus = normalizedStatus === "active" || normalizedStatus === "trialing";
         if (!isPlusTier && !isActiveStatus) return false;
 
         const rawEnd = sub.current_period_end || sub.expires_at;
-        if (!rawEnd) return true;
+        if (!rawEnd) return false;
         const periodEnd = new Date(rawEnd);
         return !Number.isNaN(periodEnd.getTime()) && periodEnd.getTime() > now;
       });
@@ -124,7 +128,7 @@ export async function getUserSubscription(
     if (!gpErr && Array.isArray(gpPurchases) && gpPurchases.length > 0) {
       const now = Date.now();
       const activeGp = gpPurchases.find((gp) => {
-        if (!gp.expiry_time) return true;
+        if (!gp.expiry_time) return false;
         const expTime = new Date(gp.expiry_time);
         return !Number.isNaN(expTime.getTime()) && expTime.getTime() > now;
       });

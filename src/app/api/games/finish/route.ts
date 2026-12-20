@@ -103,17 +103,23 @@ export async function POST(request: Request) {
     }
 
     if (awardedPoints > 0 || !cooling) {
-      const { error: updateErr } = await adminDb
+      const currentPoints = user.total_points || 0;
+      const { data: updatedRows, error: updateErr } = await adminDb
         .from("users")
         .update({
-          total_points: (user.total_points || 0) + awardedPoints,
+          total_points: currentPoints + awardedPoints,
           game_xp_day: todayTR,
           game_xp_today: xpToday + awardedPoints,
           last_game_xp_at: new Date().toISOString(),
         })
-        .eq("id", authData.user.id);
+        .eq("id", authData.user.id)
+        .eq("total_points", currentPoints)
+        .select("id");
       if (updateErr) {
         return NextResponse.json({ success: false, message: "Puan kaydedilemedi." }, { status: 500 });
+      }
+      if (!updatedRows || updatedRows.length === 0) {
+        awardedPoints = 0;
       }
     }
 

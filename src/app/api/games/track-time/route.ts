@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { getUserSubscription } from "@/lib/domain/subscription";
+import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 function turkeyDateString() {
@@ -20,6 +21,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
     }
 
+    const rate = await checkRateLimitAsync(`game-track-time:${authData.user.id}`, 60, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Çok sık süre kaydı isteği gönderildi." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
+      );
+    }
+
     const body = await request.json();
     const playedSeconds = Number(body?.played_seconds);
     if (!Number.isFinite(playedSeconds) || playedSeconds <= 0) {
@@ -27,7 +36,8 @@ export async function POST(request: Request) {
     }
 
     const admin = supabase;
-    const isAdmin = await tryIsCurrentUserPlatformAdmin(supabase);
+    const subscription = await getUserSubscription(supabase, authData.user.id);
+    const isAdmin = Boolean(subscription.isAdmin) || (await tryIsCurrentUserPlatformAdmin(supabase));
     if (isAdmin) {
       return NextResponse.json({ ok: true, tracked: false, reason: "platform_admin" });
     }
@@ -43,7 +53,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, tracked: false, reason: "not_student" });
     }
 
-    const subscription = await getUserSubscription(supabase, authData.user.id);
     if (!subscription.isPremium) {
       return NextResponse.json({ error: "Oyun süresi kaydı için Zigo Plus aboneliği gereklidir." }, { status: 403 });
     }

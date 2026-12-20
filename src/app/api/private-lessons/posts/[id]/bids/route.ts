@@ -4,6 +4,7 @@ import { z } from "zod";
 import { respondWithDomainError } from "@/lib/domain/api-errors";
 import { createPrivateLessonBid, getBidsForLessonPost } from "@/lib/domain/private-lessons";
 import { getCurrentProfile } from "@/lib/domain/profiles";
+import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 type RouteContext = {
@@ -13,6 +14,9 @@ type RouteContext = {
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
+    if (!z.string().uuid().safeParse(id).success) {
+      return NextResponse.json({ error: "Geçersiz ilan kimliği." }, { status: 400 });
+    }
     const supabase = await createClient();
     const profile = await getCurrentProfile(supabase);
 
@@ -30,6 +34,9 @@ export async function GET(_request: Request, context: RouteContext) {
 export async function POST(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
+    if (!z.string().uuid().safeParse(id).success) {
+      return NextResponse.json({ error: "Geçersiz ilan kimliği." }, { status: 400 });
+    }
     const supabase = await createClient();
     const profile = await getCurrentProfile(supabase);
 
@@ -41,6 +48,14 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json(
         { error: "Yalnızca öğretmenler özel ders teklifi verebilir." },
         { status: 403 },
+      );
+    }
+
+    const rate = await checkRateLimitAsync(`private-lesson-bid:${profile.id}`, 10, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Çok sık teklif gönderdiniz. Lütfen biraz bekleyin.", code: "RATE_LIMITED" },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
       );
     }
 

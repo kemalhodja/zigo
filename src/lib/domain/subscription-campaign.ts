@@ -41,8 +41,8 @@ export function isSubscriptionCampaignActive(now = new Date()) {
 
 /**
  * Dinamik Fiyatlandırma Motoru:
- * - Otomatik indirim uygulanmaz (Her zaman Liste Fiyatı geçerlidir)
- * - Öğretmen için 30 gün, öğrenci & veli için 7 gün kuralı hesaplanıp dışarıya aktarılır
+ * - Deneme süresi içinde (öğretmen/kurum için ilk 30 gün, öğrenci/veli için ilk 7 gün) %50 indirim uygulanır.
+ * - Deneme süresi dolduğunda %0 indirim (standart liste fiyatı) uygulanır.
  */
 export function calculateDynamicPrice(
   listPriceTry: number,
@@ -56,10 +56,16 @@ export function calculateDynamicPrice(
 
   if (userCreatedAt) {
     const created = new Date(userCreatedAt);
-    const diffTime = Math.abs(now.getTime() - created.getTime());
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    isWithinTrialWindow = diffDays <= trialDays;
-    trialDaysRemaining = Math.max(0, trialDays - diffDays);
+    const createdMs = created.getTime();
+    if (Number.isNaN(createdMs)) {
+      isWithinTrialWindow = false;
+      trialDaysRemaining = 0;
+    } else {
+      const diffMs = Math.max(0, now.getTime() - createdMs);
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      isWithinTrialWindow = diffDays < trialDays;
+      trialDaysRemaining = Math.max(0, trialDays - diffDays);
+    }
   } else {
     isWithinTrialWindow = true;
     trialDaysRemaining = trialDays;

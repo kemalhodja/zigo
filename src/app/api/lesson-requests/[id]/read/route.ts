@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { respondWithDomainError } from "@/lib/domain/api-errors";
 import { getLessonRequestById, markLessonRequestThreadRead } from "@/lib/domain/lesson-requests";
 import { getCurrentProfile } from "@/lib/domain/profiles";
+import { getUserSubscription } from "@/lib/domain/subscription";
 import { createClient } from "@/lib/supabase/server";
 
 type RouteContext = {
@@ -21,6 +22,19 @@ export async function POST(_request: Request, context: RouteContext) {
 
     if (profile.role === "student") {
       return NextResponse.json({ error: "Students cannot access lesson requests." }, { status: 403 });
+    }
+
+    if (profile.role === "teacher") {
+      const subscription = await getUserSubscription(supabase, profile.id);
+      if (!subscription.isPremium) {
+        return NextResponse.json(
+          {
+            error: "Özel ders talebini okundu olarak işaretlemek için Zigo Plus aboneliği gereklidir.",
+            requiresSubscription: true,
+          },
+          { status: 403 },
+        );
+      }
     }
 
     const requestRow = await getLessonRequestById(supabase, id);

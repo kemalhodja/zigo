@@ -81,8 +81,17 @@ function buildRealUserDataAnalysis(userName: string, stats: { reelWatches: numbe
   return `🚀 ${userName ? userName + ", " : ""}Öğrenme Rotan: Henüz kayıtlı ders ve quiz verin az. İlk adımı atmak için bugün 1 mikro ders izle ve ardından 1 mini quiz çözerek kişisel AI analizini başlat!`;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
+    const rateLimit = await checkRateLimitAsync(`ai-mentor:get:${ip}`, 30, 60_000);
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "Çok sık istek gönderdin. Lütfen biraz bekle.", code: "RATE_LIMITED" },
+        { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
+      );
+    }
+
     let userName = "";
     let streakDays = 0;
     let realAnalysis = "";
@@ -108,7 +117,8 @@ export async function GET() {
       return NextResponse.json({ advice: realAnalysis, isPersonalized: true });
     }
 
-    const currentHour = new Date().getHours();
+    // Turkey time (UTC+3)
+    const currentHour = (new Date().getUTCHours() + 3) % 24;
     let timeCategory = "morning";
     if (currentHour >= 12 && currentHour < 18) timeCategory = "afternoon";
     else if (currentHour >= 18 && currentHour < 22) timeCategory = "evening";

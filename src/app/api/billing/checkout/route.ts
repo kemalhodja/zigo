@@ -66,6 +66,20 @@ export async function POST(request: Request) {
     } else if (profile.role === "teacher" && !isTeacherPlan && !isInstitutionPlan) {
       const interval = planId.includes("yearly") ? "yearly" : "monthly";
       planId = `zigo-plus-teachers-${interval}`;
+    } else if (
+      (profile.role === "education_institution" ||
+        profile.role === "education_platform" ||
+        profile.role === "publisher") &&
+      !isInstitutionPlan
+    ) {
+      const interval = planId.includes("yearly") ? "yearly" : "monthly";
+      if (profile.role === "education_platform") {
+        planId = `zigo-plus-platform-${interval}`;
+      } else if (profile.role === "publisher") {
+        planId = `zigo-plus-publisher-${interval}`;
+      } else {
+        planId = `zigo-plus-educational-institutions-${interval}`;
+      }
     }
 
     if (!findPlanGroup(planId)) {
