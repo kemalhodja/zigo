@@ -71,14 +71,17 @@ export async function POST(request: Request) {
         const adminTable = admin as unknown as {
           from: (table: string) => {
             update: (data: Record<string, unknown>) => {
-              eq: (col: string, val: string) => Promise<unknown>;
+              eq: (col: string, val: string) => Promise<{ error: { message: string } | null }>;
             };
           };
         };
-        await adminTable
+        const { error: roleUpdateError } = await adminTable
           .from("role_change_requests")
           .update({ fee_paid: true, status: "paid" })
-          .eq("id", object.metadata?.roleChangeRequestId);
+          .eq("id", object.metadata.roleChangeRequestId);
+        if (roleUpdateError) {
+          throw new Error(`Role change request update failed: ${roleUpdateError.message}`);
+        }
       } else if (kind === "creator_subscription") {
         const creatorId = object.metadata?.creator_id?.trim();
         const subscriberId = object.metadata?.subscriber_id?.trim() || object.client_reference_id;

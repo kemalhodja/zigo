@@ -83,7 +83,14 @@ describe("safety queue mapping", () => {
         post_comments: {
           data: {
             id: "00000000-0000-4000-8000-000000000801",
+            post_id: "00000000-0000-4000-8000-000000000601",
             moderation_status: "approved",
+          },
+          error: null,
+        },
+        social_posts: {
+          data: {
+            author_id: "00000000-0000-4000-8000-000000000401",
           },
           error: null,
         },

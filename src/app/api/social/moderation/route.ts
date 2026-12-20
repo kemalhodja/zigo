@@ -15,8 +15,8 @@ export async function PATCH(request: Request) {
     }
 
     const isPlatformAdmin = await isCurrentUserPlatformAdmin(supabase);
-    if (profile.role !== "teacher" && !isPlatformAdmin) {
-      return NextResponse.json({ error: "Only content owners or platform admins can moderate this queue." }, { status: 403 });
+    if (!isPlatformAdmin && (profile.role !== "teacher" || !profile.is_verified)) {
+      return NextResponse.json({ error: "Only verified content owners or platform admins can moderate this queue." }, { status: 403 });
     }
 
     const body = moderationActionSchema.parse(await request.json());
@@ -25,6 +25,7 @@ export async function PATCH(request: Request) {
       kind: body.kind,
       moderatorId: profile.id,
       status: body.status,
+      isPlatformAdmin,
     });
 
     return NextResponse.json({ data, meta: { action: "moderate-safety-item" } });

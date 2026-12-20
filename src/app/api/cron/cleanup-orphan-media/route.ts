@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { isAuthorizedCronRequest } from "@/lib/server/cron-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { untypedFrom } from "@/lib/supabase/untyped-tables";
 
@@ -21,13 +22,9 @@ type MediaUploadRow = {
  * depolama kotasını ve maliyetini korur.
  */
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret) {
-    return NextResponse.json({ error: "Cron secret missing." }, { status: 503 });
-  }
-  if (authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = isAuthorizedCronRequest(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   const admin = createAdminClient();

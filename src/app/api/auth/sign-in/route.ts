@@ -83,6 +83,23 @@ export async function POST(request: Request) {
       );
     }
 
+    if (data.user) {
+      const { data: userRow } = await supabase
+        .from("users")
+        .select("account_status")
+        .eq("id", data.user.id)
+        .maybeSingle();
+      if (userRow?.account_status === "suspended" || userRow?.account_status === "closed") {
+        await supabase.auth.signOut();
+        return NextResponse.json(
+          {
+            error: "Hesabınız askıya alınmış veya kapatılmıştır. Destek ekibiyle iletişime geçin.",
+          },
+          { status: 403 },
+        );
+      }
+    }
+
     await persistRememberMePreference(rememberMe);
 
     const { data: isPlatformAdmin } = await supabase.rpc("current_user_is_platform_admin");

@@ -145,13 +145,21 @@ export async function getUserSubscription(
   try {
     const { data: user } = await db
       .from("users")
-      .select("is_premium, created_at, role")
+      .select("is_premium, ad_free_until, created_at, role")
       .eq("id", userId)
       .maybeSingle();
 
     // users.is_premium = true → admin grant, mobil IAP veya webhook senkronu
+    // Süresi dolmuşsa (ad_free_until geçmişteyse) erişim verme.
     if (user?.is_premium === true) {
-      return { tier: "zigo_plus", isPremium: true, isTrial: false, trialDaysRemaining: 0 };
+      const adFreeUntil = (user as { ad_free_until?: string | null }).ad_free_until;
+      if (!adFreeUntil) {
+        return { tier: "zigo_plus", isPremium: true, isTrial: false, trialDaysRemaining: 0 };
+      }
+      const expMs = new Date(adFreeUntil).getTime();
+      if (!Number.isNaN(expMs) && expMs > Date.now()) {
+        return { tier: "zigo_plus", isPremium: true, isTrial: false, trialDaysRemaining: 0 };
+      }
     }
 
     // Kayıt denemesi: Öğretmen/Kurumsal/Platform/Yayınevi için 30 gün, Öğrenci & Veli için 7 gün
@@ -190,12 +198,12 @@ export async function getUserSubscription(
         const createdTime = new Date(authData.user.created_at).getTime();
         if (!Number.isNaN(createdTime)) {
           const diffDays = Math.floor((Date.now() - createdTime) / (1000 * 60 * 60 * 24));
-          const metaRole = String(authData.user.user_metadata?.role ?? "");
+          const appRole = String(authData.user.app_metadata?.role ?? "");
           const isCreatorTrial =
-            metaRole === "teacher" ||
-            metaRole === "education_institution" ||
-            metaRole === "education_platform" ||
-            metaRole === "publisher";
+            appRole === "teacher" ||
+            appRole === "education_institution" ||
+            appRole === "education_platform" ||
+            appRole === "publisher";
           const trialLimit = isCreatorTrial ? 30 : 7;
           if (diffDays >= 0 && diffDays < trialLimit) {
             const trialDaysRemaining = Math.max(0, trialLimit - diffDays);

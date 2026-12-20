@@ -80,7 +80,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Google Play aboneliğinin süresi dolmuş." }, { status: 400 });
     }
 
-    await adminDb.rpc("record_google_play_purchase", {
+    const { error: rpcError } = await adminDb.rpc("record_google_play_purchase", {
       p_user_id: user.id,
       p_plan_id: verification.basePlanId || productId,
       p_product_id: verification.productId || productId,
@@ -89,8 +89,28 @@ export async function POST(req: Request) {
       p_package_name: packageName,
       p_expiry_time: expiresAt.toISOString(),
     });
+    if (rpcError) {
+      console.error("[SUBSCRIPTIONS_VERIFY_RPC_ERROR]", rpcError.message);
+      const { error: backupErr } = await adminDb.from("google_play_purchases").upsert(
+        {
+          user_id: user.id,
+          plan_id: verification.basePlanId || productId,
+          product_id: verification.productId || productId,
+          purchase_token: token,
+          order_id: verification.orderId ?? null,
+          package_name: packageName,
+          expiry_time: expiresAt.toISOString(),
+          verified_at: now.toISOString(),
+        },
+        { onConflict: "purchase_token" },
+      );
+      if (backupErr) {
+        console.error("[SUBSCRIPTIONS_VERIFY_BACKUP_ERROR]", backupErr.message);
+        return NextResponse.json({ error: "Satın alma kaydı oluşturulamadı." }, { status: 500 });
+      }
+    }
 
-    await (adminDb.from("user_subscriptions") as unknown as {
+    const { error: subUpsertErr } = await (adminDb.from("user_subscriptions") as unknown as {
       upsert: (data: Record<string, unknown>, opts: { onConflict: string }) => Promise<{ error: { message: string } | null }>;
     }).upsert(
       {
@@ -101,12 +121,20 @@ export async function POST(req: Request) {
       },
       { onConflict: "user_id" },
     );
+    if (subUpsertErr) {
+      console.error("[SUBSCRIPTIONS_VERIFY_SUB_UPSERT_ERROR]", subUpsertErr.message);
+      return NextResponse.json({ error: "Abonelik kaydı güncellenemedi." }, { status: 500 });
+    }
 
-    await (adminDb.from("users") as unknown as {
-      update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<unknown> };
+    const { error: userUpdateErr } = await (adminDb.from("users") as unknown as {
+      update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<{ error: { message: string } | null }> };
     })
       .update({ is_premium: true, ad_free_until: expiresAt.toISOString() })
       .eq("id", user.id);
+    if (userUpdateErr) {
+      console.error("[SUBSCRIPTIONS_VERIFY_USER_UPDATE_ERROR]", userUpdateErr.message);
+      return NextResponse.json({ error: "Kullanıcı abonelik durumu güncellenemedi." }, { status: 500 });
+    }
 
     return NextResponse.json({
       success: true,

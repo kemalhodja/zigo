@@ -13,6 +13,7 @@ import {
 import { getBillingPlatformMessage, isWebCheckoutAllowedForRequest } from "@/lib/domain/billing-platform";
 import { shouldBlockSelfServeOrgCheckout } from "@/lib/domain/organization-sales";
 import { getCurrentProfile, parseOrganizationType } from "@/lib/domain/profiles";
+import { resolveSponsorCategory } from "@/lib/domain/sponsored-pricing";
 import { getServerLocale, getServerMessages } from "@/lib/i18n/server";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -93,6 +94,12 @@ export async function POST(request: Request) {
           { status: 403 },
         );
       }
+      const category = resolveSponsorCategory({
+        role: profile.role,
+        organization_type: parseOrganizationType(profile.organization_type),
+      });
+      const days = targetPlanId.includes("30") ? 30 : 7;
+      targetPlanId = `sponsor-${category}-${days}`;
     } else if (isStudentOrParent && (isTeacherPlan || isInstitutionPlan)) {
       const interval = targetPlanId.includes("yearly") ? "yearly" : "monthly";
       targetPlanId = `zigo-plus-student-${interval}`;

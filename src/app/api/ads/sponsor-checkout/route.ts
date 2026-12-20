@@ -161,14 +161,69 @@ export async function POST(request: Request) {
 
     const packageName = resolveTargetPackageName(body.packageName);
     const verifiedPurchase = await verifyGooglePlaySubscription(token, resolvedProductId, packageName);
-    if (!verifiedPurchase.isValid) {
+    if (!verifiedPurchase.isValid || !verifiedPurchase.expiryTimeIso) {
       return NextResponse.json(
         { error: "Google Play reklam ödemesi doğrulanamadı." },
         { status: 400 },
       );
     }
 
-    const result = await activateSponsorBoost(supabase, {
+    const verifiedProductId = verifiedPurchase.productId || "";
+    if (!isValidSponsorGooglePlayProduct(verifiedProductId, category, body.packageDays)) {
+      return NextResponse.json(
+        { error: "Doğrulanan Google Play ürünü seçilen reklam paketiyle eşleşmiyor." },
+        { status: 400 },
+      );
+    }
+
+    if (new Date(verifiedPurchase.expiryTimeIso).getTime() <= Date.now()) {
+      return NextResponse.json(
+        { error: "Google Play satın alımının süresi dolmuş." },
+        { status: 400 },
+      );
+    }
+
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    const { untypedFrom } = await import("@/lib/supabase/untyped-tables");
+    const adminDb = createAdminClient();
+    if (!adminDb) {
+      return NextResponse.json({ error: "Satın alma kaydı için sunucu yapılandırması eksik." }, { status: 503 });
+    }
+
+    const { data: existingToken } = await adminDb
+      .from("google_play_purchases")
+      .select("user_id")
+      .eq("purchase_token", token)
+      .maybeSingle();
+    if (existingToken) {
+      return NextResponse.json(
+        { error: "Bu satın alma fişi daha önce kullanılmış." },
+        { status: 409 },
+      );
+    }
+
+    const { error: recordErr } = await untypedFrom(adminDb, "google_play_purchases").insert({
+      user_id: profile.id,
+      plan_id: `sponsor-${category}-${body.packageDays}`,
+      product_id: verifiedProductId,
+      purchase_token: token,
+      order_id: verifiedPurchase.orderId ?? null,
+      package_name: packageName,
+      expiry_time: verifiedPurchase.expiryTimeIso,
+      verified_at: new Date().toISOString(),
+    });
+    if (recordErr) {
+      console.error("[SPONSOR_CHECKOUT_RECORD_ERROR]", recordErr.message);
+      const isConflict =
+        recordErr.message?.toLowerCase().includes("duplicate") ||
+        (recordErr as { code?: string }).code === "23505";
+      return NextResponse.json(
+        { error: isConflict ? "Bu satın alma fişi daha önce kullanılmış." : "Satın alma kaydı oluşturulamadı." },
+        { status: isConflict ? 409 : 500 },
+      );
+    }
+
+    const result = await activateSponsorBoost(adminDb, {
       userId: profile.id,
       fullName: profile.full_name,
       packageDays: body.packageDays,
@@ -180,7 +235,7 @@ export async function POST(request: Request) {
       data: {
         success: true,
         mode: "google_play",
-        productId: resolvedProductId,
+        productId: verifiedProductId,
         orderId: verifiedPurchase.orderId ?? null,
         packageDays: body.packageDays,
         priceTry: selectedOption.priceTry,

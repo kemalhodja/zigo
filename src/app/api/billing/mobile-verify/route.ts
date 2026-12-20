@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { getCurrentProfile } from "@/lib/domain/profiles";
+import { shouldBlockSelfServeOrgCheckout } from "@/lib/domain/organization-sales";
+import { getCurrentProfile, parseOrganizationType } from "@/lib/domain/profiles";
 import { areSubscriptionProductsCompatible } from "@/lib/domain/subscription-plans";
 import { verifyAppleSubscription } from "@/lib/server/apple-iap";
 import { resolveTargetPackageName, verifyGooglePlaySubscription } from "@/lib/server/google-play";
@@ -61,6 +62,15 @@ export async function POST(request: Request) {
     }
 
     const planId = body.planId || body.productId || "zigo-plus-student-monthly";
+    if (shouldBlockSelfServeOrgCheckout(parseOrganizationType(profile.organization_type), planId)) {
+      return NextResponse.json(
+        {
+          error: "Kurumsal abonelikler satış ekibi üzerinden açılır. WhatsApp ile kurumsal teklif alın.",
+          code: "ORG_SALES_ASSISTED",
+        },
+        { status: 403 },
+      );
+    }
     const now = new Date();
     let expiresAt: string;
     let resolvedOrderId: string | null = body.orderId ?? null;
@@ -86,6 +96,31 @@ export async function POST(request: Request) {
         }
         if (verified.transactionId) {
           resolvedOrderId = verified.transactionId;
+          const { data: existingIos } = await adminDb
+            .from("google_play_purchases")
+            .select("user_id")
+            .eq("purchase_token", `ios:${verified.transactionId}`)
+            .maybeSingle();
+          if (existingIos && existingIos.user_id !== profile.id) {
+            return NextResponse.json({ error: "Bu App Store satın alımı başka bir hesaba bağlı." }, { status: 409 });
+          }
+          const { error: iosRecordErr } = await adminDb.from("google_play_purchases").upsert(
+            {
+              user_id: profile.id,
+              plan_id: planId,
+              product_id: verified.productId || body.productId || planId,
+              purchase_token: `ios:${verified.transactionId}`,
+              order_id: verified.transactionId,
+              package_name: "ios.appstore",
+              expiry_time: expiresAt,
+              verified_at: now.toISOString(),
+            },
+            { onConflict: "purchase_token" },
+          );
+          if (iosRecordErr) {
+            console.error("[MOBILE_VERIFY_IOS_RECORD_ERROR]", iosRecordErr.message);
+            return NextResponse.json({ error: "App Store satın alma kaydı oluşturulamadı." }, { status: 500 });
+          }
         }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "Bilinmeyen hata";
@@ -130,7 +165,24 @@ export async function POST(request: Request) {
           p_expiry_time: expiresAt,
         });
         if (rpcError) {
-          console.warn("record_google_play_purchase RPC:", rpcError.message);
+          console.error("[MOBILE_VERIFY_RPC_ERROR]", rpcError.message);
+          const { error: backupErr } = await adminDb.from("google_play_purchases").upsert(
+            {
+              user_id: profile.id,
+              plan_id: verified.basePlanId || planId,
+              product_id: verified.productId || body.productId || planId,
+              purchase_token: token,
+              order_id: resolvedOrderId ?? null,
+              package_name: packageName,
+              expiry_time: expiresAt,
+              verified_at: now.toISOString(),
+            },
+            { onConflict: "purchase_token" },
+          );
+          if (backupErr) {
+            console.error("[MOBILE_VERIFY_BACKUP_ERROR]", backupErr.message);
+            return NextResponse.json({ error: "Satın alma kaydı oluşturulamadı." }, { status: 500 });
+          }
         }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "Bilinmeyen hata";
@@ -154,15 +206,20 @@ export async function POST(request: Request) {
     );
 
     if (upsertErr) {
-      console.warn("user_subscriptions upsert notice:", upsertErr.message);
+      console.error("[MOBILE_VERIFY_SUBSCRIPTION_UPSERT_ERROR]", upsertErr.message);
+      return NextResponse.json({ error: "Abonelik kaydı güncellenemedi." }, { status: 500 });
     }
 
-    await (adminDb.from("users") as unknown as { update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<unknown> } })
+    const { error: userUpdateErr } = await (adminDb.from("users") as unknown as { update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<{ error: { message: string } | null }> } })
       .update({
         is_premium: true,
         ad_free_until: expiresAt,
       })
       .eq("id", profile.id);
+    if (userUpdateErr) {
+      console.error("[MOBILE_VERIFY_USER_UPDATE_ERROR]", userUpdateErr.message);
+      return NextResponse.json({ error: "Kullanıcı abonelik durumu güncellenemedi." }, { status: 500 });
+    }
 
     return NextResponse.json({
       data: {

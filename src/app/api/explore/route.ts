@@ -59,7 +59,7 @@ export async function GET(request: Request) {
     }
 
     if (query) {
-      const escaped = query.replace(/[,()]/g, " ").trim();
+      const escaped = query.replace(/[,()%_"'\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
       if (escaped) {
         dbQuery = dbQuery.or(
           `caption.ilike.%${escaped}%,title.ilike.%${escaped}%,city.ilike.%${escaped}%,district.ilike.%${escaped}%`,
@@ -69,7 +69,8 @@ export async function GET(request: Request) {
 
     const { data, error } = await dbQuery;
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("[EXPLORE_QUERY_ERROR]", error);
+      return NextResponse.json({ error: "Keşfet içerikleri şu anda yüklenemedi." }, { status: 500 });
     }
 
     const rows = (data ?? []) as Array<{
@@ -111,7 +112,7 @@ export async function GET(request: Request) {
       },
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Explore could not be loaded.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[EXPLORE_UNEXPECTED_ERROR]", err);
+    return NextResponse.json({ error: "Keşfet içerikleri şu anda yüklenemedi." }, { status: 500 });
   }
 }

@@ -15,6 +15,13 @@ export async function requirePlatformAdmin() {
     };
   }
 
+  if (profile.account_status === "closed" || profile.account_status === "suspended") {
+    return {
+      error: NextResponse.json({ error: "Account is suspended or closed." }, { status: 403 }),
+      supabase,
+    };
+  }
+
   const isAdmin = await isCurrentUserPlatformAdmin(supabase);
 
   if (!isAdmin) {

@@ -119,7 +119,7 @@ export async function POST(request: Request) {
     });
 
     if (rpcError) {
-      console.warn("RPC record_google_play_purchase failed, falling back to direct table sync:", rpcError.message);
+      console.error("[GOOGLE_PLAY_RPC_ERROR] record_google_play_purchase failed:", rpcError.message);
     }
 
     // 2. Direct Sync with user_subscriptions table (valid schema: user_id, tier, current_period_end, updated_at)
@@ -135,26 +135,35 @@ export async function POST(request: Request) {
     );
 
     if (upsertErr) {
-      console.warn("user_subscriptions upsert notice:", upsertErr.message);
+      console.error("[GOOGLE_PLAY_SUBSCRIPTION_SYNC_ERROR]", upsertErr.message);
+      return NextResponse.json(
+        { error: "Abonelik kaydı güncellenemedi. Lütfen tekrar deneyin." },
+        { status: 500 },
+      );
     }
 
     // 2.5 Ensure backup row in google_play_purchases
-    try {
-      await untypedFrom(dbClient, "google_play_purchases").upsert(
-        {
-          user_id: profile.id,
-          plan_id: resolvedPlanId,
-          product_id: resolvedProductId,
-          purchase_token: token,
-          order_id: verifiedOrderId ?? null,
-          package_name: packageName,
-          expiry_time: finalExpiryTime,
-          verified_at: now.toISOString(),
-        },
-        { onConflict: "purchase_token" },
-      );
-    } catch {
-      // silent
+    const { error: purchaseUpsertErr } = await untypedFrom(dbClient, "google_play_purchases").upsert(
+      {
+        user_id: profile.id,
+        plan_id: resolvedPlanId,
+        product_id: resolvedProductId,
+        purchase_token: token,
+        order_id: verifiedOrderId ?? null,
+        package_name: packageName,
+        expiry_time: finalExpiryTime,
+        verified_at: now.toISOString(),
+      },
+      { onConflict: "purchase_token" },
+    );
+    if (purchaseUpsertErr) {
+      console.error("[GOOGLE_PLAY_PURCHASE_BACKUP_ERROR]", purchaseUpsertErr.message);
+      if (rpcError) {
+        return NextResponse.json(
+          { error: "Satın alma kaydı oluşturulamadı. Lütfen tekrar deneyin." },
+          { status: 500 },
+        );
+      }
     }
 
     // 3. Activate Zigo Plus across users, user_subscriptions, and RPC
@@ -169,8 +178,8 @@ export async function POST(request: Request) {
         : "Google Play Zigo Plus aboneliğiniz başarıyla aktifleştirildi!",
       data: {
         userId: profile.id,
-        productId: body.productId,
-        planId: body.planId,
+        productId: resolvedProductId,
+        planId: resolvedPlanId,
         status: "active",
         tier: "zigo_plus",
         isTrial,

@@ -1,16 +1,21 @@
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { assertSafeStudentTextAsync } from "@/lib/domain/moderation";
+import { getCurrentProfile } from "@/lib/domain/profiles";
 import { asUntyped } from "@/lib/supabase/helpers";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const profile = await getCurrentProfile(supabase);
 
-    if (!user) {
+    if (!profile) {
       return Response.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
+    const isAdmin = await tryIsCurrentUserPlatformAdmin(supabase);
+    if (!isAdmin && profile.role !== "student") {
+      return Response.json({ error: "Odaklanma oturumları yalnızca öğrenci hesapları içindir." }, { status: 403 });
     }
 
     const body = await request.json().catch(() => ({}));
@@ -35,19 +40,8 @@ export async function POST(request: Request) {
     });
 
     if (error) {
-      console.warn("start_focus_session RPC fallback:", error.message);
-      // Fallback session so user's timer still starts smoothly
-      return Response.json({
-        id: `local-${Date.now()}`,
-        user_id: user.id,
-        area_id: areaId,
-        topic_label: topicLabel,
-        target_seconds: targetSeconds,
-        started_at: new Date().toISOString(),
-        completed_at: null,
-        status: "in_progress",
-        points_awarded: 0,
-      });
+      console.error("[FOCUS_START_RPC_ERROR]", error.message);
+      return Response.json({ error: "Odaklanma oturumu başlatılamadı." }, { status: 500 });
     }
 
     return Response.json(data);

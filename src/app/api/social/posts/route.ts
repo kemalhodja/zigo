@@ -137,7 +137,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const isSubscribed = Boolean(isAdmin || subscription?.isPremium || profile.is_premium === true);
+    const isSubscribed = Boolean(isAdmin || subscription?.isPremium);
 
     if (!isAdmin && (profile.role === "student" || profile.role === "parent")) {
       if (!isSubscribed) {
@@ -152,7 +152,7 @@ export async function POST(request: Request) {
     if (!isAdmin && profile.role === "teacher" && !profile.is_verified) {
       console.warn("[SERVER_POST_REJECTED] Unverified teacher attempted post creation:", profile.id);
       return NextResponse.json(
-        { error: "Gönderi yayınlama yetkiniz bulunmuyor. Yalnızca branş öğretmenleri gönderi paylaşabilir. Hesabınızı /admin panelinden doğrulayabilirsiniz." },
+        { error: "Gönderi yayınlama yetkiniz bulunmuyor. Yalnızca doğrulanmış branş öğretmenleri gönderi paylaşabilir. Hesabınızın doğrulanması için destek ekibiyle iletişime geçebilirsiniz." },
         { status: 403 },
       );
     }

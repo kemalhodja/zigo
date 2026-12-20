@@ -1,13 +1,18 @@
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
+import { getCurrentProfile } from "@/lib/domain/profiles";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const profile = await getCurrentProfile(supabase);
 
-  if (!user) {
+  if (!profile) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const isAdmin = await tryIsCurrentUserPlatformAdmin(supabase);
+  if (!isAdmin && profile.role !== "student") {
+    return Response.json({ error: "Odaklanma oturumları yalnızca öğrenci hesapları içindir." }, { status: 403 });
   }
 
   const body = await request.json();
@@ -22,7 +27,8 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    return Response.json({ error: error.message }, { status: 400 });
+    console.error("[FOCUS_COMPLETE_RPC_ERROR]", error.message);
+    return Response.json({ error: "Odaklanma oturumu tamamlanamadı." }, { status: 400 });
   }
 
   return Response.json(data?.[0] ?? null);

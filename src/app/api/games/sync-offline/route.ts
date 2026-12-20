@@ -90,6 +90,10 @@ export async function POST(request: Request) {
 
       if (typeof data.played_seconds === "number" && Number.isFinite(data.played_seconds) && data.played_seconds > 0) {
         if (!isAdmin && profile.role === "student") {
+          if (!hasPlus) {
+            skippedCount++;
+            continue;
+          }
           const safeSeconds = Math.min(Math.floor(data.played_seconds), 900);
           const dateKey = turkeyDateString(item.timestamp);
           secondsByDate.set(dateKey, (secondsByDate.get(dateKey) ?? 0) + safeSeconds);
@@ -137,7 +141,7 @@ export async function POST(request: Request) {
     };
 
     if (secondsByDate.size > 0) {
-      await Promise.all(
+      const rpcResults = await Promise.all(
         Array.from(secondsByDate.entries()).map(([dateKey, totalSeconds]) =>
           rpcClient.rpc("increment_game_seconds", {
             p_user_id: profile.id,
@@ -146,14 +150,30 @@ export async function POST(request: Request) {
           }),
         ),
       );
+      const rpcFailure = rpcResults.find((res) => res?.error);
+      if (rpcFailure?.error) {
+        console.error("[SYNC_OFFLINE_TIME_ERROR]", rpcFailure.error);
+        return NextResponse.json(
+          { error: "Oyun süresi senkronize edilemedi. Lütfen tekrar deneyin." },
+          { status: 500 },
+        );
+      }
     }
 
     if (progressByGame.size > 0) {
       const gameTypes = Array.from(progressByGame.keys());
-      const { data: existingRows } = await looseFrom(supabase, "game_progress")
+      const { data: existingRows, error: fetchError } = await looseFrom(supabase, "game_progress")
         .select("game_type, high_score, last_level, total_plays")
         .eq("user_id", profile.id)
         .in("game_type", gameTypes);
+
+      if (fetchError) {
+        console.error("[SYNC_OFFLINE_PROGRESS_FETCH_ERROR]", fetchError);
+        return NextResponse.json(
+          { error: "Oyun ilerlemesi okunamadı. Lütfen tekrar deneyin." },
+          { status: 500 },
+        );
+      }
 
       const existingMap = new Map<string, { high_score?: number; last_level?: number; total_plays?: number }>();
       for (const row of (existingRows ?? []) as Array<{ game_type: string; high_score?: number; last_level?: number; total_plays?: number }>) {
@@ -161,7 +181,7 @@ export async function POST(request: Request) {
       }
 
       const nowIso = new Date().toISOString();
-      await Promise.all(
+      const writeResults = await Promise.all(
         Array.from(progressByGame.entries()).map(([gameType, agg]) => {
           const existing = existingMap.get(gameType);
           const newHighScore = Math.max(agg.maxScore, existing?.high_score ?? 0);
@@ -190,6 +210,14 @@ export async function POST(request: Request) {
           });
         }),
       );
+      const writeFailure = writeResults.find((res) => (res as { error?: unknown } | null)?.error);
+      if (writeFailure) {
+        console.error("[SYNC_OFFLINE_PROGRESS_WRITE_ERROR]", (writeFailure as { error?: unknown }).error);
+        return NextResponse.json(
+          { error: "Oyun ilerlemesi kaydedilemedi. Lütfen tekrar deneyin." },
+          { status: 500 },
+        );
+      }
     }
 
     return NextResponse.json({

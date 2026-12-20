@@ -264,9 +264,13 @@ export function resolveStripePriceId(planId: string) {
   return process.env.STRIPE_PRICE_ID_ZIGO_PLUS?.trim() ?? "";
 }
 
-export function findPlanGroup(planId: string, userCreatedAt?: string | Date | null) {
+export function findPlanGroup(
+  planId: string,
+  userCreatedAt?: string | Date | null,
+  role?: string | null,
+) {
   const groups: SubscriptionPlanGroup[] = [
-    learnerPlans("/student?billing=cancelled", userCreatedAt),
+    learnerPlans("/student?billing=cancelled", userCreatedAt, role),
     teacherPlanGroup(userCreatedAt),
     institutionPlanGroup(userCreatedAt),
     platformPlanGroup(userCreatedAt),
@@ -275,19 +279,24 @@ export function findPlanGroup(planId: string, userCreatedAt?: string | Date | nu
   return groups.find((group) => group.plans.some((item: SubscriptionPlan) => item.id === planId));
 }
 
-export function findPlanById(planId: string, userCreatedAt?: string | Date | null) {
-  const found = findPlanGroup(planId, userCreatedAt)?.plans.find((item: SubscriptionPlan) => item.id === planId);
+export function findPlanById(
+  planId: string,
+  userCreatedAt?: string | Date | null,
+  role?: string | null,
+) {
+  const found = findPlanGroup(planId, userCreatedAt, role)?.plans.find((item: SubscriptionPlan) => item.id === planId);
   if (found) return found;
 
-  // Fallback alias resolution for legacy and test plan IDs
+  // Fallback alias resolution for legacy and test plan IDs using current dynamic pricing
   if (planId.includes("monthly") || planId.includes("montly")) {
-    return { id: planId, interval: "monthly" as const, intervalLabel: "Aylık", priceTry: 99, compareAtTry: 198 };
+    return plan(planId, "monthly", "Aylık", SUBSCRIPTION_LIST_PRICES.student.monthly, userCreatedAt, role ?? "student");
   }
   if (planId.includes("yearly")) {
-    return { id: planId, interval: "yearly" as const, intervalLabel: "Yıllık", priceTry: 900, compareAtTry: 1800 };
+    return plan(planId, "yearly", "Yıllık", SUBSCRIPTION_LIST_PRICES.student.yearly, userCreatedAt, role ?? "student");
   }
   if (planId.includes("semiannual")) {
-    return { id: planId, interval: "monthly" as const, intervalLabel: "6 Aylık", priceTry: 499, compareAtTry: 998 };
+    const semiListPrice = SUBSCRIPTION_LIST_PRICES.student.monthly * 6;
+    return plan(planId, "monthly", "6 Aylık", semiListPrice, userCreatedAt, role ?? "student");
   }
 
   return undefined;

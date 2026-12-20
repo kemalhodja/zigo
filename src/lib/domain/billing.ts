@@ -56,7 +56,13 @@ export async function createZigoPlusCheckoutSession(
     "metadata[plan_id]": planId,
   });
 
-  const role = planId.includes("teacher") ? "teacher" : null;
+  const role =
+    planId.includes("teacher") ||
+    planId.includes("institution") ||
+    planId.includes("platform") ||
+    planId.includes("publisher")
+      ? "teacher"
+      : null;
   const dynamicPricing = calculateDynamicPrice(100, userCreatedAt, new Date(), role);
   const discountPercent = dynamicPricing.discountPercent;
 
@@ -125,29 +131,29 @@ export async function activateZigoPlus(
     new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
   // 1. Garantili update: users.is_premium = true (ad_free_until)
-  try {
-    await untypedFrom(db, "users")
-      .update({ is_premium: true, ad_free_until: periodEndIso })
-      .eq("id", userId);
-  } catch (err) {
-    console.warn("activateZigoPlus users.is_premium update notice:", err);
+  const { error: usersErr } = await untypedFrom(db, "users")
+    .update({ is_premium: true, ad_free_until: periodEndIso })
+    .eq("id", userId);
+  if (usersErr) {
+    console.error("[activateZigoPlus] users.is_premium update failed:", usersErr.message);
+    throw new Error(`Abonelik kullanıcı durumu güncellenemedi: ${usersErr.message}`);
   }
 
   // 2. Garantili upsert: user_subscriptions tablosu
-  try {
-    await untypedFrom(db, "user_subscriptions").upsert(
-      {
-        user_id: userId,
-        tier: "zigo_plus",
-        stripe_customer_id: options?.stripeCustomerId ?? null,
-        stripe_subscription_id: options?.stripeSubscriptionId ?? null,
-        current_period_end: periodEndIso,
-        updated_at: now.toISOString(),
-      },
-      { onConflict: "user_id" },
-    );
-  } catch (err) {
-    console.warn("activateZigoPlus user_subscriptions upsert notice:", err);
+  const { error: subErr } = await untypedFrom(db, "user_subscriptions").upsert(
+    {
+      user_id: userId,
+      tier: "zigo_plus",
+      stripe_customer_id: options?.stripeCustomerId ?? null,
+      stripe_subscription_id: options?.stripeSubscriptionId ?? null,
+      current_period_end: periodEndIso,
+      updated_at: now.toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
+  if (subErr) {
+    console.error("[activateZigoPlus] user_subscriptions upsert failed:", subErr.message);
+    throw new Error(`Abonelik kaydı güncellenemedi: ${subErr.message}`);
   }
 
   // 3. RPC çağrısı (varsa ve çalışırsa ek tetikleyiciler için)
@@ -191,25 +197,35 @@ export async function deactivateZigoPlus(supabase: SupabaseClient<Database>, use
 
   const now = new Date().toISOString();
 
-  try {
-    await untypedFrom(db, "users")
-      .update({ is_premium: false })
-      .eq("id", userId);
-  } catch (err) {
-    console.warn("deactivateZigoPlus users update notice:", err);
+  const { error: usersErr } = await untypedFrom(db, "users")
+    .update({ is_premium: false, ad_free_until: now })
+    .eq("id", userId);
+  if (usersErr) {
+    console.error("[deactivateZigoPlus] users update failed:", usersErr.message);
+    throw new Error(`Abonelik iptal kullanıcı güncellemesi başarısız: ${usersErr.message}`);
   }
 
-  try {
-    await untypedFrom(db, "user_subscriptions").upsert(
-      {
-        user_id: userId,
-        tier: "free",
-        updated_at: now,
-      },
-      { onConflict: "user_id" },
-    );
-  } catch (err) {
-    console.warn("deactivateZigoPlus user_subscriptions notice:", err);
+  const { error: subErr } = await untypedFrom(db, "user_subscriptions").upsert(
+    {
+      user_id: userId,
+      tier: "free",
+      current_period_end: now,
+      updated_at: now,
+    },
+    { onConflict: "user_id" },
+  );
+  if (subErr) {
+    console.error("[deactivateZigoPlus] user_subscriptions update failed:", subErr.message);
+    throw new Error(`Abonelik iptal kaydı başarısız: ${subErr.message}`);
+  }
+
+  const { error: gpErr } = await db
+    .from("google_play_purchases")
+    .update({ expiry_time: now })
+    .eq("user_id", userId)
+    .gt("expiry_time", now);
+  if (gpErr) {
+    console.warn("[deactivateZigoPlus] google_play_purchases expiry sync notice:", gpErr.message);
   }
 
   try {

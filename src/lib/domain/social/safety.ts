@@ -137,10 +137,56 @@ export async function getCreatorSafetyQueue(
 
 export async function moderateSafetyQueueItem(
   supabase: SupabaseClient<Database>,
-  input: { itemId: string; kind: "comment" | "story_reply"; moderatorId?: string; note?: string; status: "approved" | "rejected" },
+  input: {
+    itemId: string;
+    kind: "comment" | "story_reply";
+    moderatorId?: string;
+    note?: string;
+    status: "approved" | "rejected";
+    isPlatformAdmin?: boolean;
+  },
 ) {
   const parsed = moderationActionSchema.parse(input);
   const table = parsed.kind === "comment" ? "post_comments" : "story_replies";
+
+  if (!input.isPlatformAdmin && input.moderatorId) {
+    if (parsed.kind === "comment") {
+      const { data: commentRow, error: commentErr } = await supabase
+        .from("post_comments")
+        .select("post_id")
+        .eq("id", parsed.itemId)
+        .maybeSingle();
+      if (commentErr || !commentRow) {
+        throw new Error("Moderation item not found.");
+      }
+      const { data: postRow } = await supabase
+        .from("social_posts")
+        .select("author_id")
+        .eq("id", commentRow.post_id)
+        .maybeSingle();
+      if (!postRow || postRow.author_id !== input.moderatorId) {
+        throw new Error("Only the post owner or a platform admin can moderate this comment.");
+      }
+    } else {
+      const { data: replyRow, error: replyErr } = await supabase
+        .from("story_replies")
+        .select("story_id")
+        .eq("id", parsed.itemId)
+        .maybeSingle();
+      if (replyErr || !replyRow) {
+        throw new Error("Moderation item not found.");
+      }
+      const { data: storyRow } = await supabase
+        .from("stories")
+        .select("author_id")
+        .eq("id", replyRow.story_id)
+        .maybeSingle();
+      if (!storyRow || storyRow.author_id !== input.moderatorId) {
+        throw new Error("Only the story owner or a platform admin can moderate this reply.");
+      }
+    }
+  }
+
   const { data, error } = await supabase
     .from(table)
     .update({ moderation_status: parsed.status })

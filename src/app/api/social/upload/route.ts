@@ -148,7 +148,7 @@ export async function POST(request: Request) {
 
     const isStudentOrParent = profile.role === "student" || profile.role === "parent";
     if (!isAdmin && isStudentOrParent) {
-      const hasZigoPlus = Boolean(subscription?.isPremium || profile.is_premium);
+      const hasZigoPlus = Boolean(subscription?.isPremium);
       if (!hasZigoPlus) {
         return NextResponse.json(
           { error: "Öğrenciler ve veliler medya paylaşabilmek için aktif bir Zigo Plus abonesi olmalıdır." },
@@ -188,12 +188,10 @@ export async function POST(request: Request) {
 
         const objectPath = parsedVerify.data.objectPath;
         const adminClient = createAdminClient();
-        let objectUrl = `${(
-          process.env.NEXT_PUBLIC_SUPABASE_URL ||
-          "https://fuqnjxcoxopomzgbifve.supabase.co"
-        )
-          .trim()
-          .replace(/\/$/, "")}/storage/v1/object/public/social-media/${objectPath}`;
+        const baseSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+        let objectUrl = baseSupabaseUrl
+          ? `${baseSupabaseUrl}/storage/v1/object/public/social-media/${objectPath}`
+          : "";
         if (adminClient) {
           const { data: signedView } = await adminClient.storage
             .from("social-media")
@@ -203,10 +201,33 @@ export async function POST(request: Request) {
           }
         }
 
+        if (!objectUrl) {
+          return NextResponse.json(
+            { error: "Video doğrulama yapılandırması eksik." },
+            { status: 503 },
+          );
+        }
+
+        try {
+          const headResp = await fetch(objectUrl, { method: "HEAD", cache: "no-store" });
+          const contentLen = Number(headResp.headers.get("content-length"));
+          if (Number.isFinite(contentLen) && contentLen > MAX_VIDEO_SIZE_BYTES) {
+            await supabase.storage.from("social-media").remove([objectPath]).catch(() => {});
+            return NextResponse.json(
+              { error: `Video boyutu en fazla ${Math.round(MAX_VIDEO_SIZE_BYTES / (1024 * 1024))} MB olabilir.` },
+              { status: 400 },
+            );
+          }
+        } catch {
+          // Proceed to range verification below
+        }
+
         const headBytes = await fetchStorageByteRange(objectUrl, "bytes=0-65535");
         if (!headBytes) {
-          // If Storage is unreachable or still propagating, do not block legitimate uploads
-          return NextResponse.json({ data: { verified: true, skipped: true } });
+          return NextResponse.json(
+            { error: "Yüklenen video doğrulanamadı. Lütfen tekrar deneyin." },
+            { status: 503 },
+          );
         }
 
         let inspection = inspectVideoHeader(headBytes);

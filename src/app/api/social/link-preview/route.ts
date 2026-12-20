@@ -20,22 +20,22 @@ const previewCache = new Map<string, { data: LinkPreviewData; expiresAt: number 
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 export function isPrivateIpOrLocalhost(hostname: string): boolean {
-  const normalized = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  let normalized = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (normalized.startsWith("::ffff:")) {
+    normalized = normalized.slice(7);
+  }
   if (
     normalized === "localhost" ||
     normalized === "127.0.0.1" ||
     normalized === "0.0.0.0" ||
     normalized === "::1" ||
     normalized === "::" ||
+    normalized.startsWith("0.") ||
     normalized.startsWith("127.") ||
     normalized.startsWith("169.254.") ||
     normalized.startsWith("fe80:") ||
     normalized.startsWith("fc00:") ||
     normalized.startsWith("fd00:") ||
-    normalized.startsWith("::ffff:127.") ||
-    normalized.startsWith("::ffff:10.") ||
-    normalized.startsWith("::ffff:192.168.") ||
-    normalized.startsWith("::ffff:169.254.") ||
     normalized.endsWith(".local") ||
     normalized.endsWith(".internal")
   ) {
@@ -43,6 +43,8 @@ export function isPrivateIpOrLocalhost(hostname: string): boolean {
   }
   // Reject integer / hex / octal IP representations (e.g. 2130706433, 0x7f000001)
   if (/^(0x[0-9a-f]+|\d+)$/i.test(normalized)) return true;
+  // Reject hex IPv4-mapped IPv6 forms (e.g. ::ffff:7f00:1)
+  if (/^::ffff:/i.test(hostname.trim().replace(/^\[|\]$/g, ""))) return true;
   // Check private IPv4 ranges (10.x.x.x, 192.168.x.x, 172.16-31.x.x, 100.64-127.x.x)
   if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(normalized)) return true;
   if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(normalized)) return true;
@@ -54,9 +56,10 @@ export function isPrivateIpOrLocalhost(hostname: string): boolean {
 async function resolvesToPrivateIp(hostname: string): Promise<boolean> {
   try {
     const records = await dns.lookup(hostname, { all: true, verbatim: true });
+    if (records.length === 0) return true;
     return records.some((record) => isPrivateIpOrLocalhost(record.address));
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -191,8 +194,28 @@ export async function GET(request: Request) {
       return NextResponse.json(nonHtmlFallback);
     }
 
-    const html = await res.text();
-    const truncatedHtml = html.slice(0, 150_000); // Only inspect first 150KB
+    const MAX_PREVIEW_BYTES = 150_000;
+    let truncatedHtml = "";
+    if (res.body) {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let totalBytes = 0;
+      try {
+        while (totalBytes < MAX_PREVIEW_BYTES) {
+          const { done, value } = await reader.read();
+          if (done || !value) break;
+          const remaining = MAX_PREVIEW_BYTES - totalBytes;
+          const chunk = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+          truncatedHtml += decoder.decode(chunk, { stream: true });
+          totalBytes += chunk.byteLength;
+        }
+        truncatedHtml += decoder.decode();
+      } finally {
+        await reader.cancel().catch(() => {});
+      }
+    } else {
+      truncatedHtml = (await res.text()).slice(0, MAX_PREVIEW_BYTES);
+    }
 
     const domain = parsedUrl.hostname.replace(/^www\./, "");
     const title = extractTitle(truncatedHtml);
@@ -211,6 +234,10 @@ export async function GET(request: Request) {
       favicon,
     };
 
+    if (previewCache.size >= 500) {
+      const oldestKey = previewCache.keys().next().value;
+      if (oldestKey) previewCache.delete(oldestKey);
+    }
     previewCache.set(cacheKey, { data, expiresAt: Date.now() + CACHE_TTL_MS });
 
     return NextResponse.json(data, {

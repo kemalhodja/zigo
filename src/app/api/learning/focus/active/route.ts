@@ -1,13 +1,18 @@
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
+import { getCurrentProfile } from "@/lib/domain/profiles";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const profile = await getCurrentProfile(supabase);
 
-    if (!user) {
+    if (!profile) {
+      return Response.json(null);
+    }
+
+    const isAdmin = await tryIsCurrentUserPlatformAdmin(supabase);
+    if (!isAdmin && profile.role !== "student") {
       return Response.json(null);
     }
 

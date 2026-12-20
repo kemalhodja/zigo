@@ -68,13 +68,23 @@ export async function POST(req: NextRequest) {
         .limit(1)
         .maybeSingle(),
       parsed.data.postId
-        ? asUntyped(supabase)
-            .from("private_lesson_bids")
-            .select("id")
-            .eq("post_id", parsed.data.postId)
-            .eq("teacher_id", parsed.data.teacherId)
-            .limit(1)
-            .maybeSingle()
+        ? (async () => {
+            const { data: ownPost } = await asUntyped(supabase)
+              .from("private_lesson_posts")
+              .select("id")
+              .eq("id", parsed.data.postId)
+              .eq("author_id", profile.id)
+              .limit(1)
+              .maybeSingle();
+            if (!ownPost) return { data: null };
+            return asUntyped(supabase)
+              .from("private_lesson_bids")
+              .select("id")
+              .eq("post_id", parsed.data.postId)
+              .eq("teacher_id", parsed.data.teacherId)
+              .limit(1)
+              .maybeSingle();
+          })()
         : Promise.resolve({ data: null }),
     ]);
 

@@ -4,7 +4,15 @@ import { z } from "zod";
 import { requirePlatformAdmin } from "@/lib/domain/admin-auth";
 
 const broadcastSchema = z.object({
-  targetRole: z.enum(["all", "student", "teacher", "parent"]),
+  targetRole: z.enum([
+    "all",
+    "student",
+    "teacher",
+    "parent",
+    "education_institution",
+    "education_platform",
+    "publisher",
+  ]),
   title: z.string().trim().min(2).max(100),
   body: z.string().trim().min(5).max(1000),
 });

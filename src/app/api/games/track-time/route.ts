@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
+import { turkeyHourAndDate } from "@/lib/domain/game-limits";
 import { getUserSubscription } from "@/lib/domain/subscription";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-
-function turkeyDateString() {
-  return new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().split("T")[0];
-}
 
 /**
  * POST /api/games/track-time
@@ -58,7 +55,7 @@ export async function POST(request: Request) {
     }
 
     const safeSeconds = Math.min(Math.floor(playedSeconds), 900);
-    const todayTR = turkeyDateString();
+    const { todayTR } = turkeyHourAndDate();
 
     const { error: rpcError } = await (admin as unknown as {
       rpc: (

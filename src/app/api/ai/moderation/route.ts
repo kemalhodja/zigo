@@ -101,6 +101,9 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("AI Moderation Route Error:", error);
-    return NextResponse.json({ safe: true, provider: "error_fallback" });
+    return NextResponse.json(
+      { safe: false, needsReview: true, reason: "moderation_error", provider: "error_fail_closed" },
+      { status: 503 },
+    );
   }
 }

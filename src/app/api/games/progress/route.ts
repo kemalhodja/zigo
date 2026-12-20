@@ -121,12 +121,12 @@ async function handlePost(req: NextRequest) {
       );
     }
     const { data: usageRow } = await looseFrom(supabase, "game_daily_usage")
-      .select("played_seconds")
+      .select("seconds_played")
       .eq("user_id", profile.id)
-      .eq("play_date", todayTR)
+      .eq("date", todayTR)
       .maybeSingle();
 
-    const usedSeconds = Number((usageRow as { played_seconds?: number | null } | null)?.played_seconds ?? 0);
+    const usedSeconds = Number((usageRow as { seconds_played?: number | null } | null)?.seconds_played ?? 0);
     if (usedSeconds >= limits.dailyLimitMinutes * 60) {
       return NextResponse.json(
         { error: "Günlük oyun süresi dolduğu için ilerleme kaydedilemedi." },
@@ -189,7 +189,10 @@ async function handlePost(req: NextRequest) {
     error = insertError;
   }
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("[GAME_PROGRESS_SAVE_ERROR]", error);
+    return NextResponse.json({ error: "Oyun ilerlemesi kaydedilemedi." }, { status: 500 });
+  }
 
   return NextResponse.json({ high_score: newHighScore, last_level: newLastLevel, total_plays: newTotalPlays });
 }

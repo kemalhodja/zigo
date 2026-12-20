@@ -35,6 +35,7 @@ export default async function StudyRoomsPage({ searchParams }: StudyRoomsPagePro
   let viewer: RoomViewer | null = null;
 
   if (hasSupabaseEnv()) {
+    let pendingRedirect: string | null = null;
     try {
       const supabase = await createClient();
       const profile = await getCurrentProfile(supabase);
@@ -42,42 +43,49 @@ export default async function StudyRoomsPage({ searchParams }: StudyRoomsPagePro
       if (profile) {
         const isAdmin = await tryIsCurrentUserPlatformAdmin(supabase);
         if (!isAdmin && profile.role !== "student") {
-          if (profile.role === "parent") redirect("/parent");
-          if (
+          if (profile.role === "parent") pendingRedirect = "/parent";
+          else if (
             profile.role === "teacher" ||
             profile.role === "education_institution" ||
             profile.role === "education_platform" ||
             profile.role === "publisher"
           ) {
-            redirect("/teacher");
+            pendingRedirect = "/teacher";
+          } else {
+            pendingRedirect = "/";
           }
-          redirect("/");
+        } else {
+          const rawAvatar = (profile as unknown as { avatar_url?: string | null }).avatar_url ?? null;
+          viewer = {
+            id: profile.id,
+            name: profile.full_name || "Öğrenci",
+            avatarUrl: rawAvatar,
+          };
         }
-        const rawAvatar = (profile as unknown as { avatar_url?: string | null }).avatar_url ?? null;
-        viewer = {
-          id: profile.id,
-          name: profile.full_name || "Öğrenci",
-          avatarUrl: rawAvatar,
-        };
       } else {
         const {
           data: { user },
         } = await supabase.auth.getUser();
         if (!user) {
-          redirect("/auth?next=/rooms");
+          pendingRedirect = "/auth?next=/rooms";
+        } else {
+          const metaName =
+            typeof user.user_metadata?.full_name === "string"
+              ? user.user_metadata.full_name
+              : user.email?.split("@")[0] || "Öğrenci";
+          viewer = {
+            id: user.id,
+            name: metaName,
+            avatarUrl: null,
+          };
         }
-        const metaName =
-          typeof user.user_metadata?.full_name === "string"
-            ? user.user_metadata.full_name
-            : user.email?.split("@")[0] || "Öğrenci";
-        viewer = {
-          id: user.id,
-          name: metaName,
-          avatarUrl: null,
-        };
       }
     } catch (err) {
       console.warn("StudyRoomsPage viewer fetch fallback:", err);
+    }
+
+    if (pendingRedirect) {
+      redirect(pendingRedirect);
     }
   }
 

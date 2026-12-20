@@ -23,17 +23,16 @@ export async function POST(request: Request) {
     const periodEndsAt = new Date(Date.now() + body.durationDays * 24 * 60 * 60 * 1000).toISOString();
 
     // 1. Insert into admin_billing_grants ledger
-    try {
-      await adminClient.from("admin_billing_grants").insert({
-        admin_id: auth.profile.id,
-        user_id: body.userId,
-        kind: "plus",
-        duration_days: body.durationDays,
-        note: body.note || `Admin tarafından +${body.durationDays} gün tanımlandı`,
-        period_ends_at: periodEndsAt,
-      });
-    } catch (e) {
-      console.warn("[ADMIN_GRANT_LEDGER_WARN]", e);
+    const { error: ledgerError } = await adminClient.from("admin_billing_grants").insert({
+      admin_id: auth.profile.id,
+      user_id: body.userId,
+      kind: "plus",
+      duration_days: body.durationDays,
+      note: body.note || `Admin tarafından +${body.durationDays} gün tanımlandı`,
+      period_ends_at: periodEndsAt,
+    });
+    if (ledgerError) {
+      console.error("[ADMIN_GRANT_LEDGER_ERROR]", ledgerError);
     }
 
     // 2. Update user premium flag

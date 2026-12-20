@@ -39,9 +39,23 @@ export const createSocialPostSchema = z.object({
   content: z.string().trim().max(4000).optional().nullable().or(z.literal("")),
   quizId: z.string().uuid().optional().nullable().or(z.literal("")),
   premiumPrepLabel: z.string().trim().min(3).max(120).optional().nullable().or(z.literal("")),
-  premiumPrepUrl: z.string().url().max(2048).optional().nullable().or(z.literal("")),
+  premiumPrepUrl: z
+    .string()
+    .url()
+    .max(2048)
+    .refine((u) => /^https?:\/\//i.test(u), { message: "URL http:// veya https:// ile başlamalıdır." })
+    .optional()
+    .nullable()
+    .or(z.literal("")),
   sponsoredLabel: z.string().trim().min(3).max(120).optional().nullable().or(z.literal("")),
-  sponsoredTargetUrl: z.string().url().max(2048).optional().nullable().or(z.literal("")),
+  sponsoredTargetUrl: z
+    .string()
+    .url()
+    .max(2048)
+    .refine((u) => /^https?:\/\//i.test(u), { message: "URL http:// veya https:// ile başlamalıdır." })
+    .optional()
+    .nullable()
+    .or(z.literal("")),
   externalUrl: z.preprocess(
     (val) => {
       if (typeof val !== "string" || !val.trim()) return null;

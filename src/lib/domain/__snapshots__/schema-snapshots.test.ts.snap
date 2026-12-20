@@ -87,7 +87,6 @@ exports[`domain schema snapshots > matches social post schema snapshot 1`] = `
 {
   "areaId": 1,
   "caption": "Kesirler dersi",
-  "externalUrl": null,
   "followersOnly": false,
   "followersOnlyComments": false,
   "isReel": true,

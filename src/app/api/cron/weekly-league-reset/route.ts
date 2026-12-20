@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { isAuthorizedCronRequest } from "@/lib/server/cron-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { asUntyped } from "@/lib/supabase/helpers";
 
@@ -13,11 +14,9 @@ export const dynamic = "force-dynamic";
  */
 async function handleLeagueReset(request: Request) {
   try {
-    const authHeader = request.headers.get("authorization");
-    const cronSecret = process.env.CRON_SECRET?.trim();
-
-    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = isAuthorizedCronRequest(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
     const admin = createAdminClient();
@@ -35,7 +34,7 @@ async function handleLeagueReset(request: Request) {
     const { error: promoError } = await asUntyped(admin).rpc("process_weekly_promotions_relegations");
     if (promoError) {
       console.error("[CRON] process_weekly_promotions_relegations error:", promoError);
-      return NextResponse.json({ error: promoError.message }, { status: 500 });
+      return NextResponse.json({ error: "Haftalık lig terfi/küme düşme işlemi başarısız oldu." }, { status: 500 });
     }
 
     return NextResponse.json({
@@ -44,8 +43,8 @@ async function handleLeagueReset(request: Request) {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Bilinmeyen hata";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[CRON] weekly-league-reset unexpected error:", error);
+    return NextResponse.json({ error: "Haftalık lig sıfırlama işlemi başarısız oldu." }, { status: 500 });
   }
 }
 

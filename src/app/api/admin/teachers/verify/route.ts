@@ -25,6 +25,6 @@ export async function POST(request: Request) {
       : error instanceof Error
         ? error.message
         : "Teacher verification failed.";
-    return NextResponse.json({ error: message, fullError: error }, { status: 400 });
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }

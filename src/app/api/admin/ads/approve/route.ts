@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 import { requirePlatformAdmin } from "@/lib/domain/admin-auth";
 import { createAdminClient, hasServiceRoleEnv } from "@/lib/supabase/admin";
+
+const approveAdSchema = z.object({
+  postId: z.string().uuid(),
+  action: z.enum(["approve", "reject"]),
+  rejectReason: z.string().trim().max(500).optional(),
+});
 
 export async function POST(request: Request) {
   try {
@@ -10,15 +17,11 @@ export async function POST(request: Request) {
     
     const dbClient = (hasServiceRoleEnv() ? createAdminClient() : null) ?? auth.supabase;
 
-    const body = (await request.json().catch(() => ({}))) as {
-      postId?: string;
-      action?: "approve" | "reject";
-      rejectReason?: string;
-    };
-
-    if (!body.postId || !body.action) {
-      return NextResponse.json({ error: "Eksik parametre" }, { status: 400 });
+    const parsed = approveAdSchema.safeParse(await request.json().catch(() => ({})));
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Geçersiz parametre" }, { status: 400 });
     }
+    const body = parsed.data;
 
     const newStatus = body.action === "approve" ? "active" : "rejected";
 
@@ -42,9 +45,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Sunucu hatası" },
-      { status: 500 },
-    );
+    console.error("[ADMIN_ADS_APPROVE_ERROR]", err);
+    return NextResponse.json({ error: "Sunucu hatası" }, { status: 500 });
   }
 }

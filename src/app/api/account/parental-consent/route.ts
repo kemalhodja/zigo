@@ -7,6 +7,7 @@ import {
   getParentalConsentStatus,
 } from "@/lib/domain/parental-consent";
 import { getCurrentProfile } from "@/lib/domain/profiles";
+import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -40,6 +41,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Ebeveyn onam talebi yalnızca öğrenci hesapları için oluşturulabilir." }, { status: 403 });
     }
 
+    const rl = await checkRateLimitAsync(`parental-consent:${profile.id}`, 5, 60 * 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Çok fazla onam talebi gönderdiniz. Lütfen daha sonra tekrar deneyin." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } },
+      );
+    }
+
     const admin = createAdminClient();
     if (!admin) {
       return NextResponse.json({ error: "Sunucu yapılandırması eksik." }, { status: 503 });
@@ -54,13 +63,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    // The raw token is shown once so the student can hand the consent link to
-    // their parent. Only its hash is persisted.
+    // Never return the raw approval token to the student to prevent self-approval.
     return NextResponse.json({
       data: {
         status: "pending",
         parentEmail: result.parentEmail,
-        consentUrl: `/legal/parental-consent?token=${result.token}`,
       },
     });
   } catch (error) {

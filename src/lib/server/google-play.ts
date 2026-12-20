@@ -183,8 +183,7 @@ export async function verifyGooglePlaySubscription(
           const state = v2Data.subscriptionState;
           const isActive =
             state === "SUBSCRIPTION_STATE_ACTIVE" ||
-            state === "SUBSCRIPTION_STATE_IN_GRACE_PERIOD" ||
-            state === "SUBSCRIPTION_STATE_PENDING";
+            state === "SUBSCRIPTION_STATE_IN_GRACE_PERIOD";
 
           let expiryIso: string | undefined;
           let expiryMs: number | undefined;

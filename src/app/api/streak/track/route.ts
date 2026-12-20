@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import { createAdminClient, hasServiceRoleEnv } from "@/lib/supabase/admin";
+import { asUntyped } from "@/lib/supabase/helpers";
 import { createClient } from "@/lib/supabase/server";
 
 function formatIstanbulDate(date: Date): string {
@@ -40,12 +41,42 @@ export async function POST() {
     });
   }
 
-  const nextStreak = lastActiveDate === yesterday ? currentStreak + 1 : 1;
   const pointsAwarded = 10;
+  const adminDb = hasServiceRoleEnv() ? createAdminClient() : null;
+
+  if (adminDb) {
+    const { data: rpcData, error: rpcError } = await asUntyped(adminDb).rpc(
+      "track_daily_streak_atomic",
+      {
+        p_user_id: profile.id,
+        p_today: today,
+        p_yesterday: yesterday,
+        p_bonus_points: pointsAwarded,
+      },
+    );
+
+    if (rpcError) {
+      console.error("[STREAK_ATOMIC_RPC_ERROR]", rpcError.message);
+      return NextResponse.json({ error: "Seri güncellenemedi." }, { status: 500 });
+    }
+
+    const row = (Array.isArray(rpcData) ? rpcData[0] : rpcData) as {
+      streak_count?: number;
+      awarded?: boolean;
+    } | null;
+
+    return NextResponse.json({
+      success: true,
+      streakIncreased: Boolean(row?.awarded),
+      streak: row?.streak_count ?? currentStreak,
+      pointsAwarded: row?.awarded ? pointsAwarded : 0,
+    });
+  }
+
+  const nextStreak = lastActiveDate === yesterday ? currentStreak + 1 : 1;
   const nextPoints = (profile.total_points ?? 0) + pointsAwarded;
 
-  const db = (hasServiceRoleEnv() ? createAdminClient() : null) ?? supabase;
-  const { error } = await db
+  const { error } = await supabase
     .from("users")
     .update({
       streak_days: nextStreak,

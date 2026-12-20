@@ -14,7 +14,9 @@ import { findPlanGroup } from "@/lib/domain/subscription-plans";
 import { getServerLocale } from "@/lib/i18n/server";
 import { captureServerEvent } from "@/lib/server/analytics";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { untypedFrom } from "@/lib/supabase/untyped-tables";
 
 const paytrCheckoutSchema = z.object({
   planId: z.string().trim().min(3).max(80).optional(),
@@ -181,6 +183,24 @@ export async function POST(request: Request) {
         { error: paytrData.reason || "PayTR ödeme oturumu başlatılamadı." },
         { status: 502 },
       );
+    }
+
+    const adminDb = createAdminClient();
+    if (adminDb) {
+      const { error: orderErr } = await untypedFrom(adminDb, "paytr_orders").insert({
+        merchant_oid: merchantOid,
+        user_id: profile.id,
+        plan_id: planId,
+        expected_amount_kurus: paymentAmountKurus,
+        status: "pending",
+      });
+      if (orderErr) {
+        console.error("[PAYTR_ORDER_INSERT_ERROR]", orderErr.message);
+        return NextResponse.json(
+          { error: "Ödeme siparişi kaydedilemedi. Lütfen tekrar deneyin." },
+          { status: 500 },
+        );
+      }
     }
 
     void captureServerEvent(profile.id, "checkout_started", {

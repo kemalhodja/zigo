@@ -1,14 +1,19 @@
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { assertSafeStudentTextAsync } from "@/lib/domain/moderation";
+import { getCurrentProfile } from "@/lib/domain/profiles";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const profile = await getCurrentProfile(supabase);
 
-  if (!user) {
+  if (!profile) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const isAdmin = await tryIsCurrentUserPlatformAdmin(supabase);
+  if (!isAdmin && profile.role !== "student") {
+    return Response.json({ error: "Çalışma anı paylaşımı yalnızca öğrenci hesapları içindir." }, { status: 403 });
   }
 
   const body = await request.json();
@@ -20,7 +25,11 @@ export async function POST(request: Request) {
   }
 
   if (caption && typeof caption === "string") {
-    await assertSafeStudentTextAsync(caption);
+    try {
+      await assertSafeStudentTextAsync(caption);
+    } catch {
+      return Response.json({ error: "Lütfen uygun bir açıklama girin." }, { status: 400 });
+    }
   }
 
   const { data, error } = await supabase.rpc("share_study_moment", {
@@ -29,7 +38,8 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    return Response.json({ error: error.message }, { status: 400 });
+    console.error("[FOCUS_SHARE_RPC_ERROR]", error.message);
+    return Response.json({ error: "Çalışma anı paylaşılamadı." }, { status: 400 });
   }
 
   return Response.json(data);

@@ -67,8 +67,8 @@ export function calculateDynamicPrice(
       trialDaysRemaining = Math.max(0, trialDays - diffDays);
     }
   } else {
-    isWithinTrialWindow = true;
-    trialDaysRemaining = trialDays;
+    isWithinTrialWindow = false;
+    trialDaysRemaining = 0;
   }
 
   const discountPercent = isWithinTrialWindow ? EARLY_BIRD_DISCOUNT_PERCENT : STANDARD_DISCOUNT_PERCENT;

@@ -172,44 +172,45 @@ export async function reviewBankTransferRequest(
 
     if (reqData.plan_id.startsWith("sponsor-") || reqData.plan_id.includes("sponsor")) {
       const days: SponsorPackageDuration = reqData.plan_id.includes("30") ? 30 : 7;
-      try {
-        const { data: userProfile } = await db.from("users").select("id, full_name").eq("id", reqData.user_id).single();
-        if (userProfile) {
-          await activateSponsorBoost(db, {
-            userId: userProfile.id,
-            fullName: userProfile.full_name || "Sponsor",
-            packageDays: days,
-            priceTry: reqData.amount_try,
-          });
-        }
-      } catch (err) {
-        console.warn("reviewBankTransferRequest sponsor boost notice:", err);
+      const { data: userProfile, error: userFetchErr } = await db
+        .from("users")
+        .select("id, full_name")
+        .eq("id", reqData.user_id)
+        .single();
+      if (userFetchErr || !userProfile) {
+        throw new Error(`Sponsor kullanıcı profili bulunamadı: ${userFetchErr?.message ?? reqData.user_id}`);
       }
+      await activateSponsorBoost(db, {
+        userId: userProfile.id,
+        fullName: userProfile.full_name || "Sponsor",
+        packageDays: days,
+        priceTry: reqData.amount_try,
+      });
     } else {
-      try {
-        await (db.from("users") as unknown as {
-          update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<unknown> };
-        })
-          .update({ is_premium: true, ad_free_until: periodEndIso })
-          .eq("id", reqData.user_id);
-      } catch (err) {
-        console.warn("reviewBankTransferRequest users update notice:", err);
+      const { error: usersErr } = await (db.from("users") as unknown as {
+        update: (data: Record<string, unknown>) => {
+          eq: (col: string, val: string) => Promise<{ error: { message: string } | null }>;
+        };
+      })
+        .update({ is_premium: true, ad_free_until: periodEndIso })
+        .eq("id", reqData.user_id);
+      if (usersErr) {
+        throw new Error(`Havale onayı kullanıcı güncellemesi başarısız: ${usersErr.message}`);
       }
 
-      try {
-        await (db.from("user_subscriptions") as unknown as {
-          upsert: (data: Record<string, unknown>, opts: { onConflict: string }) => Promise<{ error: { message: string } | null }>;
-        }).upsert(
-          {
-            user_id: reqData.user_id,
-            tier: "zigo_plus",
-            current_period_end: periodEndIso,
-            updated_at: now.toISOString(),
-          },
-          { onConflict: "user_id" },
-        );
-      } catch (err) {
-        console.warn("reviewBankTransferRequest user_subscriptions notice:", err);
+      const { error: subErr } = await (db.from("user_subscriptions") as unknown as {
+        upsert: (data: Record<string, unknown>, opts: { onConflict: string }) => Promise<{ error: { message: string } | null }>;
+      }).upsert(
+        {
+          user_id: reqData.user_id,
+          tier: "zigo_plus",
+          current_period_end: periodEndIso,
+          updated_at: now.toISOString(),
+        },
+        { onConflict: "user_id" },
+      );
+      if (subErr) {
+        throw new Error(`Havale onayı abonelik kaydı başarısız: ${subErr.message}`);
       }
     }
   }
