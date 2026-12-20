@@ -62,6 +62,9 @@ const ALLOWED_ADMIN_IMPORTS = new Set([
   "src/lib/domain/game-limits-server.ts",
   "src/app/api/family/student-link/route.ts",
   "src/app/api/streak/track/route.ts",
+  "src/app/api/ads/sponsor-checkout/route.ts",
+  "src/app/api/billing/paytr/callback/route.ts",
+  "src/app/api/billing/paytr/checkout/route.ts",
 ]);
 
 const ALLOWED_SERVICE_ROLE_MENTIONS = new Set([
