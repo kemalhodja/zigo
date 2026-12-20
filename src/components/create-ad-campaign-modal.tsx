@@ -3,12 +3,19 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
+import { GOOGLE_PLAY_STORE_URL } from "@/lib/app-links";
 import { compressImage } from "@/lib/client/compress-image";
+import {
+  isGooglePlayBillingAvailable,
+  purchaseGooglePlaySubscription,
+} from "@/lib/client/google-play-billing";
 import { getDistrictsForCity } from "@/lib/domain/turkey-cities-districts";
 import { getMediaPlaybackUrl } from "@/lib/domain/video-delivery";
 import {
   formatSponsorPriceTry,
+  getSponsorGooglePlayProductId,
   getSponsorPricingOptions,
+  resolveSponsorCategory,
   type SponsorPackageDuration,
 } from "@/lib/domain/sponsored-pricing";
 import { useMessages } from "@/lib/i18n/locale-context";
@@ -24,27 +31,6 @@ const TURKEY_CITIES = [
   "Trabzon", "Tunceli", "Şanlıurfa", "Uşak", "Van", "Yozgat", "Zonguldak", "Aksaray", "Bayburt", "Karaman",
   "Kırıkkale", "Batman", "Şırnak", "Bartın", "Ardahan", "Iğdır", "Yalova", "Karabük", "Kilis", "Osmaniye", "Düzce"
 ];
-
-type BankAccount = {
-  id: string;
-  label: string | null;
-  iban: string;
-  accountName: string;
-  bankName: string | null;
-  branchName: string | null;
-  accountNumber: string | null;
-};
-
-type BankTransferResponseData = {
-  requestId: string;
-  referenceCode: string;
-  amountTry: number;
-  packageDays: number;
-  packageLabel: string;
-  banks: BankAccount[];
-  existingReceipt?: string | null;
-  message?: string;
-};
 
 type CreateAdCampaignModalProps = {
   existingPostId?: string;
@@ -79,11 +65,12 @@ export function CreateAdCampaignModal({
   const [selectedDays, setSelectedDays] = useState<SponsorPackageDuration>(7);
   const selectedPricingOption = pricingOptions.find((o) => o.days === selectedDays) ?? pricingOptions[0];
 
-  // Bank transfer state
-  const [bankTransferData, setBankTransferData] = useState<BankTransferResponseData | null>(null);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
-  const [receiptSuccess, setReceiptSuccess] = useState(false);
+  // Google Play payment state
+  const [googlePlayNotice, setGooglePlayNotice] = useState<{
+    productId: string;
+    packageDays: number;
+    amountTry: number;
+  } | null>(null);
 
   // Mobile navigation tab between form editing and live preview
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
@@ -255,41 +242,6 @@ export function CreateAdCampaignModal({
     }
   }
 
-  function copyToClipboard(text: string, fieldId: string) {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).catch(() => {});
-    } else if (typeof document !== "undefined") {
-      const t = document.createElement("textarea");
-      t.value = text;
-      document.body.appendChild(t);
-      t.select();
-      document.execCommand("copy");
-      document.body.removeChild(t);
-    }
-    setCopiedField(fieldId);
-    setTimeout(() => setCopiedField(null), 2500);
-  }
-
-  async function handleReceiptUpload(file: File) {
-    if (!bankTransferData?.requestId) return;
-    setIsUploadingReceipt(true);
-    setError(null);
-    try {
-      const compressed = file.type.startsWith("image/") ? await compressImage(file, 1600, 0.85) : file;
-      const formData = new FormData();
-      formData.append("requestId", bankTransferData.requestId);
-      formData.append("file", compressed);
-      const res = await fetch("/api/billing/bank-transfer/receipt", { method: "POST", body: formData });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || "Dekont yüklenemedi.");
-      setReceiptSuccess(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Dekont yükleme hatası.");
-    } finally {
-      setIsUploadingReceipt(false);
-    }
-  }
-
   // Active media URL for preview (prefers instant local blob URL then uploaded URL)
   const activePreviewMediaUrl = localPreviewUrl || mediaUrl;
 
@@ -387,26 +339,54 @@ export function CreateAdCampaignModal({
         throw new Error(adJson.error || "Reklam oluşturulamadı");
       }
 
-      // 2. Create bank transfer request for payment
+      // 2. Complete Google Play payment (or dev bypass)
+      const category = resolveSponsorCategory(profile);
+      const expectedProductId = getSponsorGooglePlayProductId(category, selectedDays);
+
+      let purchasePayload: {
+        packageDays: SponsorPackageDuration;
+        headline?: string;
+        purchaseToken?: string;
+        productId?: string;
+        packageName?: string;
+      } = {
+        packageDays: selectedDays,
+        headline: title.trim() || undefined,
+      };
+
+      if (isGooglePlayBillingAvailable()) {
+        const purchase = await purchaseGooglePlaySubscription({
+          productId: expectedProductId,
+          planId: expectedProductId,
+        });
+        purchasePayload = {
+          ...purchasePayload,
+          purchaseToken: purchase.purchaseToken,
+          productId: purchase.productId || expectedProductId,
+          packageName: purchase.packageName ?? undefined,
+        };
+      }
+
       const checkoutRes = await fetch("/api/ads/sponsor-checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packageDays: selectedDays }),
+        body: JSON.stringify(purchasePayload),
       });
 
       const checkoutJson = await checkoutRes.json().catch(() => ({}));
 
       if (!checkoutRes.ok) {
-        throw new Error(checkoutJson.error || "Havale talebi oluşturulamadı.");
+        if (checkoutJson.code === "GOOGLE_PLAY_REQUIRED") {
+          setGooglePlayNotice({
+            productId: checkoutJson.data?.productId || expectedProductId,
+            packageDays: selectedDays,
+            amountTry: checkoutJson.data?.amountTry ?? selectedPricingOption?.priceTry ?? 1000,
+          });
+          return;
+        }
+        throw new Error(checkoutJson.error || "Google Play ödemesi tamamlanamadı.");
       }
 
-      if (checkoutJson.data?.mode === "bank_transfer") {
-        setBankTransferData(checkoutJson.data as BankTransferResponseData);
-        if (checkoutJson.data.existingReceipt) setReceiptSuccess(true);
-        return;
-      }
-
-      // dev bypass
       setSuccess(true);
       setTimeout(() => {
         setIsOpen(false);
@@ -477,8 +457,42 @@ export function CreateAdCampaignModal({
                 <span className="text-4xl">🎉</span>
                 <h3 className="mt-3 text-lg font-black text-emerald-200">Reklamınız Başarıyla İncelemeye Gönderildi!</h3>
                 <p className="mt-1 text-sm font-semibold text-emerald-100/80">
-                  Tebrikler! Reklamınız yöneticilerimiz tarafından onaylandıktan sonra hedef kitlenizin akışında görünmeye başlayacaktır.
+                  Tebrikler! Reklamınız Google Play ödemenizle alındı ve yönetici onayının ardından akışta yayınlanacaktır.
                 </p>
+              </div>
+            ) : googlePlayNotice ? (
+              <div className="my-6 rounded-2xl border border-emerald-500/40 bg-slate-950 p-6 text-center space-y-4">
+                <span className="text-4xl">🤖</span>
+                <h3 className="text-lg font-black text-white">Google Play ile Ödeme Gerekli</h3>
+                <p className="text-xs leading-6 text-slate-300 max-w-md mx-auto">
+                  Reklam taslağınız kaydedildi. Sponsorlu reklam ödemeleri şu anda yalnızca{" "}
+                  <strong className="text-emerald-300">Zigo Android uygulamasında Google Play</strong> üzerinden yapılmaktadır.
+                  Web ve iOS ödemeleri yakında eklenecektir.
+                </p>
+                <div className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold text-amber-300">
+                  <span>{googlePlayNotice.packageDays} Günlük Paket</span>
+                  <span>·</span>
+                  <span>{formatSponsorPriceTry(googlePlayNotice.amountTry)}</span>
+                </div>
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => window.open(GOOGLE_PLAY_STORE_URL, "_blank", "noopener,noreferrer")}
+                    className="tap-scale rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-black text-slate-950 shadow-md hover:bg-emerald-400"
+                  >
+                    Google Play&apos;de Zigo&apos;yu Aç
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGooglePlayNotice(null);
+                      setIsOpen(false);
+                    }}
+                    className="rounded-xl bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-slate-700"
+                  >
+                    Kapat
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="mt-4 grid gap-4 lg:grid-cols-12 lg:gap-6">
@@ -879,7 +893,7 @@ export function CreateAdCampaignModal({
                       disabled={isSubmitting || isUploading}
                       className="tap-scale rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-6 py-2.5 text-xs font-black text-slate-950 shadow-md hover:brightness-105 disabled:opacity-60"
                     >
-                      {isSubmitting ? "İlerleniyor..." : "Ödeme Adımına Geç 💳"}
+                      {isSubmitting ? "İşleniyor..." : "Google Play ile Öde & Yayınla 🤖"}
                     </button>
                   </div>
                 </form>

@@ -1,10 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
-import { compressImage } from "@/lib/client/compress-image";
+import { GOOGLE_PLAY_STORE_URL } from "@/lib/app-links";
+import {
+  isGooglePlayBillingAvailable,
+  purchaseGooglePlaySubscription,
+} from "@/lib/client/google-play-billing";
 import { isEducationOrganizationType } from "@/lib/domain/education-organization";
 import {
   buildSponsorSalesWhatsAppUrl,
@@ -12,32 +15,12 @@ import {
 } from "@/lib/domain/organization-sales";
 import {
   formatSponsorPriceTry,
+  getSponsorGooglePlayProductId,
   getSponsorPricingOptions,
   resolveSponsorCategory,
   type SponsorPackageDuration,
 } from "@/lib/domain/sponsored-pricing";
 import { useMessages } from "@/lib/i18n/locale-context";
-
-type BankAccount = {
-  id: string;
-  label: string | null;
-  iban: string;
-  accountName: string;
-  bankName: string | null;
-  branchName: string | null;
-  accountNumber: string | null;
-};
-
-type BankTransferResponseData = {
-  requestId: string;
-  referenceCode: string;
-  amountTry: number;
-  packageDays: number;
-  packageLabel: string;
-  banks: BankAccount[];
-  existingReceipt?: string | null;
-  message?: string;
-};
 
 type ProfileAdvertiseModalProps = {
   profile: {
@@ -60,11 +43,7 @@ export function ProfileAdvertiseModal({ profile, isOwner, triggerClassName }: Pr
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Bank Transfer / EFT flow state
-  const [bankTransferData, setBankTransferData] = useState<BankTransferResponseData | null>(null);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
-  const [receiptSuccess, setReceiptSuccess] = useState(false);
+  const [googlePlayNotice, setGooglePlayNotice] = useState(false);
 
   const organizationType =
     profile && isEducationOrganizationType(profile.organization_type)
@@ -115,70 +94,42 @@ export function ProfileAdvertiseModal({ profile, isOwner, triggerClassName }: Pr
           : "🏫 Eğitim Kurumu"
         : "🎓 Bireysel Öğretmen";
 
-  function copyToClipboard(text: string, fieldId: string) {
-    if (typeof navigator !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(10);
-    }
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).catch(() => {});
-    } else if (typeof document !== "undefined") {
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-    }
-    setCopiedField(fieldId);
-    setTimeout(() => setCopiedField(null), 2500);
-  }
-
-  async function handleReceiptUpload(file: File) {
-    if (!bankTransferData?.requestId) return;
-    setIsUploadingReceipt(true);
-    setError(null);
-    try {
-      const compressed = file.type.startsWith("image/")
-        ? await compressImage(file, 1600, 0.85)
-        : file;
-
-      const formData = new FormData();
-      formData.append("requestId", bankTransferData.requestId);
-      formData.append("file", compressed);
-
-      const res = await fetch("/api/billing/bank-transfer/receipt", {
-        method: "POST",
-        body: formData,
-      });
-
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(json.error || "Dekont yüklenemedi.");
-      }
-      setReceiptSuccess(true);
-      if (typeof navigator !== "undefined" && navigator.vibrate) {
-        navigator.vibrate([20, 50, 20]);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Dekont yükleme hatası.");
-    } finally {
-      setIsUploadingReceipt(false);
-    }
-  }
-
   async function handleActivate() {
     setIsLoading(true);
     setError(null);
     setSuccessMsg(null);
+    setGooglePlayNotice(false);
 
     try {
+      const expectedProductId = getSponsorGooglePlayProductId(category, selectedDays);
+      let payload: {
+        packageDays: SponsorPackageDuration;
+        headline?: string;
+        purchaseToken?: string;
+        productId?: string;
+        packageName?: string;
+      } = {
+        packageDays: selectedDays,
+        headline: headline.trim() || undefined,
+      };
+
+      if (isGooglePlayBillingAvailable()) {
+        const purchase = await purchaseGooglePlaySubscription({
+          productId: expectedProductId,
+          planId: expectedProductId,
+        });
+        payload = {
+          ...payload,
+          purchaseToken: purchase.purchaseToken,
+          productId: purchase.productId || expectedProductId,
+          packageName: purchase.packageName ?? undefined,
+        };
+      }
+
       const res = await fetch("/api/ads/sponsor-checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          packageDays: selectedDays,
-          headline: headline.trim() || undefined,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const json = await res.json().catch(() => ({}));
@@ -190,24 +141,11 @@ export function ProfileAdvertiseModal({ profile, isOwner, triggerClassName }: Pr
           setIsLoading(false);
           return;
         }
-        throw new Error(json.error || b.sponsorActivateFailed);
-      }
-
-      if (json.data?.mode === "dev_bypass") {
-        setSuccessMsg(json.data?.message || b.sponsorActivated);
-        setTimeout(() => {
-          setIsOpen(false);
-          router.refresh();
-        }, 2000);
-        return;
-      }
-
-      if (json.data?.mode === "bank_transfer") {
-        setBankTransferData(json.data as BankTransferResponseData);
-        if (json.data.existingReceipt) {
-          setReceiptSuccess(true);
+        if (json.code === "GOOGLE_PLAY_REQUIRED") {
+          setGooglePlayNotice(true);
+          return;
         }
-        return;
+        throw new Error(json.error || b.sponsorActivateFailed);
       }
 
       setSuccessMsg(json.data?.message || b.sponsorActivated);
@@ -246,11 +184,11 @@ export function ProfileAdvertiseModal({ profile, isOwner, triggerClassName }: Pr
                   <span>{categoryBadge}</span>
                 </div>
                 <h3 className="text-xl font-black text-white md:text-2xl">
-                  {bankTransferData ? "🏦 Havale / EFT ile Reklam Ödemesi" : categoryTitle}
+                  {googlePlayNotice ? "🤖 Google Play ile Reklam Ödemesi" : categoryTitle}
                 </h3>
                 <p className="mt-1 text-sm text-slate-400">
-                  {bankTransferData
-                    ? "Lütfen transferi yaparken referans kodunu açıklama kısmına ekleyiniz."
+                  {googlePlayNotice
+                    ? "Sponsorlu reklam ödemeleri yalnızca Android uygulamasında Google Play üzerinden yapılır."
                     : hidePrices
                       ? b.sponsorSalesHint
                       : b.sponsorSelfHint.replace("{name}", profile.full_name || "")}
@@ -260,7 +198,7 @@ export function ProfileAdvertiseModal({ profile, isOwner, triggerClassName }: Pr
                 type="button"
                 onClick={() => {
                   setIsOpen(false);
-                  setBankTransferData(null);
+                  setGooglePlayNotice(false);
                 }}
                 className="rounded-full bg-slate-800 p-2 text-slate-400 transition hover:bg-slate-700 hover:text-white"
                 aria-label="Kapat"
@@ -283,158 +221,33 @@ export function ProfileAdvertiseModal({ profile, isOwner, triggerClassName }: Pr
               </div>
             ) : null}
 
-            {/* EFT / Havale Detay Ekranı */}
-            {bankTransferData ? (
-              <div className="space-y-5 animate-in fade-in zoom-in-95 duration-200">
-                {/* Tutar & Paket Kartı */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-orange-500/10 p-4">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
-                      Seçilen Reklam Paketi
-                    </span>
-                    <h4 className="text-base font-black text-white">{bankTransferData.packageLabel}</h4>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-xs font-bold text-slate-400">Transfer Tutarı</span>
-                    <div className="text-2xl font-black text-amber-300">
-                      {formatSponsorPriceTry(bankTransferData.amountTry)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Referans Kodu (Kritik) */}
-                <div className="rounded-2xl border-2 border-dashed border-amber-400/60 bg-amber-400/5 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[0.7rem] font-black uppercase tracking-wider text-amber-300">
-                        Transfer Açıklaması / Referans Kodu (Zorunlu)
-                      </span>
-                      <div className="mt-0.5 text-xl font-black tracking-wider text-white">
-                        {bankTransferData.referenceCode}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(bankTransferData.referenceCode, "ref")}
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-black transition ${
-                        copiedField === "ref"
-                          ? "bg-emerald-500 text-slate-950"
-                          : "bg-amber-400 text-slate-950 hover:bg-amber-300"
-                      }`}
-                    >
-                      {copiedField === "ref" ? "✓ Kopyalandı" : "📋 Kodu Kopyala"}
-                    </button>
-                  </div>
-                  <p className="mt-2 text-xs text-amber-200/90 leading-relaxed">
-                    ⚠️ Bankanızdan EFT/Havale/FAST gönderirken <strong>açıklama alanına sadece bu kodu</strong> yazınız. Bu sayede ödemeniz anında sistemle eşleşir.
-                  </p>
-                </div>
-
-                {/* Banka Hesapları */}
-                <div className="space-y-3">
-                  <h5 className="text-xs font-black uppercase tracking-wider text-slate-400">
-                    Banka Hesap Bilgileri
-                  </h5>
-                  {bankTransferData.banks.map((bAccount) => (
-                    <div
-                      key={bAccount.id}
-                      className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-amber-400">
-                          🏦 {bAccount.bankName || bAccount.label || "Banka"}
-                        </span>
-                        {bAccount.branchName ? (
-                          <span className="text-[0.7rem] text-slate-400">{bAccount.branchName}</span>
-                        ) : null}
-                      </div>
-                      <div>
-                        <span className="text-[0.68rem] uppercase font-semibold text-slate-500">Alıcı Adı</span>
-                        <div className="text-sm font-bold text-slate-200">{bAccount.accountName}</div>
-                      </div>
-                      <div>
-                        <span className="text-[0.68rem] uppercase font-semibold text-slate-500">IBAN</span>
-                        <div className="mt-1 flex items-center justify-between gap-2 rounded-xl bg-slate-900 px-3 py-2 border border-slate-800">
-                          <code className="text-xs font-mono font-bold text-emerald-400 break-all">
-                            {bAccount.iban}
-                          </code>
-                          <button
-                            type="button"
-                            onClick={() => copyToClipboard(bAccount.iban, bAccount.id)}
-                            className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                              copiedField === bAccount.id
-                                ? "bg-emerald-500 text-slate-950"
-                                : "bg-slate-800 text-slate-200 hover:bg-slate-700"
-                            }`}
-                          >
-                            {copiedField === bAccount.id ? "✓" : "Kopyala"}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Dekont Yükleme */}
-                <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h5 className="text-xs font-bold text-white">📎 Ödeme Dekontunu Yükleyin (Onay için gerekli)</h5>
-                      <p className="text-[0.7rem] text-slate-400">
-                        Ödemeyi yaptıktan sonra dekontunuzu yükleyin; dekont gönderildiğinde moderasyon onay merkezine iletilir.
-                      </p>
-                    </div>
-                  </div>
-
-                  {receiptSuccess ? (
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-300">
-                      ✓ Dekontunuz başarıyla yüklendi! Yönetici onayının ardından reklamınız aktif hale gelecektir.
-                    </div>
-                  ) : (
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700 active:scale-95">
-                      <span>{isUploadingReceipt ? "Yükleniyor..." : "📤 Dekont Seç (Görsel veya PDF)"}</span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,application/pdf"
-                        className="sr-only"
-                        disabled={isUploadingReceipt}
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) void handleReceiptUpload(f);
-                        }}
-                      />
-                    </label>
-                  )}
-                </div>
-
-                {/* Alt Aksiyonlar */}
-                <div className="flex flex-col-reverse gap-3 border-t border-slate-800 pt-4 sm:flex-row sm:justify-between">
+            {/* Google Play Platform Bilgilendirme Ekranı */}
+            {googlePlayNotice ? (
+              <div className="space-y-5 rounded-2xl border border-emerald-500/30 bg-slate-950/80 p-6 text-center animate-in fade-in zoom-in-95 duration-200">
+                <div className="text-4xl">🤖</div>
+                <h4 className="text-lg font-black text-white">
+                  Sponsorlu Reklam Ödemeleri Yalnızca Google Play&apos;de
+                </h4>
+                <p className="mx-auto max-w-md text-xs leading-6 text-slate-300">
+                  Tüm sponsorlu reklam ödemeleri güvenli faturalandırma için şu anda yalnızca{" "}
+                  <strong className="text-emerald-300">Zigo Android uygulaması (Google Play)</strong>{" "}
+                  üzerinden alınmaktadır. Web ve iOS ödemeleri yakında eklenecektir.
+                </p>
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => setBankTransferData(null)}
-                    className="rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                    onClick={() => window.open(GOOGLE_PLAY_STORE_URL, "_blank", "noopener,noreferrer")}
+                    className="rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-black text-slate-950 shadow-md hover:bg-emerald-400"
                   >
-                    ← Farklı Paket Seç
+                    Google Play&apos;de Zigo&apos;yu Aç
                   </button>
-
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href="/billing/havale"
-                      className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-200 transition hover:bg-slate-700"
-                    >
-                      Tüm Taleplerim ↗
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsOpen(false);
-                        setBankTransferData(null);
-                      }}
-                      className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-xs font-extrabold text-slate-950 transition hover:brightness-105"
-                    >
-                      Tamam, Ödemeyi Yapacağım
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setGooglePlayNotice(false)}
+                    className="rounded-xl bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-slate-700"
+                  >
+                    ← Paketlere Dön
+                  </button>
                 </div>
               </div>
             ) : (
@@ -591,7 +404,7 @@ export function ProfileAdvertiseModal({ profile, isOwner, triggerClassName }: Pr
                         </>
                       ) : (
                         <span>
-                          🏦 Havale / EFT ile Reklam Ver ({selectedOption ? formatSponsorPriceTry(selectedOption.priceTry) : ""})
+                          🤖 Google Play ile Reklam Ver ({selectedOption ? formatSponsorPriceTry(selectedOption.priceTry) : ""})
                         </span>
                       )}
                     </button>

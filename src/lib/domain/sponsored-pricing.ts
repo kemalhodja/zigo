@@ -132,3 +132,21 @@ export function formatSponsorPriceTry(priceTry: number): string {
     maximumFractionDigits: 0,
   }).format(priceTry);
 }
+
+export function getSponsorGooglePlayProductId(
+  category: SponsorCategoryType,
+  days: SponsorPackageDuration,
+): string {
+  return `zigo-sponsor-${category}-${days}d`;
+}
+
+export function isValidSponsorGooglePlayProduct(
+  productId: string | null | undefined,
+  category: SponsorCategoryType,
+  days: SponsorPackageDuration,
+): boolean {
+  if (!productId) return false;
+  const normalized = productId.trim().toLowerCase();
+  const expected = getSponsorGooglePlayProductId(category, days);
+  return normalized === expected || normalized.startsWith(`${expected}:`);
+}

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { getBankTransferAccounts } from "@/lib/domain/bank-transfer";
 import { canUseDevBillingBypass } from "@/lib/domain/billing";
 import {
   buildSponsorSalesWhatsAppUrl,
@@ -9,12 +8,26 @@ import {
 } from "@/lib/domain/organization-sales";
 import { getCurrentProfile, parseOrganizationType } from "@/lib/domain/profiles";
 import { activateSponsorBoost } from "@/lib/domain/sponsor-activation";
-import { getSponsorPricingOptions, resolveSponsorCategory } from "@/lib/domain/sponsored-pricing";
+import {
+  getSponsorGooglePlayProductId,
+  getSponsorPricingOptions,
+  isValidSponsorGooglePlayProduct,
+  resolveSponsorCategory,
+} from "@/lib/domain/sponsored-pricing";
+import {
+  isAllowedGooglePlayPackage,
+  resolveTargetPackageName,
+  verifyGooglePlaySubscription,
+} from "@/lib/server/google-play";
+import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 const sponsorCheckoutSchema = z.object({
   packageDays: z.union([z.literal(7), z.literal(30)]),
   headline: z.string().trim().min(3).max(120).optional(),
+  purchaseToken: z.string().trim().min(5).optional(),
+  productId: z.string().trim().min(3).max(80).optional(),
+  packageName: z.string().trim().min(3).optional(),
 });
 
 const ALLOWED_ROLES = new Set([
@@ -45,6 +58,17 @@ export async function POST(request: Request) {
       );
     }
 
+    const rateLimit = await checkRateLimitAsync(`sponsor-google-play:${profile.id}`, 15, 10 * 60_000);
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "Çok fazla sponsorluk doğrulama isteği gönderildi. Lütfen biraz bekleyin." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+        },
+      );
+    }
+
     const body = sponsorCheckoutSchema.parse(await request.json().catch(() => ({})));
     const options = getSponsorPricingOptions(profile);
     const selectedOption = options.find((opt) => opt.days === body.packageDays);
@@ -53,6 +77,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Geçersiz sponsorluk paketi süresi." }, { status: 400 });
     }
 
+    const category = resolveSponsorCategory(profile);
+    const expectedProductId = getSponsorGooglePlayProductId(category, body.packageDays);
     const organizationType = parseOrganizationType(profile.organization_type);
 
     if (canUseDevBillingBypass()) {
@@ -68,6 +94,7 @@ export async function POST(request: Request) {
         data: {
           success: true,
           mode: "dev_bypass",
+          productId: expectedProductId,
           packageDays: body.packageDays,
           priceTry: selectedOption.priceTry,
           expiresAt: result.expiresAt,
@@ -94,76 +121,71 @@ export async function POST(request: Request) {
       );
     }
 
-    // Reklam ödemeleri EFT / Havale ile yürütülür
-    const category = resolveSponsorCategory(profile);
-    const planId = `sponsor-${category}-${body.packageDays}d`;
-
-    // 1. Kullanıcının bekleyen talebi var mı kontrol et
-    const { data: existingPending } = await supabase
-      .from("bank_transfer_requests")
-      .select("*")
-      .eq("user_id", profile.id)
-      .eq("plan_id", planId)
-      .eq("status", "pending")
-      .maybeSingle();
-
-    let transferRequest = existingPending;
-
-    if (!transferRequest) {
-      const { data: rpcData, error: rpcErr } = await supabase.rpc("create_bank_transfer_request", {
-        p_plan_id: planId,
-        p_amount_try: selectedOption.priceTry,
-      });
-
-      if (rpcErr || !rpcData) {
-        // Fallback doğrudan insert
-        const refCode = `ZIGO-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
-        const { data: inserted, error: insertErr } = await supabase
-          .from("bank_transfer_requests")
-          .insert({
-            user_id: profile.id,
-            plan_id: planId,
-            amount_try: selectedOption.priceTry,
-            reference_code: refCode,
-          })
-          .select("*")
-          .single();
-
-        if (insertErr) throw insertErr;
-        transferRequest = inserted;
-      } else {
-        transferRequest = rpcData;
-      }
-    }
-
-    // 2. Banka hesap bilgilerini çek
-    let banks = getBankTransferAccounts();
-    if (banks.length === 0) {
-      banks = [
+    if (!body.purchaseToken) {
+      return NextResponse.json(
         {
-          id: "bank-slot-1",
-          iban: "TR33 0001 0000 0000 0000 0000 01",
-          accountName: "Zigo Medya ve Eğitim Teknolojileri A.Ş.",
-          label: "Ziraat Bankası",
-          bankName: "T.C. Ziraat Bankası A.Ş.",
-          branchName: "Kadıköy / İstanbul",
-          accountNumber: "8492019-5001",
+          error:
+            "Sponsorlu reklam ödemeleri yalnızca Android uygulamasında Google Play üzerinden yapılır. Web ve iOS ödemeleri yakında açılacaktır.",
+          code: "GOOGLE_PLAY_REQUIRED",
+          data: {
+            mode: "google_play_required",
+            productId: expectedProductId,
+            packageDays: body.packageDays,
+            packageLabel: selectedOption.label,
+            amountTry: selectedOption.priceTry,
+          },
         },
-      ];
+        { status: 400 },
+      );
     }
+
+    const token = body.purchaseToken.trim();
+    if (token.startsWith("sandbox_") || token.startsWith("dummy_") || token.startsWith("test_")) {
+      return NextResponse.json(
+        { error: "Geçersiz veya test amaçlı satın alma fişi/tokenı." },
+        { status: 400 },
+      );
+    }
+
+    if (body.packageName && !isAllowedGooglePlayPackage(body.packageName)) {
+      return NextResponse.json({ error: "Geçersiz Android paket adı." }, { status: 400 });
+    }
+
+    const resolvedProductId = body.productId || expectedProductId;
+    if (!isValidSponsorGooglePlayProduct(resolvedProductId, category, body.packageDays)) {
+      return NextResponse.json(
+        { error: "Satın alınan Google Play ürünü seçilen reklam paketiyle eşleşmiyor." },
+        { status: 400 },
+      );
+    }
+
+    const packageName = resolveTargetPackageName(body.packageName);
+    const verifiedPurchase = await verifyGooglePlaySubscription(token, resolvedProductId, packageName);
+    if (!verifiedPurchase.isValid) {
+      return NextResponse.json(
+        { error: "Google Play reklam ödemesi doğrulanamadı." },
+        { status: 400 },
+      );
+    }
+
+    const result = await activateSponsorBoost(supabase, {
+      userId: profile.id,
+      fullName: profile.full_name,
+      packageDays: body.packageDays,
+      headline: body.headline,
+      priceTry: selectedOption.priceTry,
+    });
 
     return NextResponse.json({
       data: {
         success: true,
-        mode: "bank_transfer",
-        requestId: transferRequest.id,
-        referenceCode: transferRequest.reference_code,
-        amountTry: selectedOption.priceTry,
+        mode: "google_play",
+        productId: resolvedProductId,
+        orderId: verifiedPurchase.orderId ?? null,
         packageDays: body.packageDays,
-        packageLabel: selectedOption.label,
-        banks,
-        existingReceipt: transferRequest.receipt_storage_path,
-        message: "Havale/EFT bilgileri hazırlandı. Ödemeyi yaptıktan sonra onay için dekont yükleyiniz.",
+        priceTry: selectedOption.priceTry,
+        expiresAt: result.expiresAt,
+        message: `${selectedOption.label} Google Play ödemenizle aktifleştirildi!`,
       },
     });
   } catch (error) {
