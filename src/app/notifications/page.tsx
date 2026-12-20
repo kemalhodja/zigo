@@ -6,7 +6,6 @@ import { FollowRequestActions } from "@/components/follow-request-actions";
 import { MarkNotificationsReadButton } from "@/components/mark-notifications-read-button";
 import { NotificationItemLink } from "@/components/notification-item-link";
 import { PushNotificationPanel } from "@/components/push-notification-panel";
-import { RealtimeNotificationsListener } from "@/components/realtime-notifications-listener";
 import { SocialAvatar } from "@/components/social-primitives";
 import { hasSupabaseEnv, withSupabaseFallback } from "@/lib/config";
 import { allowDemoContent } from "@/lib/domain/demo-env";
@@ -97,7 +96,6 @@ export default async function NotificationsPage({ searchParams }: NotificationsP
 
   return (
     <div className="space-y-0 pb-3">
-      {profileId ? <RealtimeNotificationsListener userId={profileId} /> : null}
       <AutoMarkNotificationsRead unreadCount={unreadCount} />
       <section className="-mx-4 flex items-center justify-between border-b border-pink-100 bg-white px-4 pb-3">
         <div>

@@ -13,6 +13,7 @@ import { FirstLaunchWelcome } from "@/components/first-launch-welcome";
 import { PipPomodoroWidget } from "@/components/focus/pip-pomodoro-widget";
 import { LegalFooter } from "@/components/legal-footer";
 import { PullToRefresh } from "@/components/pull-to-refresh";
+import { RealtimeNotificationsListener } from "@/components/realtime-notifications-listener";
 import { RegistrationCampaignAnnouncement } from "@/components/registration-campaign-announcement";
 import { RoleNextActionBar } from "@/components/role-next-action-bar";
 import { ScrollToTopOnLogoTap } from "@/components/scroll-to-top-on-logo-tap";
@@ -88,12 +89,22 @@ export function AppShell({
       void setAppBadgeCount(nextCount);
     };
 
+    const handleNewRealtimeNotification = () => {
+      setUnreadCount((prev) => {
+        const next = prev + 1;
+        void setAppBadgeCount(next);
+        return next;
+      });
+    };
+
     window.addEventListener("zigo:unread-count-updated", handleUnreadUpdate);
     window.addEventListener("zigo:notifications-read", handleUnreadUpdate);
+    window.addEventListener("zigo:new-realtime-notification", handleNewRealtimeNotification);
 
     return () => {
       window.removeEventListener("zigo:unread-count-updated", handleUnreadUpdate);
       window.removeEventListener("zigo:notifications-read", handleUnreadUpdate);
+      window.removeEventListener("zigo:new-realtime-notification", handleNewRealtimeNotification);
     };
   }, []);
 
@@ -224,6 +235,7 @@ export function AppShell({
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col w-full">
+        {userId ? <RealtimeNotificationsListener userId={userId} /> : null}
         {isPreviewMode ? <PreviewModeBanner /> : null}
 
         {/* Mobile Header (Hidden on Desktop where DesktopSidebar is active) */}
