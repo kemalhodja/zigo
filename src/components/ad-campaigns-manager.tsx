@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 
 import { CreateAdCampaignModal } from "@/components/create-ad-campaign-modal";
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
 import { getMediaPlaybackUrl } from "@/lib/domain/video-delivery";
 
 type AdCampaign = {
@@ -21,9 +22,14 @@ type AdCampaign = {
   created_at: string;
 };
 
-export function AdCampaignsManager() {
+type AdCampaignsManagerProps = {
+  profile?: { role?: string | null; organization_type?: string | null; full_name?: string | null } | null;
+};
+
+export function AdCampaignsManager({ profile = null }: AdCampaignsManagerProps = {}) {
   const [campaigns, setCampaigns] = useState<AdCampaign[]>([]);
   const [loading, setLoading] = useState(true);
+  const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
 
   function fetchCampaigns() {
     setLoading(true);
@@ -60,7 +66,7 @@ export function AdCampaignsManager() {
             Kurumsal ve ders tanıtımlarınızı oluşturun, hedef kitlenizi seçin ve canlı etkileşim analitiğini takip edin.
           </p>
         </div>
-        <CreateAdCampaignModal onSuccess={fetchCampaigns} />
+        <CreateAdCampaignModal onSuccess={fetchCampaigns} profile={profile} />
       </div>
 
       {/* Campaign List / Analytics Cards */}
@@ -76,7 +82,7 @@ export function AdCampaignsManager() {
             Zigo&apos;daki binlerce öğrenci ve veliye ulaşmak için hemen ilk sponsorlu eğitim tanıtımınızı oluşturun.
           </p>
           <div className="pt-2">
-            <CreateAdCampaignModal onSuccess={fetchCampaigns} triggerLabel="🚀 İlk Tanıtımını Oluştur" />
+            <CreateAdCampaignModal onSuccess={fetchCampaigns} profile={profile} triggerLabel="🚀 İlk Tanıtımını Oluştur" />
           </div>
         </div>
       ) : (
@@ -141,20 +147,36 @@ export function AdCampaignsManager() {
                 </div>
 
                 {ad.sponsored_target_url ? (
-                  <a
-                    href={ad.sponsored_target_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center rounded-xl bg-slate-800 py-2 text-[0.68rem] font-bold text-slate-300 hover:bg-slate-700 truncate px-2"
-                  >
-                    🔗 {ad.sponsored_target_url} ↗
-                  </a>
+                  /wa\.me|whatsapp\.com/i.test(ad.sponsored_target_url) ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requestWhatsAppRedirect(
+                          ad.sponsored_target_url!,
+                          "Sponsorlu Kampanya WhatsApp Bağlantısı",
+                        )
+                      }
+                      className="flex w-full items-center justify-center rounded-xl bg-slate-800 py-2 text-[0.68rem] font-bold text-slate-300 hover:bg-slate-700 truncate px-2"
+                    >
+                      💬 WhatsApp Hedef Bağlantısı ↗
+                    </button>
+                  ) : (
+                    <a
+                      href={ad.sponsored_target_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex w-full items-center justify-center rounded-xl bg-slate-800 py-2 text-[0.68rem] font-bold text-slate-300 hover:bg-slate-700 truncate px-2"
+                    >
+                      🔗 {ad.sponsored_target_url} ↗
+                    </a>
+                  )
                 ) : null}
               </div>
             );
           })}
         </div>
       )}
+      {gateModals}
     </div>
   );
 }
