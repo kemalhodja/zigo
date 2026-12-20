@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
+
 type TeacherShareKitProps = {
   profileUrl: string;
   ogCardUrl: string;
@@ -20,6 +22,7 @@ export function TeacherShareKit({
   isOwnProfile,
 }: TeacherShareKitProps) {
   const [copied, setCopied] = useState(false);
+  const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
 
   const branchText = branches.slice(0, 3).join(", ");
   const shareText = branchText
@@ -96,14 +99,13 @@ export function TeacherShareKit({
           <span>{copied ? "✅ Link Kopyalandı" : "🔗 Bio Linkini Kopyala"}</span>
         </button>
 
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
+          onClick={() => requestWhatsAppRedirect(whatsappUrl, "WhatsApp ile Profil Paylaş")}
           className="tap-scale inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-black text-emerald-800 transition hover:bg-emerald-100"
         >
           <span>💬 WhatsApp</span>
-        </a>
+        </button>
 
         <a
           href={ogCardUrl}
@@ -123,6 +125,7 @@ export function TeacherShareKit({
           <span>📤 Paylaş</span>
         </button>
       </div>
+      {gateModals}
     </div>
   );
 }

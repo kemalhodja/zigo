@@ -3,6 +3,8 @@
 import { Check, Copy, Flame, MessageCircle, Sparkles, Trophy, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
+
 export type WhatsAppChallengeCardProps = {
   title: string;
   score: number;
@@ -26,6 +28,7 @@ export function WhatsAppChallengeCard({
 }: WhatsAppChallengeCardProps) {
   const [friendName, setFriendName] = useState(defaultFriendName);
   const [copied, setCopied] = useState(false);
+  const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
 
   // Compute shareable URL
   const resolvedUrl = useMemo(() => {
@@ -73,12 +76,7 @@ export function WhatsAppChallengeCard({
   };
 
   const handleWhatsAppClick = () => {
-    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      navigator.vibrate?.(25);
-    }
-    if (typeof window !== "undefined") {
-      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-    }
+    requestWhatsAppRedirect(whatsappUrl, "WhatsApp Meydan Okuma Paylaşımı");
   };
 
   const buttonLabel = friendName.trim()
@@ -86,8 +84,9 @@ export function WhatsAppChallengeCard({
     : "Arkadaşına WhatsApp'tan Meydan Oku";
 
   return (
-    <div
-      className={`relative overflow-hidden rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/70 p-5 text-left shadow-md transition-all sm:p-6 ${className}`}
+    <>
+      <div
+        className={`relative overflow-hidden rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/70 p-5 text-left shadow-md transition-all sm:p-6 ${className}`}
     >
       {/* Decorative background glow */}
       <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-300/20 blur-2xl" />
@@ -173,5 +172,7 @@ export function WhatsAppChallengeCard({
         </button>
       </div>
     </div>
+    {gateModals}
+    </>
   );
 }

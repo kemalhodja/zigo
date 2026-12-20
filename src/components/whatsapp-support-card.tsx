@@ -1,3 +1,6 @@
+"use client";
+
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
 import {
   buildWhatsAppSupportUrl,
   formatSupportPhoneDisplay,
@@ -39,38 +42,43 @@ export function WhatsAppSupportCard({
   if (!phone || !href) return null;
 
   const _displayPhone = formatSupportPhoneDisplay(phone);
+  const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
 
   if (compact) {
     return (
-      <a
-        className="tap-scale inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-4 py-3 text-sm font-black text-white"
-        href={href}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        <WhatsAppIcon className="size-5" />
-        {buttonLabel}
-      </a>
+      <>
+        <button
+          type="button"
+          onClick={() => requestWhatsAppRedirect(href, "WhatsApp Destek Yönlendirmesi")}
+          className="tap-scale inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-4 py-3 text-sm font-black text-white"
+        >
+          <WhatsAppIcon className="size-5" />
+          {buttonLabel}
+        </button>
+        {gateModals}
+      </>
     );
   }
 
   return (
-    <section className="-mx-4 border-y border-emerald-100 bg-gradient-to-br from-emerald-50 to-white px-4 py-4">
-      <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">{eyebrow}</p>
-      <h2 className="mt-2 text-lg font-black text-night">{title}</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
-      <p className="mt-2 text-xs font-semibold text-slate-500">{hoursLabel}</p>
-      <a
-        className="tap-scale mt-4 inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-4 py-3 text-sm font-black text-white"
-        href={href}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        <WhatsAppIcon className="size-5" />
-        {buttonLabel}
-      </a>
-      <p className="mt-3 text-xs leading-5 text-slate-500">{privacyNote}</p>
-    </section>
+    <>
+      <section className="-mx-4 border-y border-emerald-100 bg-gradient-to-br from-emerald-50 to-white px-4 py-4">
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">{eyebrow}</p>
+        <h2 className="mt-2 text-lg font-black text-night">{title}</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+        <p className="mt-2 text-xs font-semibold text-slate-500">{hoursLabel}</p>
+        <button
+          type="button"
+          onClick={() => requestWhatsAppRedirect(href, "WhatsApp Destek Yönlendirmesi")}
+          className="tap-scale mt-4 inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-4 py-3 text-sm font-black text-white"
+        >
+          <WhatsAppIcon className="size-5" />
+          {buttonLabel}
+        </button>
+        <p className="mt-3 text-xs leading-5 text-slate-500">{privacyNote}</p>
+      </section>
+      {gateModals}
+    </>
   );
 }
 

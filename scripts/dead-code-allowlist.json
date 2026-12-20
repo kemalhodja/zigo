@@ -64,7 +64,8 @@
     "seed-diverse-accounts-posts.mjs",
     "seed-existing-accounts-diverse-posts.mjs",
     "seed-more-teacher-accounts.mjs",
-    "seed-10000-teachers.mjs"
+    "seed-10000-teachers.mjs",
+    "seed-teacher-branch-posts.mjs"
   ],
   "components": [
     "social-primitives.tsx",
@@ -127,6 +128,7 @@
     "yks-page-calculator.tsx",
     "smart-board-presenter.tsx",
     "smart-board-client.tsx",
+    "whatsapp-consent-modal.test.tsx",
     "pip-pomodoro-widget.tsx",
     "google-play-badge.test.tsx",
     "ios-pwa-install-prompt.tsx",

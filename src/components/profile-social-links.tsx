@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { SharedLinkPaywallModal } from "@/components/shared-link-paywall-modal";
+import { useWhatsAppGate } from "@/components/whatsapp-consent-modal";
 import { useSubscriptionStatus } from "@/lib/hooks/use-subscription-status";
 
 type ProfileSocialLinksProps = {
@@ -16,6 +17,7 @@ export function ProfileSocialLinks({ bio, websiteUrl, youtubeUrl, instagramUrl }
   const [showPaywall, setShowPaywall] = useState(false);
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
   const { isSubscriber } = useSubscriptionStatus();
+  const { requestWhatsAppRedirect, gateModals } = useWhatsAppGate();
 
   if (!bio && !websiteUrl && !youtubeUrl && !instagramUrl) return null;
 
@@ -69,12 +71,18 @@ export function ProfileSocialLinks({ bio, websiteUrl, youtubeUrl, instagramUrl }
     return { url: cleanUrl, label, icon, badgeClass };
   });
 
-  const handleLinkClick = (e: React.MouseEvent, label: string) => {
+  const handleLinkClick = (e: React.MouseEvent, link: { url: string; label: string; icon: string }) => {
     if (!isSubscriber) {
       e.preventDefault();
       e.stopPropagation();
-      setSelectedDomain(label);
+      setSelectedDomain(link.label);
       setShowPaywall(true);
+      return;
+    }
+    if (link.icon === "whatsapp") {
+      e.preventDefault();
+      e.stopPropagation();
+      requestWhatsAppRedirect(link.url, "WhatsApp Bağlantısı İzni");
     }
   };
 
@@ -91,7 +99,7 @@ export function ProfileSocialLinks({ bio, websiteUrl, youtubeUrl, instagramUrl }
                   : link.badgeClass
               }`}
               href={isSubscriber ? link.url : "#"}
-              onClick={(e) => handleLinkClick(e, link.label)}
+              onClick={(e) => handleLinkClick(e, link)}
               key={link.url}
               rel={isSubscriber ? "noopener noreferrer" : undefined}
               target={isSubscriber ? "_blank" : undefined}
@@ -117,6 +125,7 @@ export function ProfileSocialLinks({ bio, websiteUrl, youtubeUrl, instagramUrl }
         onClose={() => setShowPaywall(false)}
         targetDomain={selectedDomain}
       />
+      {gateModals}
     </>
   );
 }
