@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 
 import { AnswerForm } from "@/components/answer-form";
@@ -123,9 +124,12 @@ export default async function QuestionsPage() {
                     rel="noopener noreferrer"
                     className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-50 max-w-sm"
                   >
-                    <img
+                    <Image
                       src={question.image_url}
                       alt={question.title}
+                      width={384}
+                      height={288}
+                      unoptimized
                       className="max-h-72 w-full object-contain cursor-pointer transition hover:scale-102"
                     />
                   </a>

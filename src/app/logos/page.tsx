@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Check, Download, Sparkles } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -102,9 +103,12 @@ export default function LogosPage() {
                 <div
                   className={`w-full aspect-square rounded-2xl flex items-center justify-center p-8 border border-slate-800/80 shadow-inner relative overflow-hidden group-hover:scale-[1.02] transition-transform ${item.bgClass}`}
                 >
-                  <img
+                  <Image
                     src={item.file}
                     alt={item.title}
+                    width={176}
+                    height={176}
+                    unoptimized
                     className="w-44 h-44 drop-shadow-2xl transition-transform group-hover:rotate-1"
                   />
                 </div>
@@ -160,7 +164,7 @@ export default function LogosPage() {
             <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
               <span className="text-xs font-bold text-slate-400">Üst Bar / Header (36px)</span>
               <div className="flex items-center gap-3 bg-white/5 p-3 rounded-xl border border-white/10">
-                <img src="/logos/logo-kinetic-spark.svg" alt="Kinetic" className="w-8 h-8 rounded-lg" />
+                <Image src="/logos/logo-kinetic-spark.svg" alt="Kinetic" width={32} height={32} unoptimized className="w-8 h-8 rounded-lg" />
                 <span className="text-xl font-black tracking-tight text-white">Zigo</span>
                 <span className="ml-auto text-[10px] font-bold bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full">
                   Plus
@@ -173,15 +177,15 @@ export default function LogosPage() {
               <span className="text-xs font-bold text-slate-400">Mobil / PWA İkonu (64px)</span>
               <div className="flex items-center justify-center gap-4 bg-white/5 p-3 rounded-xl border border-white/10">
                 <div className="text-center">
-                  <img src="/logos/logo-kinetic-spark.svg" alt="Icon 1" className="w-14 h-14 rounded-2xl shadow-lg" />
+                  <Image src="/logos/logo-kinetic-spark.svg" alt="Icon 1" width={56} height={56} unoptimized className="w-14 h-14 rounded-2xl shadow-lg" />
                   <span className="text-[10px] text-slate-400 block mt-1">Konsept 1</span>
                 </div>
                 <div className="text-center">
-                  <img src="/logos/logo-infinite-flow.svg" alt="Icon 2" className="w-14 h-14 rounded-2xl shadow-lg" />
+                  <Image src="/logos/logo-infinite-flow.svg" alt="Icon 2" width={56} height={56} unoptimized className="w-14 h-14 rounded-2xl shadow-lg" />
                   <span className="text-[10px] text-slate-400 block mt-1">Konsept 2</span>
                 </div>
                 <div className="text-center">
-                  <img src="/logos/logo-prism-layers.svg" alt="Icon 3" className="w-14 h-14 rounded-2xl shadow-lg" />
+                  <Image src="/logos/logo-prism-layers.svg" alt="Icon 3" width={56} height={56} unoptimized className="w-14 h-14 rounded-2xl shadow-lg" />
                   <span className="text-[10px] text-slate-400 block mt-1">Konsept 3</span>
                 </div>
               </div>
@@ -192,7 +196,7 @@ export default function LogosPage() {
               <span className="text-xs font-bold text-slate-400">Açık Tema / Beyaz Zemin</span>
               <div className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200">
                 <div className="flex items-center gap-2">
-                  <img src="/logos/logo-prism-layers.svg" alt="Prism" className="w-8 h-8 rounded-lg" />
+                  <Image src="/logos/logo-prism-layers.svg" alt="Prism" width={32} height={32} unoptimized className="w-8 h-8 rounded-lg" />
                   <span className="text-xl font-black tracking-tight text-slate-900">Zigo</span>
                 </div>
                 <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">

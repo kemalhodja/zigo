@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -482,9 +483,12 @@ function SyncedPomodoroPanel({
                   </span>
                   <div className="flex items-center gap-2">
                     {c.avatar_url ? (
-                      <img
+                      <Image
                         src={c.avatar_url}
                         alt=""
+                        width={24}
+                        height={24}
+                        unoptimized
                         className="h-6 w-6 rounded-full object-cover"
                       />
                     ) : (

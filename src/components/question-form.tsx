@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 
 import { displayEducationAreaName } from "@/lib/domain/education-catalog";
@@ -234,9 +235,12 @@ export function QuestionForm({ areas }: { areas: EducationArea[] }) {
 
         {imagePreview && (
           <div className="relative mt-3 inline-block">
-            <img
+            <Image
               src={imagePreview}
               alt="Soru önizleme"
+              width={256}
+              height={128}
+              unoptimized
               className="h-32 w-auto max-w-full rounded-lg border border-indigo-200 object-contain shadow-sm"
             />
             <button

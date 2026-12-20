@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -155,9 +156,12 @@ export function WeeklyLeagueCard() {
                   {/* Avatar / Name */}
                   <div className="flex items-center gap-2.5">
                     {p.avatar_url ? (
-                      <img
+                      <Image
                         src={p.avatar_url}
                         alt={p.full_name}
+                        width={32}
+                        height={32}
+                        unoptimized
                         className="h-8 w-8 rounded-full object-cover border border-slate-200"
                       />
                     ) : (

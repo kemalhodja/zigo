@@ -46,7 +46,7 @@ const ROLE_OPTIONS = [
     ],
     premiumBenefits: [
       "Detaylı çocuk analitik raporları",
-      "Focus/Pomodoro takibi ve süre yönetimi",
+      "Çocuğun odak ve ekran süresi takibi",
       "Gelişmiş aile ve çocuk raporları",
       "Kesintisiz odaklı takip",
       "Sınıf grubu yönetimi",
