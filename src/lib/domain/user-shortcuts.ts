@@ -82,6 +82,7 @@ const STUDENT_ONLY_PREFIXES = [
   "/rooms",
   "/plan",
   "/badges",
+  "/avatar",
 ] as const;
 const PARENT_ONLY_PREFIXES = ["/parent", "/family"] as const;
 const SHARED_STUDY_PREFIXES = [
@@ -93,7 +94,6 @@ const SHARED_STUDY_PREFIXES = [
   "/questions",
   "/profile",
   "/collections",
-  "/store",
   "/notifications",
   "/yks-puan-hesaplama",
   "/lgs-puan-hesaplama",
@@ -104,7 +104,6 @@ const SHARED_STUDY_PREFIXES = [
   "/sparks",
   "/post",
   "/help",
-  "/avatar",
 ] as const;
 
 /** Normalizes internal route paths and rejects non-internal, malformed, or unsafe targets. */
@@ -170,6 +169,10 @@ export function isAllowedShortcutPath(
 
   if (matchesPrefix(pathname, "/create")) {
     return isCreatorViewerRole(viewerRole) || viewerRole === "student" || isAdmin;
+  }
+
+  if (matchesPrefix(pathname, "/store")) {
+    return viewerRole === "student" || viewerRole === "parent" || isAdmin;
   }
 
   if (matchesPrefix(pathname, "/games")) {
