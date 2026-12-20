@@ -5,7 +5,6 @@ const ParentChart = dynamic(() => import("@/components/parent-chart").then((mod)
 const ParentActivityBreakdown = dynamic(() => import("@/components/parent-activity-breakdown").then((mod) => mod.ParentActivityBreakdown));
 import { ClassGroupManager } from "@/components/class-group-manager";
 import { LimitSettingsCard } from "@/components/limit-settings-card";
-import { MiniGamesArcadeSection } from "@/components/mini-games-arcade-section";
 import { ParentApprovalQueue } from "@/components/parent-approval-queue";
 import { ParentLessonPostsList } from "@/components/parent-lesson-posts-list";
 import { ParentStudentLinkPanel } from "@/components/parent-student-link-panel";
@@ -168,11 +167,6 @@ export default async function ParentPage() {
           </div>
         </section>
       )}
-
-      {/* Zigo Mini Oyunlar Salonu */}
-      <div className="-mx-4 sm:mx-0 bg-white p-4 border-b border-slate-100 sm:rounded-2xl sm:border sm:shadow-xs">
-        <MiniGamesArcadeSection isPremium={isPremium} />
-      </div>
 
       {/* Veli Özel Ders İlanları ve Öğretmen Teklifleri */}
       {mode === "parent" ? (

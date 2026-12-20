@@ -6,7 +6,6 @@ import { CreateAdCampaignModal } from "@/components/create-ad-campaign-modal";
 import { CreatorSubscriptionStudioCard } from "@/components/creator-subscription-studio-card";
 import { InviteCodesPanel } from "@/components/invite-codes-panel";
 import { LessonRequestsPanel } from "@/components/lesson-requests-panel";
-import { MiniGamesArcadeSection } from "@/components/mini-games-arcade-section";
 import { OrgDashboardPanel } from "@/components/org-dashboard-panel";
 import { ProfileOrgBadge } from "@/components/profile-org-badge";
 import { PushNotificationPrompt } from "@/components/PushNotificationPrompt";
@@ -487,11 +486,6 @@ export default async function TeacherPage({
                 </Link>
               </div>
             </section>
-
-            {/* Zigo Mini Zeka Oyunları */}
-            <div className="rounded-2xl bg-white p-4 border border-slate-100 shadow-xs">
-              <MiniGamesArcadeSection isPremium={teacherCreatorPlus} />
-            </div>
 
             {/* Quiz Builder Form */}
             {profile.is_verified ? (
