@@ -24,22 +24,6 @@ type ExplorePostGridProps = {
   emptyDesc: string;
 };
 
-const EXPLORE_NOTE_STYLES = [
-  { bg: "bg-gradient-to-br from-sky-50 to-indigo-100/90", badge: "bg-sky-600 text-white", label: "Ders Notu" },
-  { bg: "bg-gradient-to-br from-emerald-50 to-teal-100/90", badge: "bg-emerald-600 text-white", label: "Özet" },
-  { bg: "bg-gradient-to-br from-amber-50 to-orange-100/90", badge: "bg-amber-500 text-white", label: "İpucu" },
-  { bg: "bg-gradient-to-br from-violet-50 to-fuchsia-100/90", badge: "bg-violet-600 text-white", label: "Altın Kural" },
-] as const;
-
-function hashTileId(id: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i += 1) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h);
-}
-
 export function ExplorePostGrid({
   initialTiles,
   initialHasMore,
@@ -140,11 +124,8 @@ export function ExplorePostGrid({
     <div className="space-y-4">
       <section className="-mx-4 sm:mx-0 grid grid-cols-2 sm:grid-cols-4 grid-flow-dense gap-1.5 sm:gap-2.5 bg-transparent">
         {tiles.map((tile, index) => {
-          const h = hashTileId(tile.id);
           const isFeatured = index % 9 === 0;
           const isWide = !isFeatured && index % 7 === 2;
-          const isTypographicCard = tile.mediaType !== "video" && tile.mediaType !== "carousel" && h % 3 === 0;
-          const noteStyle = EXPLORE_NOTE_STYLES[h % EXPLORE_NOTE_STYLES.length];
 
           const spanClass = isFeatured
             ? "col-span-2 row-span-2 aspect-square"
@@ -152,32 +133,15 @@ export function ExplorePostGrid({
               ? "col-span-2 aspect-[2/1]"
               : "col-span-1 aspect-square";
 
-          if (isTypographicCard) {
-            return (
-              <Link
-                className={`tap-scale group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/60 p-3.5 sm:p-5 ${spanClass} ${noteStyle.bg} transition-all hover:shadow-md`}
-                href={tile.href ?? (index % 2 === 0 ? "/micro" : "/profile")}
-                key={tile.id}
-              >
-                <span className={`self-start rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-xs ${noteStyle.badge}`}>
-                  {noteStyle.label}
-                </span>
-                <p className={`${isFeatured ? "text-base sm:text-lg" : "text-xs sm:text-sm"} font-extrabold leading-snug text-slate-900 line-clamp-4`}>
-                  {tile.title}
-                </p>
-              </Link>
-            );
-          }
-
           return (
             <Link
-              className={`tap-scale group relative block overflow-hidden rounded-2xl border border-slate-200/60 text-xs font-black text-white bg-slate-50 ${spanClass} transition-all hover:shadow-md`}
+              className={`tap-scale group relative block overflow-hidden rounded-2xl border border-slate-200/70 text-xs font-black text-white bg-white ${spanClass} transition-all hover:shadow-md`}
               href={tile.href ?? (index % 2 === 0 ? "/micro" : "/profile")}
               key={tile.id}
             >
               <SocialMediaFrame
                 alt={tile.title}
-                className="h-full media-polish"
+                className="h-full w-full media-polish"
                 gradient={tile.color}
                 mediaType={tile.mediaType}
                 mediaUrl={tile.mediaUrl}
@@ -189,15 +153,13 @@ export function ExplorePostGrid({
               </SocialMediaFrame>
               {tile.mediaType === "carousel" && (
                 <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-800 shadow-xs">
-                  Slayt
+                  2 Slayt
                 </span>
               )}
-              {isFeatured && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 pt-10">
-                  <p className="text-sm sm:text-base font-black leading-snug text-white line-clamp-2">
-                    {tile.title}
-                  </p>
-                </div>
+              {tile.mediaType === "video" && (
+                <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-full bg-black/60 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                  Video
+                </span>
               )}
             </Link>
           );
