@@ -24,6 +24,22 @@ type ExplorePostGridProps = {
   emptyDesc: string;
 };
 
+const EXPLORE_NOTE_STYLES = [
+  { bg: "bg-gradient-to-br from-sky-50 to-indigo-100/90", badge: "bg-sky-600 text-white", label: "Ders Notu" },
+  { bg: "bg-gradient-to-br from-emerald-50 to-teal-100/90", badge: "bg-emerald-600 text-white", label: "Özet" },
+  { bg: "bg-gradient-to-br from-amber-50 to-orange-100/90", badge: "bg-amber-500 text-white", label: "İpucu" },
+  { bg: "bg-gradient-to-br from-violet-50 to-fuchsia-100/90", badge: "bg-violet-600 text-white", label: "Altın Kural" },
+] as const;
+
+function hashTileId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i += 1) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
 export function ExplorePostGrid({
   initialTiles,
   initialHasMore,
@@ -123,21 +139,55 @@ export function ExplorePostGrid({
   return (
     <div className="space-y-4">
       <section className="-mx-4 sm:mx-0 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-4 gap-[2px] bg-white sm:rounded-2xl sm:overflow-hidden">
-        {tiles.map((tile, index) => (
-          <Link
-            className="tap-scale group relative block overflow-hidden text-xs font-black text-white aspect-square bg-slate-100"
-            href={tile.href ?? (index % 2 === 0 ? "/micro" : "/profile")}
-            key={tile.id}
-          >
-            <SocialMediaFrame
-              alt={tile.title}
-              className="h-full media-polish"
-              gradient={tile.color}
-              mediaType={tile.mediaType}
-              mediaUrl={tile.mediaUrl}
+        {tiles.map((tile, index) => {
+          const h = hashTileId(tile.id);
+          const isTypographicCard = tile.mediaType !== "video" && tile.mediaType !== "carousel" && h % 3 === 0;
+          const noteStyle = EXPLORE_NOTE_STYLES[h % EXPLORE_NOTE_STYLES.length];
+
+          if (isTypographicCard) {
+            return (
+              <Link
+                className={`tap-scale group relative flex flex-col justify-between overflow-hidden aspect-square p-3 sm:p-4 ${noteStyle.bg} transition-transform hover:brightness-[0.98]`}
+                href={tile.href ?? (index % 2 === 0 ? "/micro" : "/profile")}
+                key={tile.id}
+              >
+                <span className={`self-start rounded-full px-2 py-0.5 text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${noteStyle.badge}`}>
+                  {noteStyle.label}
+                </span>
+                <p className="text-[11px] sm:text-xs font-extrabold leading-snug text-slate-900 line-clamp-4">
+                  {tile.title}
+                </p>
+              </Link>
+            );
+          }
+
+          return (
+            <Link
+              className="tap-scale group relative block overflow-hidden text-xs font-black text-white aspect-square bg-slate-50"
+              href={tile.href ?? (index % 2 === 0 ? "/micro" : "/profile")}
+              key={tile.id}
             >
-              <div className="flex items-start justify-between gap-2">
-                <span className="sr-only">
+              <SocialMediaFrame
+                alt={tile.title}
+                className="h-full media-polish"
+                gradient={tile.color}
+                mediaType={tile.mediaType}
+                mediaUrl={tile.mediaUrl}
+                objectFit="cover"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="sr-only">{tile.title}</span>
+                </div>
+              </SocialMediaFrame>
+              {tile.mediaType === "carousel" && (
+                <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-white/90 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-800 shadow-xs">
+                  Slayt
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </section>
                   {tile.mediaType === "video" ? "reel" : index % 3 === 0 ? "post" : "match"}
                 </span>
                 {tile.mediaType === "video" ? (
