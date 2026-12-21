@@ -141,7 +141,7 @@ export function ExplorePostGrid({
                 gradient={tile.color}
                 mediaType={tile.mediaType}
                 mediaUrl={tile.mediaUrl}
-                objectFit="contain"
+                objectFit="cover"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="sr-only">{tile.title}</span>
