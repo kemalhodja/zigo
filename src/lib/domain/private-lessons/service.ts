@@ -6,6 +6,7 @@ import { assertModeratedTextAsync } from "@/lib/domain/moderation";
 import { getUserInterestAreaIds } from "@/lib/domain/profiles";
 import { getUserSubscription } from "@/lib/domain/subscription";
 import type { Database } from "@/lib/supabase/database.types";
+import { asUntyped } from "@/lib/supabase/helpers";
 import { looseFrom } from "@/lib/supabase/untyped-tables";
 
 import type {
@@ -70,6 +71,30 @@ export async function createPrivateLessonPost(
 
   // 4. Otomatik Güvenlik & Moderasyon Denetimi
   const moderatedDescription = await assertModeratedTextAsync(input.description);
+
+  // 4.5 Haftalık aynı ders ilanı kontrolü (aynı dersten haftada en fazla 1 ilan)
+  const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { data: recentSameAreaPosts, error: duplicateCheckError } = await asUntyped(supabase)
+    .from("private_lesson_posts")
+    .select("id, status")
+    .eq("parent_id", parentId)
+    .eq("area_id", input.areaId)
+    .gte("created_at", sevenDaysAgoIso)
+    .limit(5);
+
+  if (duplicateCheckError) {
+    throw new Error("Haftalık ilan limiti şu anda doğrulanamadı. Lütfen tekrar deneyin.");
+  }
+
+  const hasActiveWeeklyPost = Array.isArray(recentSameAreaPosts)
+    ? recentSameAreaPosts.some((row: { status?: string }) => row.status !== "cancelled")
+    : false;
+
+  if (hasActiveWeeklyPost) {
+    throw new DomainForbiddenError(
+      "Aynı dersten haftada yalnızca 1 özel ders ilanı verebilirsiniz. Mevcut ilanınızla devam edebilir veya 7 gün sonra yeni ilan açabilirsiniz.",
+    );
+  }
 
   // 5. Veritabanına kayıt (Onaylı ve moderasyonu geçmiş ilan anında 'open' olarak yayına girer)
   const { data: inserted, error: insertError } = await looseFrom<PrivateLessonPostWithDetails>(
