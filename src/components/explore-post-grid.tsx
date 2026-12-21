@@ -148,12 +148,12 @@ export function ExplorePostGrid({
                 </div>
               </SocialMediaFrame>
               {tile.mediaType === "carousel" && (
-                <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-800 shadow-xs">
+                <span className="pointer-events-none absolute top-1.5 right-1.5 rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-800 shadow-xs sm:top-2.5 sm:right-2.5 sm:px-2.5 sm:text-[10px]">
                   2 Slayt
                 </span>
               )}
               {tile.mediaType === "video" && (
-                <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-full bg-black/60 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                <span className="pointer-events-none absolute top-1.5 left-1.5 rounded-full bg-black/60 backdrop-blur-sm px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white sm:top-2.5 sm:left-2.5 sm:px-2.5 sm:text-[10px]">
                   Video
                 </span>
               )}

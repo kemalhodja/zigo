@@ -61,9 +61,22 @@ export async function GET(request: Request) {
     if (query) {
       const escaped = query.replace(/[,()%_"'\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
       if (escaped) {
-        dbQuery = dbQuery.or(
-          `caption.ilike.%${escaped}%,title.ilike.%${escaped}%,city.ilike.%${escaped}%,district.ilike.%${escaped}%`,
-        );
+        const { data: areaMatches } = await db
+          .from("education_areas")
+          .select("id")
+          .ilike("area_name", `%${escaped}%`)
+          .limit(30);
+        const areaIds = (areaMatches ?? []).map((a) => (a as { id: number }).id).filter((id) => Number.isFinite(id));
+        const clauses = [
+          `caption.ilike.%${escaped}%`,
+          `title.ilike.%${escaped}%`,
+          `city.ilike.%${escaped}%`,
+          `district.ilike.%${escaped}%`,
+        ];
+        if (areaIds.length > 0) {
+          clauses.push(`area_id.in.(${areaIds.join(",")})`);
+        }
+        dbQuery = dbQuery.or(clauses.join(","));
       }
     }
 

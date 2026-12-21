@@ -73,7 +73,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   return (
     <div className="space-y-0 pb-3">
       {/* Search bar & Tabs */}
-      <section className="sticky top-[3.45rem] z-10 -mx-4 border-b border-slate-100 bg-white/95 px-4 pb-0 pt-2 backdrop-blur">
+      <section className="sticky top-[3.45rem] lg:top-0 z-20 -mx-4 border-b border-slate-100 bg-white/95 px-4 pb-0 pt-2 backdrop-blur">
         <div className="pb-2">
           <ExploreSearchBar
             initialQuery={query}

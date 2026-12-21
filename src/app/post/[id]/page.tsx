@@ -27,7 +27,7 @@ export async function generateMetadata(
   const { id } = await params;
   
   if (!hasSupabaseEnv() || id.startsWith("demo-")) {
-    return { title: "Gönderi | Zigo" };
+    return { title: "Gönderi" };
   }
 
   const supabase = await createClient();
@@ -36,7 +36,7 @@ export async function generateMetadata(
   const post = await getSocialPostById(dbClient, id);
 
   if (!post) {
-    return { title: "Gönderi Bulunamadı | Zigo", robots: NOINDEX };
+    return { title: "Gönderi Bulunamadı", robots: NOINDEX };
   }
 
   const authorName = post.author?.full_name || "Zigo Öğretmeni";
@@ -65,7 +65,7 @@ export async function generateMetadata(
       !url.startsWith("/api/social/media?"),
   );
 
-  const pageTitle = post.title ? `${post.title} — ${authorName} | Zigo` : `${authorName} | Zigo`;
+  const pageTitle = post.title ? `${post.title} — ${authorName}` : authorName;
   
   return {
     title: pageTitle,

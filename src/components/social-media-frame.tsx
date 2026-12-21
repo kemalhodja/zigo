@@ -27,6 +27,7 @@ type SocialMediaFrameProps = {
   filterPreset?: MediaFilterPreset;
   externalUrl?: string | null;
   canOpenExternalLink?: boolean;
+  enableKeyboardNav?: boolean;
 };
 
 const filterCssMap: Record<MediaFilterPreset, string> = {
@@ -54,6 +55,7 @@ export function SocialMediaFrame({
   filterPreset = "normal",
   externalUrl,
   canOpenExternalLink,
+  enableKeyboardNav = false,
 }: SocialMediaFrameProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [videoReady, setVideoReady] = useState(true);
@@ -123,6 +125,37 @@ export function SocialMediaFrame({
     transform: scale && scale !== 1 ? `scale(${scale})` : undefined,
     filter: filterCss !== "none" ? filterCss : undefined,
   };
+
+  const goToSlide = React.useCallback(
+    (nextIndex: number) => {
+      const clamped = Math.max(0, Math.min(items.length - 1, nextIndex));
+      const el = containerRef.current;
+      if (el && el.clientWidth > 0) {
+        el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" });
+      }
+      setCurrentIndex(clamped);
+    },
+    [items.length],
+  );
+
+  React.useEffect(() => {
+    if (!enableKeyboardNav || !isCarousel) return;
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goToSlide(currentIndex + 1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goToSlide(currentIndex - 1);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [enableKeyboardNav, isCarousel, currentIndex, goToSlide]);
 
   function handleScroll() {
     if (!containerRef.current) return;
@@ -350,18 +383,57 @@ export function SocialMediaFrame({
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/24 via-transparent to-black/5" />
       ) : null}
 
-      {/* Carousel dots & badge indicator */}
+      {/* Carousel arrows, dots & badge indicator */}
       {isCarousel ? (
         <>
-          <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/40 px-2 py-0.5 text-[0.62rem] font-black text-white backdrop-blur">
+          {currentIndex > 0 ? (
+            <button
+              aria-label="Önceki slayt"
+              className="absolute left-3 top-1/2 z-20 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md shadow-md transition hover:bg-black/75 active:scale-95"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                goToSlide(currentIndex - 1);
+              }}
+              type="button"
+            >
+              <svg aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+          ) : null}
+          {currentIndex < items.length - 1 ? (
+            <button
+              aria-label="Sonraki slayt"
+              className="absolute right-3 top-1/2 z-20 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md shadow-md transition hover:bg-black/75 active:scale-95"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                goToSlide(currentIndex + 1);
+              }}
+              type="button"
+            >
+              <svg aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          ) : null}
+          <span className="pointer-events-none absolute right-3 top-3 z-20 rounded-full bg-black/55 px-2.5 py-0.5 text-[0.65rem] font-black text-white backdrop-blur">
             {currentIndex + 1}/{items.length}
           </span>
-          <div className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center gap-1">
+          <div className="pointer-events-auto absolute inset-x-0 bottom-2.5 z-20 flex justify-center gap-1.5">
             {items.map((_, idx) => (
-              <span
+              <button
+                aria-label={`${idx + 1}. slayta git`}
                 key={idx}
-                className={`size-1.5 rounded-full transition-all ${
-                  idx === currentIndex ? "w-4 bg-white" : "bg-white/50"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  goToSlide(idx);
+                }}
+                type="button"
+                className={`h-1.5 rounded-full transition-all ${
+                  idx === currentIndex ? "w-5 bg-white shadow-sm" : "w-1.5 bg-white/55 hover:bg-white/80"
                 }`}
               />
             ))}
