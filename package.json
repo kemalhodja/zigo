@@ -61,6 +61,8 @@
     "test:deploy": "node scripts/verify-deploy-readiness.mjs && node scripts/test-stripe-webhook.mjs",
     "staging:preflight": "node scripts/staging-preflight.mjs",
     "uptime:probe": "node scripts/uptime-probe.mjs",
+    "sentinel:pulse": "node scripts/zigo-sentinel.mjs --mode=pulse",
+    "sentinel:deep": "node scripts/zigo-sentinel.mjs --mode=deep",
     "migrations:cloud": "node scripts/apply-cloud-migrations.mjs",
     "migrations:pending": "node scripts/apply-pending-migrations.mjs",
     "migrations:recent": "node scripts/apply-recent-migrations.mjs",

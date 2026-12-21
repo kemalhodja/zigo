@@ -1,0 +1,155 @@
+name: Zigo 7/24 Sentinel
+
+on:
+  schedule:
+    # Hourly lightweight pulse check (only alerts Telegram if a problem is found)
+    - cron: "0 * * * *"
+    # Daily deep expert audit at 06:00 UTC (09:00 Europe/Istanbul)
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Denetim modu (pulse = hızlı kontrol, deep = tam uzman raporu)"
+        required: true
+        default: "deep"
+        type: choice
+        options:
+          - pulse
+          - deep
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: zigo-sentinel-${{ github.event.schedule || github.event.inputs.mode || 'pulse' }}
+  cancel-in-progress: false
+
+jobs:
+  pulse:
+    name: Saatlik Canlı Nöbet
+    if: (github.event_name == 'schedule' && github.event.schedule == '0 * * * *') || (github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'pulse')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run hourly live sentinel pulse
+        env:
+          ZIGO_SENTINEL_BASE_URL: https://www.zigo.com.tr
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/zigo-sentinel.mjs --mode=pulse --out=sentinel-pulse.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sentinel-pulse-report
+          path: sentinel-pulse.json
+          retention-days: 7
+
+  deep:
+    name: Günlük Uzman Denetim
+    if: (github.event_name == 'schedule' && github.event.schedule == '0 6 * * *') || (github.event_name == 'workflow_dispatch' && github.event.inputs.mode != 'pulse')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run typecheck
+        id: typecheck
+        continue-on-error: true
+        run: npm run typecheck
+
+      - name: Run lint
+        id: lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Run unit tests
+        id: unit
+        continue-on-error: true
+        run: npm run test:unit
+
+      - name: Run repository audits (42 scripts)
+        id: audit_all
+        continue-on-error: true
+        run: npm run audit:all
+
+      - name: Collect npm audit JSON
+        continue-on-error: true
+        run: npm audit --json > npm-audit.json || true
+
+      - name: Write CI status bundle
+        env:
+          OUT_TYPECHECK: ${{ steps.typecheck.outcome }}
+          OUT_LINT: ${{ steps.lint.outcome }}
+          OUT_UNIT: ${{ steps.unit.outcome }}
+          OUT_AUDIT_ALL: ${{ steps.audit_all.outcome }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            fs.writeFileSync("ci-status.json", JSON.stringify({
+              typecheck: process.env.OUT_TYPECHECK,
+              lint: process.env.OUT_LINT,
+              unit: process.env.OUT_UNIT,
+              auditAll: process.env.OUT_AUDIT_ALL,
+              npmAuditPath: "npm-audit.json"
+            }, null, 2));
+          '
+
+      - name: Run daily deep sentinel & send Telegram report
+        env:
+          ZIGO_SENTINEL_BASE_URL: https://www.zigo.com.tr
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/zigo-sentinel.mjs --mode=deep --checks=ci-status.json --out=sentinel-deep.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sentinel-deep-report
+          path: sentinel-deep.json
+          retention-days: 30
+
+      - name: Open GitHub Issue on critical findings
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            let body = 'Zigo Sentinel günlük denetimi kritik bulgu yakaladı. Detaylar Telegram ve workflow artifact raporunda.';
+            if (fs.existsSync('sentinel-deep.json')) {
+              const report = JSON.parse(fs.readFileSync('sentinel-deep.json', 'utf8'));
+              const lines = (report.findings || []).map((f) => `- **${f.level.toUpperCase()} [${f.area}]** ${f.message}${f.detail ? ` — _${f.detail}_` : ''}`);
+              body = `### Zigo Sentinel Bulguları (${report.criticalCount} kritik, ${report.warningCount} uyarı)\n\n${lines.join('\n') || 'Detay yok.'}\n\n[Workflow Çalışması](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`;
+            }
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[Sentinel] Kritik bulgu — ${new Date().toISOString().slice(0, 10)}`,
+              body,
+              labels: ['sentinel']
+            }).catch(async () => {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: `[Sentinel] Kritik bulgu — ${new Date().toISOString().slice(0, 10)}`,
+                body
+              });
+            });
