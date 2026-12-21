@@ -76,8 +76,8 @@ function ExploreReelSection({
       {isVideoPost && post.mediaUrl ? (
         <ReelVideoPlayer mediaUrl={post.mediaUrl} reelId={post.postId ?? `reel-${index}`} />
       ) : post.mediaUrl ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-950 px-0 pb-36 pt-16 sm:px-6 sm:pb-40">
-          <div className="relative aspect-square h-full max-h-[calc(100dvh-14.5rem)] w-full max-w-[min(100vw,calc(100dvh-14.5rem))] overflow-hidden sm:rounded-2xl sm:shadow-2xl">
+        <div className="absolute inset-0 flex items-center justify-center bg-slate-950 px-0 pb-44 pt-14 sm:px-6 sm:pb-48 sm:pt-16">
+          <div className="relative aspect-square h-full max-h-[calc(100dvh-16.5rem)] w-full max-w-[min(100vw,calc(100dvh-16.5rem))] overflow-hidden sm:rounded-2xl sm:shadow-2xl">
             <SocialMediaFrame
               alt={post.caption.slice(0, 80)}
               className="size-full bg-white"
@@ -122,20 +122,22 @@ function ExploreReelSection({
       {/* Bottom Content Area */}
       <div className="pointer-events-auto relative z-10 mx-auto w-full max-w-2xl px-4 pr-16 pb-3 sm:pr-4">
         {/* Creator Info */}
-        <div className="mb-1.5 flex flex-wrap items-center gap-2">
+        <div className="mb-1.5 flex items-center gap-2.5 overflow-hidden">
           <Link
-            className="tap-scale flex items-center gap-1.5 text-white drop-shadow-md"
+            className="tap-scale flex min-w-0 shrink items-center gap-1.5 text-white drop-shadow-md"
             href={`/profile/${post.authorId ?? ""}`}
           >
-            <p className="whitespace-nowrap text-base font-black">@{post.handle}</p>
+            <p className="truncate whitespace-nowrap text-base font-black">@{post.handle}</p>
             {post.verified && <VerifiedBadge className="size-4 shrink-0" />}
           </Link>
           {post.canFollowCreator && post.authorId && (
-            <FollowButton
-              followingId={post.authorId}
-              initialFollowing={post.isFollowingCreator}
-              variant="overlay"
-            />
+            <div className="shrink-0">
+              <FollowButton
+                followingId={post.authorId}
+                initialFollowing={post.isFollowingCreator}
+                variant="overlay"
+              />
+            </div>
           )}
         </div>
 
