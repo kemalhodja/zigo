@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { respondWithDomainError } from "@/lib/domain/api-errors";
 import {
   createPrivateLessonPost,
@@ -8,6 +9,7 @@ import {
   getParentPrivateLessonPosts,
 } from "@/lib/domain/private-lessons";
 import { getCurrentProfile } from "@/lib/domain/profiles";
+import { getUserSubscription } from "@/lib/domain/subscription";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,6 +50,18 @@ export async function POST(request: Request) {
     if (profile.role !== "parent") {
       return NextResponse.json(
         { error: "Özel ders ilanı yalnızca veli hesapları tarafından verilebilir." },
+        { status: 403 },
+      );
+    }
+
+    const subscription = await getUserSubscription(supabase, profile.id);
+    const isAdmin = Boolean(subscription.isAdmin) || (await tryIsCurrentUserPlatformAdmin(supabase));
+    if (!isAdmin && !subscription.isPremium) {
+      return NextResponse.json(
+        {
+          error: "Özel ders ilanı vermek için aktif bir Zigo Plus aboneliği gereklidir.",
+          requiresSubscription: true,
+        },
         { status: 403 },
       );
     }

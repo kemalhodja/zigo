@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { respondWithDomainError } from "@/lib/domain/api-errors";
 import { createPrivateLessonBid, getBidsForLessonPost } from "@/lib/domain/private-lessons";
 import { getCurrentProfile } from "@/lib/domain/profiles";
+import { getUserSubscription } from "@/lib/domain/subscription";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -47,6 +49,18 @@ export async function POST(request: Request, context: RouteContext) {
     if (profile.role !== "teacher") {
       return NextResponse.json(
         { error: "Yalnızca öğretmenler özel ders teklifi verebilir." },
+        { status: 403 },
+      );
+    }
+
+    const subscription = await getUserSubscription(supabase, profile.id);
+    const isAdmin = Boolean(subscription.isAdmin) || (await tryIsCurrentUserPlatformAdmin(supabase));
+    if (!isAdmin && !subscription.isPremium) {
+      return NextResponse.json(
+        {
+          error: "Özel ders ilanlarına teklif verebilmek için aktif bir Zigo Plus aboneliği gereklidir.",
+          requiresSubscription: true,
+        },
         { status: 403 },
       );
     }
