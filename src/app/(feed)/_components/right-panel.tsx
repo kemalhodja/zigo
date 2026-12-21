@@ -138,7 +138,7 @@ export function RightPanel() {
           Yardım Merkezi
         </Link>
         <span className="w-full text-center text-[10px] text-slate-400">
-          © {currentYear} Zigo Eğitim Teknolojileri A.Ş.
+          © {currentYear} Zigo Eğitim Teknolojileri
         </span>
       </div>
     </div>

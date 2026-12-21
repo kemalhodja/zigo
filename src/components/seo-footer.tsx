@@ -192,7 +192,7 @@ export function SeoFooter() {
         {/* Alt Telif & Bilgi Bandı */}
         <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-slate-200/60 pt-5 text-center text-xs text-slate-500 sm:flex-row">
           <p className="font-medium">
-            © {new Date().getFullYear()} Zigo Eğitim Teknolojileri A.Ş. Tüm hakları saklıdır.
+            © {new Date().getFullYear()} Zigo Eğitim Teknolojileri. Tüm hakları saklıdır.
           </p>
           <p className="text-[11px]">
             Odak odası ve branş öğretmeni topluluğu
