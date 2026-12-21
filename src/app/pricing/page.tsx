@@ -915,7 +915,7 @@ export default function PricingPage() {
             <p className="mt-4 text-base sm:text-lg font-bold text-slate-600">
               {userRole
                 ? `Hesabınıza özel avantajlı plan. İlk ${getTrialDaysForRole(userRole)} gün içinde %50 indirim fırsatı!`
-                : "Rolünüze göre özel fiyatlandırma. Öğrencilerde ilk 7 gün, öğretmenlerde ilk 30 gün %50 indirim (Promo: ZIGO50)"}
+                : "Rolünüze göre özel fiyatlandırma. Tüm kullanıcılarda ilk 30 gün (1 ay) %50 indirim (Promo: ZIGO50)"}
             </p>
 
             {isAdmin || isUnlimited ? (
@@ -931,7 +931,7 @@ export default function PricingPage() {
             ) : isTrial && trialDaysRemaining > 0 ? (
               <div className="mt-5 inline-flex items-center gap-2.5 rounded-full bg-amber-500/10 px-4 py-2 text-sm font-black text-amber-800 border border-amber-500/30 shadow-sm backdrop-blur-md">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-night text-xs">⏳</span>
-                <span>{userRole === "teacher" ? "30 Günlük" : "7 Günlük"} Denemenizin Bitmesine <strong>{trialDaysRemaining} Gün Kaldı</strong> (%50 İndirim Fırsatı)</span>
+                <span>30 Günlük Denemenizin Bitmesine <strong>{trialDaysRemaining} Gün Kaldı</strong> (%50 İndirim Fırsatı)</span>
               </div>
             ) : null}
 
@@ -1017,7 +1017,7 @@ export default function PricingPage() {
           <dl className="space-y-4 max-w-3xl mx-auto">
             <div className="border border-slate-200 rounded-xl p-4">
               <dt className="font-black text-night mb-1">Ücretsiz deneme süresi nasıl çalışıyor?</dt>
-              <dd className="text-slate-600">Öğretmenler için ilk 30 gün (1 ay), öğrenci ve veliler için ilk 7 gün boyunca tüm Zigo Plus özelliklerini ücretsiz deneyebilirsiniz. Deneme süresi dolmadan önce abone olursanız %50 indirimli dinamik fiyat uygulanır.</dd>
+              <dd className="text-slate-600">Tüm kullanıcılar (öğretmen, öğrenci, veli, kurum, platform ve yayınevi) kayıttan sonraki ilk 30 gün (1 ay) boyunca tüm Zigo Plus özelliklerini ücretsiz deneyebilir. Deneme süresi dolmadan önce abone olursanız %50 indirimli dinamik fiyat uygulanır.</dd>
             </div>
             <div className="border border-slate-200 rounded-xl p-4">
               <dt className="font-black text-night mb-1">%50 indirim nasıl uygulanır?</dt>

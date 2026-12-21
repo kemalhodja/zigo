@@ -3,17 +3,17 @@
 ## 1. Business Model & Subscription (SaaS) Engine
 - **No Ads Policy**: Uygulamada reklam (AdMob vb.) KESİNLİKLE YOKTUR.
 - **Full Trial (Ücretsiz Deneme)**:
-  - **Öğretmenler**: Kayıttan sonraki **ilk 30 gün (1 ay)** boyunca tam özellikli ücretsiz deneme (Trial) hakkına sahiptir.
-  - **Öğrenci & Veli**: Kayıttan sonraki **ilk 7 gün** boyunca tam özellikli ücretsiz deneme hakkına sahiptir.
+  - **Tüm Kullanıcılar (Öğretmen, Öğrenci, Veli, Eğitim Kurumu, Eğitim Platformu, Yayınevi)**: Kayıttan sonraki **ilk 30 gün (1 ay)** boyunca tam özellikli ücretsiz deneme (Trial) hakkına sahiptir.
 - **Dynamic Pricing Engine**:
-  - Deneme süresi içinde (öğretmen için ilk 30 gün, diğer kullanıcılar için ilk 7 gün) abone olan kullanıcılara **%50 indirimli** dinamik fiyat uygulanır (Promo kodu: ZIGO50).
+  - Deneme süresi içinde (tüm kullanıcılar için ilk 30 gün / 1 ay) abone olan kullanıcılara **%50 indirimli** dinamik fiyat uygulanır (Promo kodu: ZIGO50).
   - Deneme süresi dolduktan sonra indirim uygulanmaz (**%0 / Standart Tam Liste Fiyatı** uygulanır).
   - Fiyatlandırma motoru (`subscription-campaign.ts` / `subscription-plans.ts`) her zaman bu dinamik hesaba göre çalışmalıdır.
 - **Oyun Salonu Kuralı (Game Gate)**:
-  - Abonesiz kullanıcılara oyun hakkı **YOKTUR** (`0 dk`). Oyun salonuna erişmek için Zigo Plus aboneliği zorunludur.
-  - Abone olan öğrenci: Günde **maksimum 2 saat (120 dk)** ve yalnızca **08:00 ile 22:00 saatleri arasında** oynayabilir (22:00-08:00 gece yasağı).
+  - Abonesiz (ve 30 günlük deneme süresi dolmuş) kullanıcılara oyun hakkı **YOKTUR** (`0 dk`). Oyun salonuna erişmek için Zigo Plus aboneliği veya aktif 30 günlük deneme zorunludur.
+  - Öğrenci (aktif deneme veya Zigo Plus abonesi): Günde **maksimum 2 saat (120 dk)** ve yalnızca **08:00 ile 22:00 saatleri arasında** oynayabilir (22:00-08:00 gece yasağı deneme süresinde de her zaman aktiftir).
 - **Öğretmen Özel Ders Talepleri Hook Modeli**:
-  - Abonesiz öğretmenler gelen özel ders taleplerini listede görebilir; ancak detayları, veli mesajını ve iletişimi açmak için Zigo Plus abonesi olması gerekir.
+  - **Veliler**: Özel ders ilanı açmak (haftada aynı dersten en fazla 1 ilan kuralıyla) deneme süresinden sonra da **her zaman ücretsizdir**.
+  - **Öğretmenler**: Abonesiz (ve deneme süresi dolmuş) öğretmenler gelen özel ders taleplerini listede görebilir; ancak detayları, veli mesajını, teklif vermeyi ve iletişimi açmak için Zigo Plus abonesi (veya aktif 30 günlük deneme) olması gerekir.
 - **Paylaşılan Dış Bağlantı Kuralı (Shared Link Gate)**:
   - Gönderilerde, videolarda veya profillerde paylaşılan harici bağlantılara (YouTube videoları, Instagram içerikleri, eğitim web siteleri vb.) yalnızca Zigo Plus abonesi olan kullanıcılar tıklayabilir.
   - Abonesiz kullanıcılar tıkladığında kilit modalı (SharedLinkPaywallModal) açılır ve Zigo Plus aboneliğine yönlendirilir.

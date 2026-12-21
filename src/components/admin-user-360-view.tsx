@@ -95,8 +95,7 @@ export function AdminUser360View({ initialData }: AdminUser360ViewProps) {
 
   // Quick action: Reset trial & 50% discount window
   async function handleResetTrial() {
-    const isTeacher = data.user.role === "teacher";
-    const trialDays = isTeacher ? 30 : 7;
+    const trialDays = 30;
     if (!confirm(`Kullanıcının ${trialDays} günlük deneme ve %50 indirim süresi bugünden itibaren ${trialDays} gün olarak sıfırlanacak. Onaylıyor musunuz?`)) {
       return;
     }
@@ -858,11 +857,11 @@ export function AdminUser360View({ initialData }: AdminUser360ViewProps) {
               </button>
             </div>
 
-            {/* 7-Day Trial & 50% Discount Engine */}
+            {/* 30-Day Trial & 50% Discount Engine */}
             <div className="rounded-3xl bg-white p-6 border border-slate-200 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider">
-                  {data.user.role === "teacher" ? "30 Günlük" : "7 Günlük"} Deneme & %50 İndirim Penceresi
+                  30 Günlük Deneme & %50 İndirim Penceresi
                 </h2>
                 <span
                   className={`rounded-full px-3 py-0.5 text-xs font-black ${
@@ -884,8 +883,8 @@ export function AdminUser360View({ initialData }: AdminUser360ViewProps) {
                 </p>
                 <p className="text-slate-500 font-medium">
                   {data.trial.isWithin7Days
-                    ? `Kullanıcı ilk ${data.user.role === "teacher" ? "30 gün (1 ay)" : "7 gün"} içinde olduğu için ZIGO50 kodu ve %50 indirimli fiyat uygulanır.`
-                    : `${data.user.role === "teacher" ? "30 gün" : "7 gün"} geçtiği için sistem otomatik olarak %0 standart liste fiyatına geçmiştir.`}
+                    ? "Kullanıcı ilk 30 gün (1 ay) içinde olduğu için ZIGO50 kodu ve %50 indirimli fiyat uygulanır."
+                    : "30 gün (1 ay) geçtiği için sistem otomatik olarak %0 standart liste fiyatına geçmiştir."}
                 </p>
               </div>
 
@@ -894,7 +893,7 @@ export function AdminUser360View({ initialData }: AdminUser360ViewProps) {
                 onClick={handleResetTrial}
                 className="w-full tap-scale rounded-xl bg-slate-900 py-2.5 text-xs font-black text-white hover:bg-slate-800 transition shadow-sm"
               >
-                🔄 {data.user.role === "teacher" ? "30 Günlük" : "7 Günlük"} %50 İndirim Hakkını Sıfırla (Yeniden Tanımla)
+                🔄 30 Günlük %50 İndirim Hakkını Sıfırla (Yeniden Tanımla)
               </button>
             </div>
           </div>

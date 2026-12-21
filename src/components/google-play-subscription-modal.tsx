@@ -36,7 +36,7 @@ export function GooglePlaySubscriptionModal({
   basePriceTry,
   compareAtPriceTry,
   isWithinTrialWindow = false,
-  trialDays = 7,
+  trialDays = 30,
   planId = "zigo-plus-student-monthly",
   loading: externalLoading = false,
   errorMessage: externalError = null,

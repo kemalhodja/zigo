@@ -46,9 +46,9 @@ const SLIDES: Slide[] = [
   },
   {
     icon: "🏆",
-    tag: "7 GÜN ÜCRETSIZ",
+    tag: "30 GÜN ÜCRETSİZ",
     title: "Hemen\nBaşla,\nÜcretsiz\nDene",
-    desc: "İlk 7 gün tüm özellikler tamamen ücretsiz. Abone olmak istersen ilk 7 gün içinde %50 indirim.",
+    desc: "İlk 30 gün (1 ay) tüm özellikler tamamen ücretsiz. Abone olmak istersen ilk 30 gün içinde %50 indirim.",
     accent: "#0047FF",
     bg: "from-[#09090B] to-[#09090B]",
   },

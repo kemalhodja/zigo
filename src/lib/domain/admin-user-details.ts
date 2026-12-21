@@ -197,14 +197,15 @@ export type User360Data = {
 };
 
 /**
- * Calculates trial (30 days for teacher, 7 days for others) and 50% discount window eligibility
+ * Calculates unified 30-day (1 month) trial and 50% discount window eligibility for all roles
  */
-export function calculateTrialEligibility(createdAtStr: string, role?: string | null) {
+export function calculateTrialEligibility(createdAtStr: string, _role?: string | null) {
+  void _role;
   const createdAt = new Date(createdAtStr);
   const now = new Date();
   const diffMs = now.getTime() - createdAt.getTime();
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  const trialDays = role === "teacher" ? 30 : 7;
+  const trialDays = 30;
 
   if (diffDays < trialDays) {
     return {

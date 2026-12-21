@@ -50,8 +50,7 @@ export function ZigoPlusPlansSection({
   const [, setPlatformMessage] = useState("");
   const campaignActive = isSubscriptionCampaignActive();
 
-  const isTeacherGroup = groups.some((g) => g.id === "teacher");
-  const totalTrialDays = isTeacherGroup ? 30 : 7;
+  const totalTrialDays = 30;
   let trialDaysRemaining = totalTrialDays;
   let isWithinTrial = true;
   if (userCreatedAt) {

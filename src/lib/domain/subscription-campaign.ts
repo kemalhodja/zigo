@@ -1,22 +1,13 @@
 /** Zigo Dinamik Fiyatlandırma ve Deneme Sürümü (Trial) Motoru */
 
-export const SUBSCRIPTION_TRIAL_DAYS = 7; // Öğrenci & Veli için 7 gün
-export const TEACHER_TRIAL_DAYS = 30;     // Öğretmen için 30 gün (1 ay)
+export const SUBSCRIPTION_TRIAL_DAYS = 30; // Tüm kullanıcılar için 30 gün (1 ay)
+export const TEACHER_TRIAL_DAYS = 30;      // Öğretmen & kurumlar için 30 gün (1 ay)
 export const EARLY_BIRD_DISCOUNT_PERCENT = 50; // Deneme süresi içinde %50 indirim
 export const STANDARD_DISCOUNT_PERCENT = 0;    // Deneme süresinden sonra %0 (Tam Liste Fiyatı)
 
-const CREATOR_TRIAL_ROLES = new Set([
-  "teacher",
-  "institution",
-  "education_institution",
-  "platform",
-  "education_platform",
-  "publisher",
-]);
-
-export function getTrialDaysForRole(role?: string | null): number {
-  const normalized = role?.trim().toLowerCase() ?? "";
-  return CREATOR_TRIAL_ROLES.has(normalized) ? TEACHER_TRIAL_DAYS : SUBSCRIPTION_TRIAL_DAYS;
+export function getTrialDaysForRole(_role?: string | null): number {
+  void _role;
+  return SUBSCRIPTION_TRIAL_DAYS;
 }
 
 export const SUBSCRIPTION_CAMPAIGN = {
@@ -41,7 +32,7 @@ export function isSubscriptionCampaignActive(now = new Date()) {
 
 /**
  * Dinamik Fiyatlandırma Motoru:
- * - Deneme süresi içinde (öğretmen/kurum için ilk 30 gün, öğrenci/veli için ilk 7 gün) %50 indirim uygulanır.
+ * - Deneme süresi içinde (tüm kullanıcılar için ilk 30 gün / 1 ay) %50 indirim uygulanır.
  * - Deneme süresi dolduğunda %0 indirim (standart liste fiyatı) uygulanır.
  */
 export function calculateDynamicPrice(

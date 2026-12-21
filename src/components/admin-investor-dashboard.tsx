@@ -34,7 +34,7 @@ export function AdminInvestorDashboard({
       ``,
       `## Deneme → Abonelik Dönüşümü`,
       `- Öğretmen (30 Gün Deneme): %${metrics.teacherConversion.conversionRate} (${metrics.teacherConversion.paidUsers}/${metrics.teacherConversion.totalUsers}, ${metrics.teacherConversion.inTrialUsers} aktif denemede)`,
-      `- Öğrenci & Veli (7 Gün Deneme): %${metrics.learnerConversion.conversionRate} (${metrics.learnerConversion.paidUsers}/${metrics.learnerConversion.totalUsers}, ${metrics.learnerConversion.inTrialUsers} aktif denemede)`,
+      `- Öğrenci & Veli (30 Gün Deneme): %${metrics.learnerConversion.conversionRate} (${metrics.learnerConversion.paidUsers}/${metrics.learnerConversion.totalUsers}, ${metrics.learnerConversion.inTrialUsers} aktif denemede)`,
       ``,
       `## Birim Ekonomi & Altyapı`,
       `- Aktif Kullanıcı Başı Tahmini Aylık Maliyet (AI + Storage): ${metrics.estimatedMonthlyCostPerActiveUserTry} ₺`,
@@ -140,7 +140,7 @@ export function AdminInvestorDashboard({
 
             <div>
               <div className="flex items-center justify-between text-xs font-black text-night">
-                <span>🎒 Öğrenci &amp; Veli (7 Gün Deneme)</span>
+                <span>🎒 Öğrenci &amp; Veli (30 Gün Deneme)</span>
                 <span className="text-emerald-700">%{metrics.learnerConversion.conversionRate}</span>
               </div>
               <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">

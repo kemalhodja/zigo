@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { tryIsCurrentUserPlatformAdmin } from "@/lib/domain/admin";
 import { respondWithDomainError } from "@/lib/domain/api-errors";
 import {
   createPrivateLessonPost,
@@ -9,7 +8,6 @@ import {
   getParentPrivateLessonPosts,
 } from "@/lib/domain/private-lessons";
 import { getCurrentProfile } from "@/lib/domain/profiles";
-import { getUserSubscription } from "@/lib/domain/subscription";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -54,18 +52,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const subscription = await getUserSubscription(supabase, profile.id);
-    const isAdmin = Boolean(subscription.isAdmin) || (await tryIsCurrentUserPlatformAdmin(supabase));
-    if (!isAdmin && !subscription.isPremium) {
-      return NextResponse.json(
-        {
-          error: "Özel ders ilanı vermek için aktif bir Zigo Plus aboneliği gereklidir.",
-          requiresSubscription: true,
-        },
-        { status: 403 },
-      );
-    }
-
+    // Veliler özel ders ilanını deneme süresinden sonra da ücretsiz açabilir (haftada aynı dersten en fazla 1 ilan sınırı korunur).
+    // Öğretmenlerin detay görmesi ve teklif vermesi Zigo Plus aboneliğine (veya aktif 30 günlük denemeye) bağlıdır.
     const rateLimit = await checkRateLimitAsync(`private-lesson-post:${profile.id}`, 10, 60_000);
     if (!rateLimit.allowed) {
       return NextResponse.json(

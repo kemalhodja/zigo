@@ -271,14 +271,14 @@ export function LgsPageCalculator() {
         <span className="text-2xl">🚀</span>
         <h3 className="text-lg font-black text-night">LGS&apos;de Hedeflediğin Liseyi Kazan!</h3>
         <p className="max-w-md mx-auto text-xs text-slate-600">
-          Zigo ile branş öğretmenlerinden soru çözümü al, haftalık akademik liglerde yarış ve 7 gün ücretsiz deneme ile çalışmaya hemen başla.
+          Zigo ile branş öğretmenlerinden soru çözümü al, haftalık akademik liglerde yarış ve 30 gün ücretsiz deneme ile çalışmaya hemen başla.
         </p>
         <div className="pt-2">
           <Link
             href="/auth?redirect=/exams"
             className="tap-scale inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-3 text-sm font-black text-white shadow-lg shadow-indigo-600/25 hover:brightness-105 transition"
           >
-            <span>Ücretsiz Başla (7 Gün Hediye)</span>
+            <span>Ücretsiz Başla (30 Gün Hediye)</span>
             <span>→</span>
           </Link>
         </div>

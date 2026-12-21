@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const body = resetTrialSchema.parse(await request.json().catch(() => ({})));
     const adminClient = createAdminClient() ?? auth.supabase;
 
-    // Resetting created_at to now gives the user a fresh trial (30 days for teacher, 7 days for others) and 50% discount window
+    // Resetting created_at to now gives the user a fresh 30-day (1 month) trial and 50% discount window
     const nowIso = new Date().toISOString();
 
     const { error } = await adminClient
@@ -30,19 +30,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message || "İndirim süresi sıfırlanamadı." }, { status: 400 });
     }
 
-    let trialDays = 7;
-    try {
-      const { data: userRow } = await adminClient
-        .from("users")
-        .select("role")
-        .eq("id", body.userId)
-        .maybeSingle();
-      if (userRow?.role === "teacher") {
-        trialDays = 30;
-      }
-    } catch {
-      // best-effort
-    }
+    const trialDays = 30;
 
     return NextResponse.json({
       success: true,

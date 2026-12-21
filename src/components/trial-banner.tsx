@@ -119,7 +119,7 @@ async function fetchTrialStatusUncached(): Promise<TrialSubscription> {
 
     if (userData?.created_at) {
       const diffDays = Math.floor(Math.max(0, Date.now() - new Date(userData.created_at).getTime()) / (1000 * 60 * 60 * 24));
-      const trialLimit = userData.role === "teacher" ? 30 : 7;
+      const trialLimit = 30;
       if (diffDays >= 0 && diffDays < trialLimit) {
         return { isTrial: true, trialDaysRemaining: Math.max(0, trialLimit - diffDays), isLoading: false };
       }

@@ -8,8 +8,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Vercel Cron Job — her gün 09:00 UTC (12:00 Türkiye) çalışır.
- * Kayıt tarihinden 5 ve 7 gün geçmiş, free tier kullanıcılara
- * trial hatırlatma push bildirimi + in-app bildirim gönderir.
+ * Tüm roller için 30 günlük (1 ay) ücretsiz deneme süresi boyunca
+ * 14, 23, 27, 29. günlerde değer/indirim (ZIGO50 %50) hatırlatması,
+ * 30. günde ise deneme bitiş bildirimi gönderir.
  */
 export async function GET(request: Request) {
   const auth = isAuthorizedCronRequest(request);
@@ -24,14 +25,14 @@ export async function GET(request: Request) {
 
   const now = new Date();
   const results = {
-    day5: { found: 0, pushed: 0 },
-    day7: { found: 0, pushed: 0 },
-    teacherDay28: { found: 0, pushed: 0 },
-    teacherDay30: { found: 0, pushed: 0 },
+    day14: { found: 0, pushed: 0 },
+    day23: { found: 0, pushed: 0 },
+    day27: { found: 0, pushed: 0 },
+    day29: { found: 0, pushed: 0 },
+    day30: { found: 0, pushed: 0 },
   };
 
-  async function processDay(daysAgo: number, label: "day5" | "day7" | "teacherDay28" | "teacherDay30") {
-    const isTeacherCohort = label === "teacherDay28" || label === "teacherDay30";
+  async function processDay(daysAgo: number, label: keyof typeof results) {
     const windowStart = new Date(now);
     windowStart.setDate(windowStart.getDate() - daysAgo);
     windowStart.setHours(windowStart.getHours() - 1);
@@ -47,16 +48,10 @@ export async function GET(request: Request) {
 
     if (!usersInWindow || usersInWindow.length === 0) return;
 
-    // Öğretmenler için deneme süresi 30 gün (1 ay), diğer kullanıcılar için 7 gündür.
-    const targetCohort = usersInWindow.filter((u) =>
-      isTeacherCohort ? u.role === "teacher" : u.role !== "teacher"
-    );
-    if (targetCohort.length === 0) return;
-
     const alreadyPremiumUserIds = new Set(
-      targetCohort.filter((u) => u.is_premium === true).map((u) => u.id),
+      usersInWindow.filter((u) => u.is_premium === true).map((u) => u.id),
     );
-    const windowIds = targetCohort.map((u) => u.id).filter((id) => !alreadyPremiumUserIds.has(id));
+    const windowIds = usersInWindow.map((u) => u.id).filter((id) => !alreadyPremiumUserIds.has(id));
     if (windowIds.length === 0) return;
 
     const { data: premiumCheck } = await (admin!
@@ -80,28 +75,37 @@ export async function GET(request: Request) {
     results[label].found = freeIds.length;
     if (freeIds.length === 0) return;
 
-    const isWarning = daysAgo === 5 || daysAgo === 28;
-    const pushPayload = isWarning
-      ? {
-          title: "⏳ Deneme sürenin bitmesine 2 gün kaldı!",
-          message: "Zigo Plus ile kesintisiz devam et. Hemen abone ol!",
-          url: "/billing",
-          data: { kind: "trial_reminder", day: String(daysAgo) },
-        }
-      : {
-          title: isTeacherCohort ? "🎓 1 aylık ücretsiz deneme süren sona erdi" : "🎓 7 günlük deneme süren sona erdi",
-          message: isTeacherCohort
-            ? "Öğretmen araçları ve özel ders talepleri için Zigo Plus'a abone ol!"
-            : "Öğrenme yolculuğun burada bitmesin! Zigo Plus ile devam et.",
-          url: "/billing",
-          data: { kind: "trial_expired", day: String(daysAgo) },
-        };
+    const daysLeft = Math.max(0, 30 - daysAgo);
+    let title: string;
+    let message: string;
+    let kind: "trial_reminder" | "trial_expired" = "trial_reminder";
 
-    const inAppMessage = isWarning
-      ? "⏳ Deneme sürenin bitmesine 2 gün kaldı! Zigo Plus'a geç ve ayrıcalıklardan kesintisiz faydalan."
-      : isTeacherCohort
-        ? "🎓 1 aylık ücretsiz deneme süren sona erdi. Öğretmen araçlarına devam etmek için Zigo Plus'a abone ol!"
-        : "🎓 7 günlük deneme süren sona erdi. Öğrenmeye devam etmek için Zigo Plus'a abone ol!";
+    if (daysAgo === 14) {
+      title = "✨ İlk 14 gününü tamamladın — 16 gün daha ücretsiz!";
+      message = "Zigo'daki serini ve notlarını koru; deneme bitmeden ZIGO50 ile %50 indirim hakkın açık.";
+    } else if (daysAgo === 23) {
+      title = "📅 1 aylık ücretsiz denemende son 7 gün!";
+      message = "ZIGO50 ile %50 indirim penceresi kapanmadan Zigo Plus'a geçebilirsin.";
+    } else if (daysAgo === 27) {
+      title = "⏳ Son 3 gün! %50 indirim fırsatını kaçırma";
+      message = "Deneme süren dolmadan ZIGO50 koduyla yarı fiyatına kesintisiz devam et.";
+    } else if (daysAgo === 29) {
+      title = "⏰ Yarın son gün! ZIGO50 %50 indirimin bitiyor";
+      message = "Oyun salonu, dış ders bağlantıları ve tam özellikli Zigo Plus için bugün geç!";
+    } else {
+      kind = "trial_expired";
+      title = "🎓 1 aylık ücretsiz deneme süren sona erdi";
+      message = "Temel profil erişimin devam ediyor. Tam özellikler ve öğretmen araçları için Zigo Plus'a geçebilirsin!";
+    }
+
+    const pushPayload = {
+      title,
+      message,
+      url: "/pricing",
+      data: { kind, day: String(daysAgo), daysLeft: String(daysLeft) },
+    };
+
+    const inAppMessage = `${title} ${message}`;
 
     await sendPushToUsers(freeIds, pushPayload);
 
@@ -116,10 +120,11 @@ export async function GET(request: Request) {
     results[label].pushed = freeIds.length;
   }
 
-  await processDay(5, "day5");
-  await processDay(7, "day7");
-  await processDay(28, "teacherDay28");
-  await processDay(30, "teacherDay30");
+  await processDay(14, "day14");
+  await processDay(23, "day23");
+  await processDay(27, "day27");
+  await processDay(29, "day29");
+  await processDay(30, "day30");
 
   return NextResponse.json({ ok: true, results });
 }

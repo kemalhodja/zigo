@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { displayEducationAreaName } from "@/lib/domain/education-catalog";
@@ -266,22 +265,12 @@ export function CreatePrivateLessonModal({
               </button>
             </div>
 
-            {/* Abonesiz Veli Uyarısı (Abonelik Önleyici Kanca) */}
+            {/* Veliler özel ders ilanını deneme sonrası da ücretsiz açabilir (haftada aynı dersten en fazla 1 ilan). */}
             {!isSubscriber ? (
-              <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
-                <span className="text-xl">🔒</span>
-                <h4 className="mt-1 text-xs font-black text-amber-900">
-                  Zigo Plus Veli Aboneliği Gerekir
-                </h4>
-                <p className="mt-1 text-[0.7rem] font-semibold text-amber-800 leading-relaxed">
-                  Öğretmenlerden teklif toplamak ve doğrudan iletişim kurmak için Zigo Plus aboneliği gereklidir. İlk 7 gün ücretsiz deneyebilirsiniz.
+              <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 text-center">
+                <p className="text-[0.72rem] font-bold text-emerald-900 leading-relaxed">
+                  ✨ Özel ders ilanı vermek tüm velilere <strong>ücretsizdir</strong> (haftada aynı dersten en fazla 1 ilan).
                 </p>
-                <Link
-                  href="/pricing"
-                  className="tap-scale mt-3 inline-block rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-black text-slate-950 shadow-sm"
-                >
-                  7 Gün Ücretsiz Başla ✨
-                </Link>
               </div>
             ) : null}
 
@@ -489,7 +478,7 @@ export function CreatePrivateLessonModal({
                 <div className="pt-2">
                   <button
                     type="submit"
-                    disabled={isLoading || !isSubscriber}
+                    disabled={isLoading}
                     className="tap-scale w-full rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 py-3 text-xs font-black text-white shadow-lg shadow-emerald-600/25 transition hover:brightness-105 disabled:opacity-50"
                   >
                     {isLoading ? "İlan Yayınlanıyor..." : "Talebi Yayına Al 🚀"}

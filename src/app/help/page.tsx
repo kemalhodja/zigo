@@ -21,7 +21,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Ücretsiz deneme ve Zigo Plus avantajları nelerdir?",
-    a: "Öğretmenler kayıttan sonraki ilk 30 gün, öğrenci ve veliler ise ilk 7 gün boyunca tam özellikli ücretsiz deneme hakkına sahiptir. Deneme süresi içinde Zigo Plus'a geçen kullanıcılara %50 indirim uygulanır. Zigo'da reklam yer almaz.",
+    a: "Tüm kullanıcılar (öğretmen, öğrenci, veli, kurum, platform ve yayınevi) kayıttan sonraki ilk 30 gün (1 ay) boyunca tam özellikli ücretsiz deneme hakkına sahiptir. Deneme süresi içinde Zigo Plus'a geçen kullanıcılara %50 indirim uygulanır. Zigo'da reklam yer almaz.",
   },
   {
     q: "Hesabımı ve verilerimi nasıl silebilirim?",

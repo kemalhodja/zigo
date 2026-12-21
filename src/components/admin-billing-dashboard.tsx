@@ -91,7 +91,7 @@ export function AdminBillingDashboard({
         <KpiCard
           label="Deneme Kullananlar"
           value={kpi.trialCount.toLocaleString("tr-TR")}
-          sub="7 günlük trial"
+          sub="30 günlük trial"
         />
         <KpiCard
           label="MRR (₺)"

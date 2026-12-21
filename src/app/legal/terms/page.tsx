@@ -22,7 +22,7 @@ export default function TermsPage() {
       </p>
       <p>
         Hesap bilgileri doğru olmalıdır. Taciz, öğrencilerin platform dışı iletişim girişimleri, spam ve telif hakkı
-        ihlali yasaktır. Öğretmenler kayıttan itibaren ilk 30 gün, öğrenci ve veliler ise ilk 7 gün tam özellikli
+        ihlali yasaktır. Tüm kullanıcılar kayıttan itibaren ilk 30 gün (1 ay) tam özellikli
         ücretsiz deneme hakkına sahiptir. Zigo Plus abonelikleri Android uygulamasında Google Play üzerinden, web
         sürümünde ise EFT / Havale / FAST veya aktif ödeme yöntemleriyle yönetilir.
       </p>

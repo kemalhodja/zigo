@@ -3,7 +3,7 @@
  * 
  * Manages ad-free state, premium subscriptions, and ad-gate logic for Zigo.
  * Enforces Zigo's No Ads Policy: All users operate in an ad-free experience
- * powered by subscriptions and 7-day full trials.
+ * powered by subscriptions and 30-day (1 month) full trials.
  */
 
 import { decideAdGate } from "@/lib/domain/ad-gate";
@@ -213,7 +213,7 @@ export async function isUserInTrial(userId: string): Promise<boolean> {
 
   if (data.created_at) {
     const createdDate = new Date(data.created_at);
-    const trialDays = data.role === "teacher" ? 30 : 7;
+    const trialDays = 30;
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - trialDays);
 
@@ -224,7 +224,7 @@ export async function isUserInTrial(userId: string): Promise<boolean> {
 }
 
 /**
- * Auto-downgrade users whose trial has expired
+ * Auto-downgrade users whose 30-day trial has expired
  */
 export async function autoDowngradeExpiredTrials(): Promise<{
   downgraded: number;
@@ -232,8 +232,6 @@ export async function autoDowngradeExpiredTrials(): Promise<{
 }> {
   const supabase = await createClient();
 
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
@@ -241,7 +239,7 @@ export async function autoDowngradeExpiredTrials(): Promise<{
     .from("users")
     .select("id, role, created_at")
     .eq("is_premium", true)
-    .lt("created_at", sevenDaysAgo.toISOString())
+    .lt("created_at", thirtyDaysAgo.toISOString())
     .limit(500);
 
   if (fetchError || !expiredTrialUsers) {
@@ -251,11 +249,9 @@ export async function autoDowngradeExpiredTrials(): Promise<{
     };
   }
 
-  const usersToDowngrade = expiredTrialUsers.filter((user) => {
-    const isTeacher = user.role === "teacher";
-    const cutoff = isTeacher ? thirtyDaysAgo : sevenDaysAgo;
-    return !(user.created_at && new Date(user.created_at) > cutoff);
-  });
+  const usersToDowngrade = expiredTrialUsers.filter(
+    (user) => !(user.created_at && new Date(user.created_at) > thirtyDaysAgo),
+  );
 
   let downgraded = 0;
   const errors: string[] = [];

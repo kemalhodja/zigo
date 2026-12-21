@@ -6,17 +6,24 @@ import {
 } from "./admin-user-details";
 
 describe("admin-user-details domain logic", () => {
-  it("calculates 7-day trial eligibility correctly within 7 days", () => {
+  it("calculates unified 30-day trial eligibility correctly within 30 days", () => {
     const today = new Date().toISOString();
     const result = calculateTrialEligibility(today);
     expect(result.isWithin7Days).toBe(true);
     expect(result.discountPercent).toBe(50);
-    expect(result.remainingDays).toBeGreaterThanOrEqual(6);
+    expect(result.trialDays).toBe(30);
+    expect(result.remainingDays).toBeGreaterThanOrEqual(29);
+
+    const fifteenDaysAgo = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString();
+    const midTrial = calculateTrialEligibility(fifteenDaysAgo, "student");
+    expect(midTrial.isWithin7Days).toBe(true);
+    expect(midTrial.discountPercent).toBe(50);
+    expect(midTrial.remainingDays).toBeGreaterThanOrEqual(14);
   });
 
-  it("calculates 7-day trial eligibility correctly after 7 days", () => {
-    const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
-    const result = calculateTrialEligibility(eightDaysAgo);
+  it("calculates unified 30-day trial eligibility correctly after 30 days", () => {
+    const thirtyOneDaysAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
+    const result = calculateTrialEligibility(thirtyOneDaysAgo);
     expect(result.isWithin7Days).toBe(false);
     expect(result.discountPercent).toBe(0);
     expect(result.remainingDays).toBe(0);

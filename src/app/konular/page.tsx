@@ -229,7 +229,7 @@ export default function TopicsHubPage() {
               <span>Zigo ile Pratik Yap</span>
             </span>
             <h2 className="text-xl font-black">
-              Öğretmenlere 1 Ay, Öğrenci &amp; Velilere 7 Gün Tam Deneme
+              Tüm Kullanıcılara 30 Gün (1 Ay) Tam Deneme
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
               Konu özetlerinin ötesine geç: Zigo&apos;da soru sor, canlı bilgi düellolarına katıl ve odak odalarıyla çalışma disiplinini koru.

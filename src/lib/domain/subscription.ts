@@ -162,18 +162,12 @@ export async function getUserSubscription(
       }
     }
 
-    // Kayıt denemesi: Öğretmen/Kurumsal/Platform/Yayınevi için 30 gün, Öğrenci & Veli için 7 gün
+    // Kayıt denemesi: Tüm roller için 30 gün (1 ay) tam özellikli ücretsiz deneme
     if (user?.created_at) {
       const createdTime = new Date(user.created_at).getTime();
       if (!Number.isNaN(createdTime)) {
         const diffDays = Math.floor(Math.max(0, Date.now() - createdTime) / (1000 * 60 * 60 * 24));
-        const trialLimit =
-          user.role === "teacher" ||
-          user.role === "education_institution" ||
-          user.role === "education_platform" ||
-          user.role === "publisher"
-            ? 30
-            : 7;
+        const trialLimit = 30;
         if (diffDays >= 0 && diffDays < trialLimit) {
           const trialDaysRemaining = Math.max(0, trialLimit - diffDays);
           return {
@@ -198,13 +192,7 @@ export async function getUserSubscription(
         const createdTime = new Date(authData.user.created_at).getTime();
         if (!Number.isNaN(createdTime)) {
           const diffDays = Math.floor((Date.now() - createdTime) / (1000 * 60 * 60 * 24));
-          const appRole = String(authData.user.app_metadata?.role ?? "");
-          const isCreatorTrial =
-            appRole === "teacher" ||
-            appRole === "education_institution" ||
-            appRole === "education_platform" ||
-            appRole === "publisher";
-          const trialLimit = isCreatorTrial ? 30 : 7;
+          const trialLimit = 30;
           if (diffDays >= 0 && diffDays < trialLimit) {
             const trialDaysRemaining = Math.max(0, trialLimit - diffDays);
             return {

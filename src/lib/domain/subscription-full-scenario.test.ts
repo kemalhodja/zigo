@@ -14,16 +14,16 @@ import {
 import { DEFAULT_GOOGLE_PLAY_PACKAGE_NAME, verifyGooglePlaySubscription } from "@/lib/server/google-play";
 
 describe("Uçtan Uca Abonelik Senaryosu (End-to-End Subscription Journey)", () => {
-  // ─── 1. SENARYO: DİNAMİK FİYATLANDIRMA & 7 GÜNLÜK DENEME (TRIAL) ───────────
-  describe("Senaryo 1: Dinamik Fiyatlandırma & 7 Günlük Deneme Motoru", () => {
-    it("Kayıttan sonraki ilk 7 gün içinde olan kullanıcıya %50 indirim ve 7 günlük deneme hakkı tanır", () => {
+  // ─── 1. SENARYO: DİNAMİK FİYATLANDIRMA & 30 GÜNLÜK DENEME (TRIAL) ───────────
+  describe("Senaryo 1: Dinamik Fiyatlandırma & 30 Günlük Deneme Motoru", () => {
+    it("Kayıttan sonraki ilk 30 gün içinde olan kullanıcıya %50 indirim ve 30 günlük deneme hakkı tanır", () => {
       const userCreatedAt = new Date(Date.now() - 3 * 86400000).toISOString(); // 3 gün önce kayıt oldu
       const pricing = calculateDynamicPrice(100, userCreatedAt);
 
       expect(pricing.isWithinTrialWindow).toBe(true);
       expect(pricing.discountPercent).toBe(50);
       expect(pricing.priceTry).toBe(50);
-      expect(pricing.trialDaysRemaining).toBe(4);
+      expect(pricing.trialDaysRemaining).toBe(27);
 
       // ZIGO50 promosyon kodu uygulanabilir olmalıdır
       const promoResult = applyPromoCode(100, "ZIGO50", true);
@@ -37,8 +37,8 @@ describe("Uçtan Uca Abonelik Senaryosu (End-to-End Subscription Journey)", () =
       expect(planPricing.compareAtTry).toBe(49);
     });
 
-    it("Kayıttan 7 gün sonra abone olmak isteyen kullanıcıya %0 indirim / Standart Tam Liste Fiyatı uygulanır", () => {
-      const userCreatedAt = new Date(Date.now() - 14 * 86400000).toISOString(); // 14 gün önce kayıt oldu
+    it("Kayıttan 30 gün sonra abone olmak isteyen kullanıcıya %0 indirim / Standart Tam Liste Fiyatı uygulanır", () => {
+      const userCreatedAt = new Date(Date.now() - 35 * 86400000).toISOString(); // 35 gün önce kayıt oldu
       const pricing = calculateDynamicPrice(100, userCreatedAt);
 
       expect(pricing.isWithinTrialWindow).toBe(false);
@@ -46,7 +46,7 @@ describe("Uçtan Uca Abonelik Senaryosu (End-to-End Subscription Journey)", () =
       expect(pricing.priceTry).toBe(100);
       expect(pricing.trialDaysRemaining).toBe(0);
 
-      // 7 gün geçtikten sonra ZIGO50 indirim kodu reddedilmelidir
+      // 30 gün geçtikten sonra ZIGO50 indirim kodu reddedilmelidir
       const promoResult = applyPromoCode(100, "ZIGO50", false);
       expect(promoResult.success).toBe(false);
       expect(promoResult.priceTry).toBe(100);
@@ -474,15 +474,15 @@ describe("Uçtan Uca Abonelik Senaryosu (End-to-End Subscription Journey)", () =
 
   // ─── 11. SENARYO: HAVALE DİNAMİK FİYAT ENTEGRASYONU ─────────────────────────
   describe("Senaryo 11: Havale Taleplerinde Dinamik Fiyat Koruması", () => {
-    it("Kayıttan sonraki ilk 7 gün içinde havale talebi %50 indirimli fiyat üretir", () => {
-      const recentUserCreatedAt = new Date(Date.now() - 2 * 86400000).toISOString();
+    it("Kayıttan sonraki ilk 30 gün içinde havale talebi %50 indirimli fiyat üretir", () => {
+      const recentUserCreatedAt = new Date(Date.now() - 10 * 86400000).toISOString();
       const planBundle = resolveBankTransferPlan("zigo-plus-student-monthly", recentUserCreatedAt);
       expect(planBundle.plan.priceTry).toBe(40);
       expect(planBundle.plan.compareAtTry).toBe(79);
     });
 
-    it("Kayıttan 7 gün sonra oluşturulan havale talebi tam liste fiyatı (79 TL) üretir", () => {
-      const olderUserCreatedAt = new Date(Date.now() - 10 * 86400000).toISOString();
+    it("Kayıttan 30 gün sonra oluşturulan havale talebi tam liste fiyatı (79 TL) üretir", () => {
+      const olderUserCreatedAt = new Date(Date.now() - 35 * 86400000).toISOString();
       const planBundle = resolveBankTransferPlan("zigo-plus-student-monthly", olderUserCreatedAt);
       expect(planBundle.plan.priceTry).toBe(79);
       expect(planBundle.plan.compareAtTry).toBe(79);

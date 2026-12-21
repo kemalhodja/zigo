@@ -504,7 +504,7 @@ export function YksPageCalculator() {
             href="/auth?redirect=/exams"
             className="tap-scale inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-3 text-sm font-black text-white shadow-lg shadow-indigo-600/25 hover:brightness-105 transition"
           >
-            <span>Ücretsiz Başla (7 Gün Hediye)</span>
+            <span>Ücretsiz Başla (30 Gün Hediye)</span>
             <span>→</span>
           </Link>
         </div>

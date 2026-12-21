@@ -168,7 +168,7 @@ describe("Subscription End-to-End Resolution Engine", () => {
     expect(sub.isTrial).toBe(false);
   });
 
-  it("grants 7-day trial for newly registered users (< 7 days ago)", async () => {
+  it("grants 30-day trial for newly registered users (< 30 days ago)", async () => {
     const mockSupabase = {
       from: vi.fn((table: string) => {
         if (table === "user_subscriptions") {
@@ -206,10 +206,10 @@ describe("Subscription End-to-End Resolution Engine", () => {
     expect(sub.isPremium).toBe(true);
     expect(sub.isTrial).toBe(true);
     expect(sub.tier).toBe("zigo_plus");
-    expect(sub.trialDaysRemaining).toBeGreaterThanOrEqual(4);
+    expect(sub.trialDaysRemaining).toBeGreaterThanOrEqual(27);
   });
 
-  it("returns free tier for expired users (> 7 days ago, not premium)", async () => {
+  it("returns free tier for expired users (> 30 days ago, not premium)", async () => {
     const mockSupabase = {
       from: vi.fn((table: string) => {
         if (table === "user_subscriptions") {
@@ -231,7 +231,7 @@ describe("Subscription End-to-End Resolution Engine", () => {
                   Promise.resolve({
                     data: {
                       is_premium: false,
-                      created_at: new Date(Date.now() - 14 * 86400000).toISOString(), // 14 days ago
+                      created_at: new Date(Date.now() - 35 * 86400000).toISOString(), // 35 days ago
                     },
                     error: null,
                   }),

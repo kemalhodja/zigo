@@ -314,8 +314,9 @@ function getSignUpStatus(message: string, status?: number) {
   return 400;
 }
 
-function getSignUpSuccessMessage(needsEmailConfirmation: boolean, role?: string) {
-  const trialText = role === "teacher" ? "30 gün (1 ay)" : "7 gün";
+function getSignUpSuccessMessage(needsEmailConfirmation: boolean, _role?: string) {
+  void _role;
+  const trialText = "30 gün (1 ay)";
   const campaignMessage = isSubscriptionCampaignActive() ? ` ${trialText} ücretsiz deneme süresi ile başlayın.` : "";
   return needsEmailConfirmation
     ? `Hesap oluşturuldu. E-postanı doğrula, ardından giriş yap.${campaignMessage}`

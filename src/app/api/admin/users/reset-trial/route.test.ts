@@ -35,7 +35,7 @@ describe("POST /api/admin/users/reset-trial", () => {
     } as never);
   });
 
-  it("resets created_at to grant fresh 7-day trial discount window", async () => {
+  it("resets created_at to grant fresh 30-day (1 month) trial discount window", async () => {
     const res = await POST(
       request({
         userId: "00000000-0000-4000-8000-000000000101",
@@ -45,6 +45,7 @@ describe("POST /api/admin/users/reset-trial", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.success).toBe(true);
+    expect(json.trialDays).toBe(30);
     expect(update).toHaveBeenCalled();
   });
 });

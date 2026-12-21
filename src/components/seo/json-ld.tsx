@@ -75,7 +75,7 @@ export function JsonLd() {
       "@type": "Offer",
       price: "0",
       priceCurrency: "TRY",
-      description: "Öğretmenlere 30 gün, öğrenci ve velilere 7 gün tam özellikli ücretsiz deneme",
+      description: "Tüm kullanıcılara 30 gün (1 ay) tam özellikli ücretsiz deneme",
     },
     featureList: [
       "2026 MEB Uyumlu LGS Puan Hesaplama Robotu",
