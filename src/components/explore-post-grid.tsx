@@ -125,13 +125,9 @@ export function ExplorePostGrid({
       <section className="-mx-4 sm:mx-0 grid grid-cols-2 sm:grid-cols-4 grid-flow-dense gap-1.5 sm:gap-2.5 bg-transparent">
         {tiles.map((tile, index) => {
           const isFeatured = index % 9 === 0;
-          const isWide = !isFeatured && index % 7 === 2;
-
           const spanClass = isFeatured
             ? "col-span-2 row-span-2 aspect-square"
-            : isWide
-              ? "col-span-2 aspect-[2/1]"
-              : "col-span-1 aspect-square";
+            : "col-span-1 aspect-square";
 
           return (
             <Link
@@ -145,7 +141,7 @@ export function ExplorePostGrid({
                 gradient={tile.color}
                 mediaType={tile.mediaType}
                 mediaUrl={tile.mediaUrl}
-                objectFit="cover"
+                objectFit="contain"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="sr-only">{tile.title}</span>
