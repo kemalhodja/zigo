@@ -138,23 +138,31 @@ export function ExplorePostGrid({
 
   return (
     <div className="space-y-4">
-      <section className="-mx-4 sm:mx-0 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-4 gap-[2px] bg-white sm:rounded-2xl sm:overflow-hidden">
+      <section className="-mx-4 sm:mx-0 grid grid-cols-2 sm:grid-cols-4 grid-flow-dense gap-1.5 sm:gap-2.5 bg-transparent">
         {tiles.map((tile, index) => {
           const h = hashTileId(tile.id);
+          const isFeatured = index % 9 === 0;
+          const isWide = !isFeatured && index % 7 === 2;
           const isTypographicCard = tile.mediaType !== "video" && tile.mediaType !== "carousel" && h % 3 === 0;
           const noteStyle = EXPLORE_NOTE_STYLES[h % EXPLORE_NOTE_STYLES.length];
+
+          const spanClass = isFeatured
+            ? "col-span-2 row-span-2 aspect-square"
+            : isWide
+              ? "col-span-2 aspect-[2/1]"
+              : "col-span-1 aspect-square";
 
           if (isTypographicCard) {
             return (
               <Link
-                className={`tap-scale group relative flex flex-col justify-between overflow-hidden aspect-square p-3 sm:p-4 ${noteStyle.bg} transition-transform hover:brightness-[0.98]`}
+                className={`tap-scale group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/60 p-3.5 sm:p-5 ${spanClass} ${noteStyle.bg} transition-all hover:shadow-md`}
                 href={tile.href ?? (index % 2 === 0 ? "/micro" : "/profile")}
                 key={tile.id}
               >
-                <span className={`self-start rounded-full px-2 py-0.5 text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${noteStyle.badge}`}>
+                <span className={`self-start rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-xs ${noteStyle.badge}`}>
                   {noteStyle.label}
                 </span>
-                <p className="text-[11px] sm:text-xs font-extrabold leading-snug text-slate-900 line-clamp-4">
+                <p className={`${isFeatured ? "text-base sm:text-lg" : "text-xs sm:text-sm"} font-extrabold leading-snug text-slate-900 line-clamp-4`}>
                   {tile.title}
                 </p>
               </Link>
@@ -163,7 +171,7 @@ export function ExplorePostGrid({
 
           return (
             <Link
-              className="tap-scale group relative block overflow-hidden text-xs font-black text-white aspect-square bg-slate-50"
+              className={`tap-scale group relative block overflow-hidden rounded-2xl border border-slate-200/60 text-xs font-black text-white bg-slate-50 ${spanClass} transition-all hover:shadow-md`}
               href={tile.href ?? (index % 2 === 0 ? "/micro" : "/profile")}
               key={tile.id}
             >
@@ -180,9 +188,16 @@ export function ExplorePostGrid({
                 </div>
               </SocialMediaFrame>
               {tile.mediaType === "carousel" && (
-                <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-white/90 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-800 shadow-xs">
+                <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-800 shadow-xs">
                   Slayt
                 </span>
+              )}
+              {isFeatured && (
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 pt-10">
+                  <p className="text-sm sm:text-base font-black leading-snug text-white line-clamp-2">
+                    {tile.title}
+                  </p>
+                </div>
               )}
             </Link>
           );
