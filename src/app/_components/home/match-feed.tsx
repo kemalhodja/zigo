@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -35,6 +36,36 @@ function resolveMediaAspectClass(post: DisplayPost, postKey: string, isHero: boo
   return "relative aspect-square w-full bg-slate-50 overflow-hidden";
 }
 
+const NOTE_TINTS = [
+  "bg-sky-50/70 border-sky-100",
+  "bg-emerald-50/70 border-emerald-100",
+  "bg-amber-50/70 border-amber-100",
+  "bg-violet-50/70 border-violet-100",
+] as const;
+
+type FeedLayoutMode = "collage" | "note" | "tip" | "photo";
+
+function parseCarouselUrls(mediaUrl?: string | null): string[] {
+  if (!mediaUrl || !mediaUrl.trim().startsWith("[")) return [];
+  try {
+    const parsed = JSON.parse(mediaUrl);
+    return Array.isArray(parsed)
+      ? parsed.filter((u): u is string => typeof u === "string" && u.trim().length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function resolveLayoutMode(post: DisplayPost, postKey: string, isHero: boolean, carouselUrls: string[]): FeedLayoutMode {
+  if (isHero || post.mediaType === "video") return "photo";
+  if (carouselUrls.length >= 2) return "collage";
+  const bucket = hashPostKey(postKey) % 10;
+  if (bucket <= 2) return "note";
+  if (bucket <= 4) return "tip";
+  return "photo";
+}
+
 export function FeedPostCard({
   post,
   teacherBadges,
@@ -54,8 +85,12 @@ export function FeedPostCard({
 }) {
   const postKey = post.postId ?? post.handle;
   const { containerStyle } = useFeedPostState(enterDelayMs);
+  const carouselUrls = parseCarouselUrls(post.mediaUrl);
+  const layoutMode = resolveLayoutMode(post, postKey, isHero, carouselUrls);
   const hasMedia = Boolean(post.mediaUrl || !post.externalUrl);
   const mediaWrapperClass = resolveMediaAspectClass(post, postKey, isHero);
+  const noteTint = NOTE_TINTS[hashPostKey(postKey) % NOTE_TINTS.length];
+  const headline = post.caption ? post.caption.split(/[.!?\n]/)[0]?.slice(0, 90) : "";
 
   return (
     <DismissibleFeedPost postKey={postKey}>
@@ -64,11 +99,66 @@ export function FeedPostCard({
         style={containerStyle}
       >
         <FeedPostHeader post={post} postKey={postKey} teacherBadges={teacherBadges} theme="light" />
-        {hasMedia && (
+
+        {layoutMode === "note" && (
+          <Link
+            href={post.postId ? `/post/${post.postId}` : "/micro"}
+            className={`mx-4 mb-2 block rounded-2xl border p-5 transition-colors hover:brightness-[0.98] ${noteTint}`}
+          >
+            {headline && (
+              <p className="text-[1.05rem] font-extrabold leading-snug text-slate-900">
+                {headline}
+              </p>
+            )}
+            {post.caption && post.caption.length > (headline?.length ?? 0) + 4 && (
+              <p className="mt-2 text-[0.88rem] leading-relaxed text-slate-700 line-clamp-4">
+                {post.caption}
+              </p>
+            )}
+          </Link>
+        )}
+
+        {layoutMode === "tip" && post.caption && (
+          <div className="px-4 pb-2.5">
+            <p className="text-[0.95rem] font-semibold leading-relaxed text-slate-900 line-clamp-3">
+              {post.caption}
+            </p>
+          </div>
+        )}
+
+        {layoutMode === "collage" && carouselUrls.length >= 2 && (
+          <Link
+            href={post.postId ? `/post/${post.postId}` : "/micro"}
+            className={`grid gap-0.5 w-full bg-white overflow-hidden ${
+              carouselUrls.length >= 3 ? "grid-cols-3 aspect-[16/10]" : "grid-cols-2 aspect-[16/10]"
+            }`}
+          >
+            {carouselUrls.slice(0, 3).map((url, idx) => (
+              <div
+                key={`${postKey}-col-${idx}`}
+                className={`relative bg-slate-50 overflow-hidden ${
+                  carouselUrls.length >= 3 && idx === 0 ? "col-span-2 row-span-1" : ""
+                }`}
+              >
+                <Image
+                  src={url}
+                  alt={post.caption.slice(0, 60) || "Zigo"}
+                  fill
+                  sizes="(max-width: 768px) 50vw, 320px"
+                  className="object-cover"
+                  priority={priorityMedia && idx === 0}
+                />
+              </div>
+            ))}
+          </Link>
+        )}
+
+        {(layoutMode === "photo" || layoutMode === "tip") && hasMedia && (
           <div className={mediaWrapperClass}>
             <FeedMediaViewer post={post} priorityMedia={priorityMedia} />
           </div>
         )}
+
         <div className="px-4 mt-3 space-y-2">
           <SocialPostActions
             initialComments={post.comments}
@@ -82,9 +172,13 @@ export function FeedPostCard({
             theme="light"
           />
         </div>
-        <div className="mt-2">
-          <ExpandableCaption caption={post.caption} handle={post.handle} theme="light" />
-        </div>
+
+        {layoutMode !== "note" && layoutMode !== "tip" && (
+          <div className="mt-2">
+            <ExpandableCaption caption={post.caption} handle={post.handle} theme="light" />
+          </div>
+        )}
+
         {post.externalUrl && (
           <div className="px-4 mt-3">
             <ExternalLinkCard
@@ -95,7 +189,7 @@ export function FeedPostCard({
             />
           </div>
         )}
-        <div className="px-4 mt-0.5">
+        <div className="px-4 mt-1">
           <p className="text-[0.68rem] font-bold uppercase tracking-wider text-slate-400">
             {formatFeedTimestamp(post.createdAt)}
           </p>
