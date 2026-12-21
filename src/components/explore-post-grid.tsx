@@ -188,23 +188,6 @@ export function ExplorePostGrid({
           );
         })}
       </section>
-                  {tile.mediaType === "video" ? "reel" : index % 3 === 0 ? "post" : "match"}
-                </span>
-                {tile.mediaType === "video" ? (
-                  <span className="flex size-7 items-center justify-center rounded-lg bg-black/35 backdrop-blur transition group-hover:scale-105">
-                    <svg aria-hidden="true" className="ml-0.5 size-3" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
-                  </span>
-                ) : null}
-              </div>
-              <div>
-                <span className="grid-tile-caption">{tile.title}</span>
-              </div>
-            </SocialMediaFrame>
-          </Link>
-        ))}
-      </section>
 
       {hasMore ? (
         <div ref={sentinelRef} className="flex flex-col items-center gap-2 py-4">
