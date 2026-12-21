@@ -77,7 +77,7 @@ function ExploreReelSection({
         <ReelVideoPlayer mediaUrl={post.mediaUrl} reelId={post.postId ?? `reel-${index}`} />
       ) : post.mediaUrl ? (
         <div className="absolute inset-0 flex items-center justify-center bg-slate-950 px-0 pb-44 pt-14 sm:px-6 sm:pb-48 sm:pt-16">
-          <div className="relative aspect-square h-full max-h-[calc(100dvh-16.5rem)] w-full max-w-[min(100vw,calc(100dvh-16.5rem))] overflow-hidden sm:rounded-2xl sm:shadow-2xl">
+          <div className="relative aspect-square w-full max-w-[min(100vw,calc(100dvh-16.5rem))] overflow-hidden bg-slate-950 sm:rounded-2xl sm:shadow-2xl">
             <SocialMediaFrame
               alt={post.caption.slice(0, 80)}
               className="size-full bg-white"

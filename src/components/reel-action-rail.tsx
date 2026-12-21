@@ -226,14 +226,14 @@ export function ReelActionRail({
               style={{ animation: "heart-burst-ring 500ms ease-out forwards" }}
             />
           ) : null}
-          <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-black/20">
+          <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-black/55 shadow-lg ring-1 ring-white/15 backdrop-blur-md">
             <span key={`icon-${bounceKey}`} className={bounceKey > 0 ? "animate-spring" : ""}>
-              <svg aria-hidden="true" className="size-7" fill={isLiked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="size-6" fill={isLiked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                 <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" />
               </svg>
             </span>
           </span>
-          <span className="mt-1 block max-w-16 text-center text-[0.7rem] font-black leading-tight break-words">{likeLabel}</span>
+          <span className="mx-auto mt-1 inline-block max-w-16 rounded-full bg-black/50 px-1.5 py-0.5 text-center text-[0.68rem] font-black leading-tight text-white shadow-sm backdrop-blur-xs break-words">{likeLabel}</span>
         </button>
 
         {/* Comment — opens inline sheet */}
@@ -335,10 +335,10 @@ function RailButton({
 }) {
   return (
     <button id={id} aria-label={ariaLabel} className={`tap-scale block disabled:opacity-60 ${active ? "text-rose-400" : "text-white"}`} disabled={disabled} onClick={onClick} type="button">
-      <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-black/20">
+      <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-black/55 shadow-lg ring-1 ring-white/15 backdrop-blur-md">
         {children}
       </span>
-      <span className="mt-1 block max-w-16 text-center text-[0.7rem] font-black leading-tight break-words">{label}</span>
+      <span className="mx-auto mt-1 inline-block max-w-16 rounded-full bg-black/50 px-1.5 py-0.5 text-center text-[0.68rem] font-black leading-tight text-white shadow-sm backdrop-blur-xs break-words">{label}</span>
     </button>
   );
 }
