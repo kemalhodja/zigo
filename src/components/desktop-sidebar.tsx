@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { APP_VERSION, GOOGLE_PLAY_STORE_URL } from "@/lib/app-links";
 import { performSignOut } from "@/lib/client/sign-out";
@@ -98,6 +98,18 @@ export function MobileSidebarDrawer({
   isOpen: boolean;
   onClose: () => void;
 }) {
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = drawerRef.current;
+    if (!container) return;
+
+    container.inert = !isOpen;
+    if (!isOpen && container.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement | null)?.blur();
+    }
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -119,9 +131,10 @@ export function MobileSidebarDrawer({
 
   return (
     <div
+      ref={drawerRef}
       aria-hidden={!isOpen}
-      className={`lg:hidden fixed inset-0 z-[70] transition-opacity duration-300 ${
-        isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+      className={`lg:hidden fixed inset-0 z-[70] transition-[opacity,visibility] duration-300 ${
+        isOpen ? "visible pointer-events-auto opacity-100" : "invisible pointer-events-none opacity-0"
       }`}
     >
       <div
