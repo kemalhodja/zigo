@@ -156,8 +156,7 @@ export async function verifyGooglePlaySubscription(
   }
 
   try {
-    const pkgName = "googleapis";
-    const googleapis = await import(/* webpackIgnore: true */ pkgName).catch(() => null);
+    const googleapis = await import("googleapis");
 
     if (!googleapis?.google) {
       throw new Error("Google APIs client library not available.");
@@ -212,17 +211,18 @@ export async function verifyGooglePlaySubscription(
             }
           }
 
+          const latestOrderId = (v2Data as { latestOrderId?: string | null }).latestOrderId ?? firstItem?.latestSuccessfulOrderId ?? null;
           return {
             isValid: isActive,
-            orderId: v2Data.latestOrderId || null,
+            orderId: latestOrderId,
             productId: resolvedProductId,
-            basePlanId,
+            basePlanId: basePlanId ?? undefined,
             expiryTimeMillis: expiryMs,
             expiryTimeIso: expiryIso,
-            subscriptionState: state,
+            subscriptionState: state ?? undefined,
             obfuscatedAccountId: v2Data.externalAccountIdentifiers?.obfuscatedExternalAccountId ?? null,
-            isTrial: v2Data.lineItems?.some((item: { offerDetails?: { offerTags?: string[] } }) =>
-              item.offerDetails?.offerTags?.some((tag: string) => /trial|free|promo/i.test(tag)),
+            isTrial: v2Data.lineItems?.some((item) =>
+              item.offerDetails?.offerTags?.some((tag) => /trial|free|promo/i.test(tag)),
             ),
             autoRenewing: firstItem?.autoRenewingPlan != null,
             isAcknowledged: true,
@@ -235,7 +235,18 @@ export async function verifyGooglePlaySubscription(
     }
 
     // Method 2: Legacy Subscriptions v1/v3 API
-    const v1Response = await androidpublisher.purchases.subscriptions.get({
+    const subscriptionsV1 = androidpublisher.purchases.subscriptions as unknown as {
+      get: (params: { packageName: string; subscriptionId: string; token: string }) => Promise<{
+        data?: {
+          paymentState?: number | null;
+          expiryTimeMillis?: string | number | null;
+          acknowledgementState?: number | null;
+          orderId?: string | null;
+          autoRenewing?: boolean | null;
+        };
+      }>;
+    };
+    const v1Response = await subscriptionsV1.get({
       packageName: targetPackageName,
       subscriptionId: targetProductId,
       token: trimmedToken,
