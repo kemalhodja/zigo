@@ -191,7 +191,7 @@ export async function getUserSubscription(
       if (authData?.user?.created_at) {
         const createdTime = new Date(authData.user.created_at).getTime();
         if (!Number.isNaN(createdTime)) {
-          const diffDays = Math.floor((Date.now() - createdTime) / (1000 * 60 * 60 * 24));
+          const diffDays = Math.floor(Math.max(0, Date.now() - createdTime) / (1000 * 60 * 60 * 24));
           const trialLimit = 30;
           if (diffDays >= 0 && diffDays < trialLimit) {
             const trialDaysRemaining = Math.max(0, trialLimit - diffDays);

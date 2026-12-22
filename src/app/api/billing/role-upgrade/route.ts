@@ -23,7 +23,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const rateLimit = await checkRateLimitAsync(`billing-role-upgrade:${profile.id}`, 5, 60_000);
+    const rateLimit = await checkRateLimitAsync(`billing-role-upgrade:${profile.id}`, 5, 60_000, {
+      failOpenToLocal: true,
+    });
     if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Çok sık rol değişikliği talebi gönderildi. Bir dakika sonra tekrar deneyin.", code: "RATE_LIMITED" },

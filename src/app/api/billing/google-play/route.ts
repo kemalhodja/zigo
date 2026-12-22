@@ -32,7 +32,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
     }
 
-    const rateLimit = await checkRateLimitAsync(`google-play-verify:${profile.id}`, 15, 10 * 60_000);
+    const rateLimit = await checkRateLimitAsync(`google-play-verify:${profile.id}`, 15, 10 * 60_000, {
+      failOpenToLocal: true,
+    });
     if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Çok fazla abonelik doğrulama isteği gönderildi. Lütfen biraz bekleyin." },

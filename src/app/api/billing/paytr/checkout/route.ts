@@ -56,7 +56,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const rateLimit = await checkRateLimitAsync(`paytr-checkout:${profile.id}`, 10, 60_000);
+    const rateLimit = await checkRateLimitAsync(`paytr-checkout:${profile.id}`, 10, 60_000, {
+      failOpenToLocal: true,
+    });
     if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Çok sık ödeme oturumu başlatıldı. Biraz sonra tekrar deneyin.", code: "RATE_LIMITED" },

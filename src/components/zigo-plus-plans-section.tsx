@@ -12,6 +12,7 @@ import {
 import type { EducationOrganizationType } from "@/lib/domain/education-organization";
 import { buildOrganizationSalesWhatsAppUrl } from "@/lib/domain/organization-sales";
 import {
+  calculateDynamicPrice,
   getTrialDaysForRole,
   GOOGLE_PLAY_PROMO_OFFER_ID,
   isSubscriptionCampaignActive,
@@ -52,15 +53,11 @@ export function ZigoPlusPlansSection({
   const campaignActive = isSubscriptionCampaignActive();
 
   const totalTrialDays = 30;
-  let trialDaysRemaining = totalTrialDays;
-  let isWithinTrial = true;
-  if (userCreatedAt) {
-    const createdTime = new Date(userCreatedAt).getTime();
-    const diffTime = Math.abs(Date.now() - createdTime);
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    trialDaysRemaining = Math.max(0, totalTrialDays - diffDays);
-    isWithinTrial = diffDays <= totalTrialDays;
-  }
+  const trialEval = userCreatedAt
+    ? calculateDynamicPrice(100, userCreatedAt, new Date())
+    : null;
+  const trialDaysRemaining = trialEval ? trialEval.trialDaysRemaining : totalTrialDays;
+  const isWithinTrial = trialEval ? trialEval.isWithinTrialWindow : true;
 
   useEffect(() => {
     const android = isGooglePlayBillingAvailable() || isCapacitorAndroidClient();

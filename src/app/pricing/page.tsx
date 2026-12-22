@@ -432,6 +432,13 @@ type SubscriptionState = {
   isUnlimited?: boolean;
 };
 
+function normalizePricingRole(role: string | null | undefined): RoleKey | null {
+  if (!role) return null;
+  if (role === "education_institution") return "institution";
+  if (role === "education_platform") return "platform";
+  return role in ROLE_PLANS ? (role as RoleKey) : null;
+}
+
 function usePricingSubscription(): SubscriptionState {
   const [state, setState] = useState<SubscriptionState>({
     isPremium: false,
@@ -448,190 +455,32 @@ function usePricingSubscription(): SubscriptionState {
 
     async function fetchSubscription() {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) {
-          if (mounted) {
-            setState({
-              isPremium: false,
-              isTrial: false,
-              trialDaysRemaining: 0,
-              isLoading: false,
-              role: null,
-              userCreatedAt: null,
-            });
-          }
-          return;
-        }
-
-        // 0. platform_admins kontrolü (sınırsız Plus)
-        try {
-          const { data: adminRow } = await supabase
-            .from("platform_admins")
-            .select("user_id")
-            .eq("user_id", user.id)
-            .maybeSingle();
-          if (adminRow?.user_id) {
-            const { data: roleData } = await supabase.from("users").select("role, created_at").eq("id", user.id).maybeSingle();
-            const userRole = (roleData?.role && roleData.role in ROLE_PLANS ? roleData.role : null) as RoleKey | null;
-            if (mounted) {
-              setState({
-                isPremium: true,
-                isTrial: false,
-                trialDaysRemaining: 0,
-                isLoading: false,
-                role: userRole,
-                userCreatedAt: roleData?.created_at ?? null,
-                isAdmin: true,
-                isUnlimited: true,
-              });
-            }
-            return;
-          }
-        } catch {
-          // silent
-        }
-
-        // 1. user_subscriptions kontrolü (multi-row toleranslı)
-        try {
-          const { data: subs } = await (supabase.from("user_subscriptions") as unknown as {
-            select: (cols: string) => {
-              eq: (col: string, val: string) => {
-                order: (col2: string, opts: { ascending: boolean }) => {
-                  limit: (n: number) => Promise<{
-                    data: Array<{
-                      tier?: string | null;
-                      status?: string | null;
-                      provider?: string | null;
-                      current_period_end?: string | null;
-                      expires_at?: string | null;
-                    }> | null;
-                  }>;
-                };
-              };
-            };
-          })
-            .select("*")
-            .eq("user_id", user.id)
-            .order("updated_at", { ascending: false })
-            .limit(5);
-
-          if (Array.isArray(subs) && subs.length > 0) {
-            const now = Date.now();
-            const activeSub = subs.find((s) => {
-              const isPlus = s.tier === "zigo_plus" || s.status === "active" || s.status === "trialing";
-              if (!isPlus) return false;
-              const end = s.current_period_end || s.expires_at;
-              return !end || new Date(end).getTime() > now;
-            });
-
-            if (activeSub) {
-              const { data: roleData } = await supabase.from("users").select("role, created_at").eq("id", user.id).maybeSingle();
-              const userRole = (roleData?.role && roleData.role in ROLE_PLANS ? roleData.role : null) as RoleKey | null;
-              if (mounted) {
-                setState({
-                  isPremium: true,
-                  isTrial: false,
-                  trialDaysRemaining: 0,
-                  isLoading: false,
-                  role: userRole,
-                  userCreatedAt: roleData?.created_at ?? null,
-                  periodEnd: activeSub.current_period_end || activeSub.expires_at || null,
-                  provider: activeSub.provider ?? null,
-                });
-              }
-              return;
-            }
-          }
-        } catch {
-          // silent
-        }
-
-        // 1.5. google_play_purchases kontrolü
-        try {
-          const { data: gpPurchases } = await (supabase.from("google_play_purchases") as unknown as {
-            select: (cols: string) => {
-              eq: (col: string, val: string) => {
-                order: (col2: string, opts: { ascending: boolean }) => {
-                  limit: (n: number) => Promise<{
-                    data: Array<{
-                      expiry_time?: string | null;
-                    }> | null;
-                  }>;
-                };
-              };
-            };
-          })
-            .select("expiry_time")
-            .eq("user_id", user.id)
-            .order("created_at", { ascending: false })
-            .limit(5);
-
-          if (Array.isArray(gpPurchases) && gpPurchases.length > 0) {
-            const now = Date.now();
-            const activeGp = gpPurchases.find((gp) => {
-              if (!gp.expiry_time) return true;
-              return new Date(gp.expiry_time).getTime() > now;
-            });
-
-            if (activeGp) {
-              const { data: roleData } = await supabase.from("users").select("role, created_at").eq("id", user.id).maybeSingle();
-              const userRole = (roleData?.role && roleData.role in ROLE_PLANS ? roleData.role : null) as RoleKey | null;
-              if (mounted) {
-                setState({
-                  isPremium: true,
-                  isTrial: false,
-                  trialDaysRemaining: 0,
-                  isLoading: false,
-                  role: userRole,
-                  userCreatedAt: roleData?.created_at ?? null,
-                  periodEnd: activeGp.expiry_time ?? null,
-                  provider: "google_play",
-                });
-              }
-              return;
-            }
-          }
-        } catch {
-          // silent
-        }
-
-        // 2. users tablosu: role, is_premium & created_at
-        const { data: userData } = await supabase
-          .from("users")
-          .select("role, is_premium, created_at")
-          .eq("id", user.id)
-          .maybeSingle();
-
-        const userRole = (userData?.role && userData.role in ROLE_PLANS ? userData.role : null) as RoleKey | null;
-
-        if (userData?.is_premium === true) {
-          if (mounted) {
-            setState({
-              isPremium: true,
-              isTrial: false,
-              trialDaysRemaining: 0,
-              isLoading: false,
-              role: userRole,
-              userCreatedAt: userData?.created_at ?? null,
-            });
-          }
-          return;
-        }
-
-        const trialEval = userData?.created_at
-          ? calculateDynamicPrice(100, userData.created_at, new Date(), userRole)
-          : null;
-        const isTrialActive = Boolean(trialEval?.isWithinTrialWindow);
-        const trialDaysRemaining = trialEval?.trialDaysRemaining ?? 0;
+        const res = await fetch("/api/subscriptions/status", { cache: "no-store" });
+        if (!res.ok) throw new Error("status fetch failed");
+        const payload = (await res.json()) as {
+          isSubscriber?: boolean;
+          isTrial?: boolean;
+          trialDaysRemaining?: number;
+          isAdmin?: boolean;
+          isUnlimited?: boolean;
+          role?: string | null;
+          userCreatedAt?: string | null;
+          periodEnd?: string | null;
+          provider?: string | null;
+        };
 
         if (mounted) {
           setState({
-            isPremium: isTrialActive,
-            isTrial: isTrialActive,
-            trialDaysRemaining,
+            isPremium: Boolean(payload.isSubscriber),
+            isTrial: Boolean(payload.isTrial),
+            trialDaysRemaining: payload.trialDaysRemaining ?? 0,
             isLoading: false,
-            role: userRole,
-            userCreatedAt: userData?.created_at ?? null,
+            role: normalizePricingRole(payload.role),
+            userCreatedAt: payload.userCreatedAt ?? null,
+            periodEnd: payload.periodEnd ?? null,
+            provider: payload.provider ?? null,
+            isAdmin: Boolean(payload.isAdmin),
+            isUnlimited: Boolean(payload.isUnlimited),
           });
         }
       } catch {

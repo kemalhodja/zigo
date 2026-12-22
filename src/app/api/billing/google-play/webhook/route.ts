@@ -104,18 +104,21 @@ export async function POST(request: Request) {
     const adminClient = createAdminClient();
     if (!adminClient) {
       console.warn("[GOOGLE_PLAY_WEBHOOK] Service role client unavailable.");
-      return NextResponse.json({ status: "skipped_no_service_role" }, { status: 200 });
+      return NextResponse.json({ status: "skipped_no_service_role" }, { status: 503 });
     }
 
     // Determine status from notificationType
     // 1: RECOVERED, 2: RENEWED, 4: PURCHASED, 7: RESTARTED -> 'active'
-    // 3: CANCELED -> 'canceled' (still active until expiry_time)
-    // 5: ON_HOLD -> 'past_due'
-    // 12: EXPIRED, 13: REVOKED -> 'expired'
+    // 3: CANCELED -> 'canceled' (still active only until verified future expiry_time)
+    // 5: ON_HOLD -> 'past_due', 10: PAUSED -> 'paused'
+    // 12: EXPIRED, 13: REVOKED, 20: PENDING_PURCHASE_CANCELED -> 'expired'
     let newStatus = "active";
     if (notificationType === 3) newStatus = "canceled";
     else if (notificationType === 5) newStatus = "past_due";
-    else if (notificationType === 12 || notificationType === 13) newStatus = "expired";
+    else if (notificationType === 10) newStatus = "paused";
+    else if (notificationType === 12 || notificationType === 13 || notificationType === 20) {
+      newStatus = "expired";
+    }
 
     let expiresAtIso: string | null = null;
     let verifiedObfuscatedUserId: string | null = null;
@@ -158,7 +161,10 @@ export async function POST(request: Request) {
     if (targetUserId) {
       const finalExpiry = expiresAtIso || gpRecord?.expiry_time || null;
       const isPastExpiry = finalExpiry ? new Date(finalExpiry).getTime() <= Date.now() : false;
-      const isStillPremium = (newStatus === "active" || (newStatus === "canceled" && !isPastExpiry)) && !isPastExpiry;
+      const isStillPremium =
+        newStatus === "active"
+          ? !isPastExpiry
+          : newStatus === "canceled" && Boolean(finalExpiry) && !isPastExpiry;
 
       // Upsert google_play_purchases so even webhook-first purchases are recorded
       await untypedFrom(adminClient, "google_play_purchases").upsert(

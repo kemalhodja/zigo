@@ -241,6 +241,9 @@ export function resolveProfilePlanGroups(
   if (role === "teacher") return [teacherPlanGroup(userCreatedAt)];
   if (role === "parent") return [learnerPlans("/parent?billing=cancelled", userCreatedAt, "parent")];
   if (role === "student") return [learnerPlans("/student?billing=cancelled", userCreatedAt, "student")];
+  if (role === "education_institution") return [institutionPlanGroup(userCreatedAt)];
+  if (role === "education_platform" || role === "platform") return [platformPlanGroup(userCreatedAt)];
+  if (role === "publisher") return [publisherPlanGroup(userCreatedAt)];
   return [];
 }
 

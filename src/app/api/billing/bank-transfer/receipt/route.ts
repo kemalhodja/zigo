@@ -50,7 +50,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const rateLimit = await checkRateLimitAsync(`bank-receipt:${profile.id}`, 10, 60 * 60_000);
+    const rateLimit = await checkRateLimitAsync(`bank-receipt:${profile.id}`, 10, 60 * 60_000, {
+      failOpenToLocal: true,
+    });
     if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Çok fazla dekont yükleme denemesi yaptınız. Lütfen biraz bekleyin." },
