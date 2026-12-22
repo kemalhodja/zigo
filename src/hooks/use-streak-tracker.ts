@@ -3,11 +3,11 @@
 import confetti from "canvas-confetti";
 import { useEffect, useRef } from "react";
 
-export function useStreakTracker() {
+export function useStreakTracker(enabled = true) {
   const trackedRef = useRef(false);
 
   useEffect(() => {
-    if (trackedRef.current) return;
+    if (!enabled || trackedRef.current) return;
     trackedRef.current = true;
 
     async function trackStreak() {
@@ -58,5 +58,5 @@ export function useStreakTracker() {
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [enabled]);
 }

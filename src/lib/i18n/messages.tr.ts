@@ -192,7 +192,7 @@ export const messagesTr = {
     nextStep: "Sonraki adım",
     teacherNext: "Öğretmen hesapları yayın açmadan önce doğrulanır.",
     learnerNext:
-      "Önce Veli, Öğrenci, Öğretmen veya Eğitim seç. Eğitim altında Kurs, Okul, Platform veya Yayınevi gelir.",
+      "Öğrenci, Veli, Öğretmen, Eğitim Kurumu, Eğitim Platformu, Yayınevi veya Diğer hesap türlerinden birini seç.",
     signInNext: "Girişten sonra yarım kalan hesaplar otomatik onboarding'e gider.",
     studentRole: "Kısa ders, quiz, seri ve ödüller.",
     parentRole: "Gelişim, sorular, güvenlik ve ödül onayı.",

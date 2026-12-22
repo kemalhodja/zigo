@@ -66,8 +66,8 @@ export function AppShell({
   const m = useMessages();
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
 
-  // Gamification: Track daily login streak automatically
-  useStreakTracker();
+  // Gamification: Track daily login streak automatically for signed-in users
+  useStreakTracker(Boolean(userId));
 
   useEffect(() => {
     setUnreadCount(initialUnreadCount);
