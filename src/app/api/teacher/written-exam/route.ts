@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 const writtenExamSchema = z.object({
   schoolName: z.string().trim().max(120).default("MEB Zigo Örnek Ortaokulu / Lisesi"),
   academicYear: z.string().trim().max(30).default("2025-2026 Eğitim Öğretim Yılı"),
-  grade: z.string().trim().min(1).max(50).default("8. Sınıf"),
+  grade: z.string().trim().min(1, "Yazılı sınavı için sınıf seçimi zorunludur.").max(50),
   subject: z.string().trim().min(1).max(50).default("Matematik"),
   term: z.string().trim().min(1).max(50).default("1. Dönem 2. Yazılı (MEB Ortak Sınav)"),
   scenario: z.string().trim().max(100).default("Senaryo 1 (MEB Konu Soru Dağılım Tablosu)"),

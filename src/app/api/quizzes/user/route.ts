@@ -53,6 +53,12 @@ export async function POST(request: Request) {
     }
 
     const body = userQuizSchema.parse(await request.json().catch(() => ({})));
+    if (profile.role === "teacher" && !body.targetGrade?.trim()) {
+      return NextResponse.json(
+        { error: "Quiz paylaşırken sınıf seçimi zorunludur." },
+        { status: 400 },
+      );
+    }
     // Moderation policy mirrors social posts: students go to the pending queue,
     // verified teachers publish instantly.
     const autoApprove = profile.role === "teacher" && profile.is_verified === true;
