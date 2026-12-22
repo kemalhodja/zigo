@@ -94,10 +94,7 @@ export async function checkRateLimitAsync(
 
       const count = toSafeInt(arr[0], -1);
       if (count < 0) {
-        console.warn("[RATE_LIMIT_PIPELINE_WARN] Invalid count from pipeline");
-        if (process.env.NODE_ENV === "production" && !failOpenToLocal) {
-          return { allowed: false, retryAfterSeconds: windowSec };
-        }
+        console.warn("[RATE_LIMIT_PIPELINE_WARN] Invalid count from pipeline — falling back to local limiter");
         return checkLocalRateLimit(key, limit, windowMs);
       }
 
@@ -120,10 +117,7 @@ export async function checkRateLimitAsync(
     const count = toSafeInt(incrData?.result ?? incrData?.integer ?? incrData, -1);
 
     if (count < 0) {
-      console.warn("[RATE_LIMIT_REDIS_WARN] Invalid count from Redis");
-      if (process.env.NODE_ENV === "production" && !failOpenToLocal) {
-        return { allowed: false, retryAfterSeconds: windowSec };
-      }
+      console.warn("[RATE_LIMIT_REDIS_WARN] Invalid count from Redis — falling back to local limiter");
       return checkLocalRateLimit(key, limit, windowMs);
     }
 
@@ -147,10 +141,7 @@ export async function checkRateLimitAsync(
 
     return { allowed: count <= limit, retryAfterSeconds: count <= limit ? 0 : ttl };
   } catch (error) {
-    console.error("[RATE_LIMIT_REDIS_ERROR]", error);
-    if (process.env.NODE_ENV === "production" && !failOpenToLocal) {
-      return { allowed: false, retryAfterSeconds: windowSec };
-    }
+    console.error("[RATE_LIMIT_REDIS_ERROR] Falling back to local limiter:", error);
     return checkLocalRateLimit(key, limit, windowMs);
   }
 }

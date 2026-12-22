@@ -26,7 +26,9 @@ export async function POST(
       ? `quiz-solve:${profile.id}`
       : `quiz-solve-guest:${getClientIp(_request)}`;
     const limitMax = profile ? 60 : 20;
-    const rateLimit = await checkRateLimitAsync(rateLimitKey, limitMax, 60_000);
+    const rateLimit = await checkRateLimitAsync(rateLimitKey, limitMax, 60_000, {
+      failOpenToLocal: true,
+    });
 
     if (!rateLimit.allowed) {
       return NextResponse.json(

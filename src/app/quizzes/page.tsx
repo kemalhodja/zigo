@@ -77,7 +77,7 @@ export default async function UserQuizzesPage() {
             </div>
             <Link
               href="/quizzes/pdf"
-              className="tap-scale mt-4 inline-block w-fit rounded-xl bg-white px-5 py-2 text-xs font-black text-indigo-900 shadow hover:brightness-105 transition"
+              className="tap-scale mt-4 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-xl bg-white px-5 py-2 text-xs font-black text-indigo-900 shadow hover:brightness-105 transition"
             >
               Optik Arenaya Git ↗
             </Link>

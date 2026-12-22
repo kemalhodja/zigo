@@ -102,7 +102,7 @@ export async function createUserQuiz(
 
 export async function listApprovedUserQuizzes(
   supabase: SupabaseClient<Database>,
-  limit = 20,
+  limit = 50,
 ): Promise<UserQuizRow[]> {
   const { data } = await supabase
     .from("user_quizzes")
