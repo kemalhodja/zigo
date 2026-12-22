@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { activateZigoPlus } from "@/lib/domain/billing";
 import { shouldBlockSelfServeOrgCheckout } from "@/lib/domain/organization-sales";
 import { getCurrentProfile, parseOrganizationType } from "@/lib/domain/profiles";
 import { areSubscriptionProductsCompatible } from "@/lib/domain/subscription-plans";
@@ -195,33 +196,9 @@ export async function POST(request: Request) {
       }
     }
 
-    const { error: upsertErr } = await (adminDb.from("user_subscriptions") as unknown as {
-      upsert: (data: Record<string, unknown>, opts: { onConflict: string }) => Promise<{ error: { message: string } | null }>;
-    }).upsert(
-      {
-        user_id: profile.id,
-        tier: "zigo_plus",
-        current_period_end: expiresAt,
-        updated_at: now.toISOString(),
-      },
-      { onConflict: "user_id" },
-    );
-
-    if (upsertErr) {
-      console.error("[MOBILE_VERIFY_SUBSCRIPTION_UPSERT_ERROR]", upsertErr.message);
-      return NextResponse.json({ error: "Abonelik kaydı güncellenemedi." }, { status: 500 });
-    }
-
-    const { error: userUpdateErr } = await (adminDb.from("users") as unknown as { update: (data: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<{ error: { message: string } | null }> } })
-      .update({
-        is_premium: true,
-        ad_free_until: expiresAt,
-      })
-      .eq("id", profile.id);
-    if (userUpdateErr) {
-      console.error("[MOBILE_VERIFY_USER_UPDATE_ERROR]", userUpdateErr.message);
-      return NextResponse.json({ error: "Kullanıcı abonelik durumu güncellenemedi." }, { status: 500 });
-    }
+    await activateZigoPlus(adminDb, profile.id, {
+      currentPeriodEnd: expiresAt,
+    });
 
     return NextResponse.json({
       data: {

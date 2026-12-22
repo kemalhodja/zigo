@@ -112,13 +112,18 @@ export async function POST(request: Request) {
           headline: object.metadata?.headline,
         });
       } else {
+        const planIdMeta = object.metadata?.planId ?? object.metadata?.plan_id ?? "";
+        const fallbackPeriodEnd =
+          typeof planIdMeta === "string" && planIdMeta.includes("yearly")
+            ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
+            : undefined;
         await activateZigoPlus(admin, object.client_reference_id, {
           stripeCustomerId: typeof object.customer === "string" ? object.customer : undefined,
           stripeSubscriptionId:
             typeof object.subscription === "string" ? object.subscription : undefined,
           currentPeriodEnd: object.current_period_end
             ? new Date(object.current_period_end * 1000).toISOString()
-            : undefined,
+            : fallbackPeriodEnd,
         });
       }
     }
