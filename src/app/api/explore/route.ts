@@ -94,7 +94,13 @@ export async function GET(request: Request) {
       media_type: string;
     }>;
 
-    const tiles = rows.map((post, i) => {
+    // Quiz ve yazılıya hazırlık gönderileri Keşfet'e düşmez; yalnızca öğrencilerin Quiz/Yazılı alanında yer alır.
+    const quizOrExamPattern = /\b(quiz|yazılı|yazili|açık uçlu|sınav provası|ortak yazılı)\b/i;
+    const filteredRows = rows.filter(
+      (post) => !quizOrExamPattern.test(post.title ?? "") && !quizOrExamPattern.test(post.caption ?? ""),
+    );
+
+    const tiles = filteredRows.map((post, i) => {
       const globalIdx = offset + i;
       return {
         id: post.id,
