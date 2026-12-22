@@ -426,6 +426,8 @@ type SubscriptionState = {
   isLoading: boolean;
   role: RoleKey | null;
   userCreatedAt: string | null;
+  periodEnd?: string | null;
+  provider?: string | null;
   isAdmin?: boolean;
   isUnlimited?: boolean;
 };
@@ -499,6 +501,7 @@ function usePricingSubscription(): SubscriptionState {
                     data: Array<{
                       tier?: string | null;
                       status?: string | null;
+                      provider?: string | null;
                       current_period_end?: string | null;
                       expires_at?: string | null;
                     }> | null;
@@ -514,14 +517,14 @@ function usePricingSubscription(): SubscriptionState {
 
           if (Array.isArray(subs) && subs.length > 0) {
             const now = Date.now();
-            const isActive = subs.some((s) => {
+            const activeSub = subs.find((s) => {
               const isPlus = s.tier === "zigo_plus" || s.status === "active" || s.status === "trialing";
               if (!isPlus) return false;
               const end = s.current_period_end || s.expires_at;
               return !end || new Date(end).getTime() > now;
             });
 
-            if (isActive) {
+            if (activeSub) {
               const { data: roleData } = await supabase.from("users").select("role, created_at").eq("id", user.id).maybeSingle();
               const userRole = (roleData?.role && roleData.role in ROLE_PLANS ? roleData.role : null) as RoleKey | null;
               if (mounted) {
@@ -532,6 +535,8 @@ function usePricingSubscription(): SubscriptionState {
                   isLoading: false,
                   role: userRole,
                   userCreatedAt: roleData?.created_at ?? null,
+                  periodEnd: activeSub.current_period_end || activeSub.expires_at || null,
+                  provider: activeSub.provider ?? null,
                 });
               }
               return;
@@ -563,12 +568,12 @@ function usePricingSubscription(): SubscriptionState {
 
           if (Array.isArray(gpPurchases) && gpPurchases.length > 0) {
             const now = Date.now();
-            const isActive = gpPurchases.some((gp) => {
+            const activeGp = gpPurchases.find((gp) => {
               if (!gp.expiry_time) return true;
               return new Date(gp.expiry_time).getTime() > now;
             });
 
-            if (isActive) {
+            if (activeGp) {
               const { data: roleData } = await supabase.from("users").select("role, created_at").eq("id", user.id).maybeSingle();
               const userRole = (roleData?.role && roleData.role in ROLE_PLANS ? roleData.role : null) as RoleKey | null;
               if (mounted) {
@@ -579,6 +584,8 @@ function usePricingSubscription(): SubscriptionState {
                   isLoading: false,
                   role: userRole,
                   userCreatedAt: roleData?.created_at ?? null,
+                  periodEnd: activeGp.expiry_time ?? null,
+                  provider: "google_play",
                 });
               }
               return;
@@ -657,7 +664,7 @@ function usePricingSubscription(): SubscriptionState {
 }
 
 export default function PricingPage() {
-  const { isPremium, isTrial, trialDaysRemaining, isLoading, role: userRole, userCreatedAt, isAdmin, isUnlimited } = usePricingSubscription();
+  const { isPremium, isTrial, trialDaysRemaining, isLoading, role: userRole, userCreatedAt, periodEnd, provider, isAdmin, isUnlimited } = usePricingSubscription();
   const [selectedRole, setSelectedRole] = useState<RoleKey | null>("student");
   const [globalInterval, setGlobalInterval] = useState<"monthly" | "yearly">("yearly");
 
@@ -1020,7 +1027,7 @@ export default function PricingPage() {
         {/* Aktif Ücretli Abone Yönetim Paneli */}
         {isPremium && !isTrial && !isAdmin && !isUnlimited ? (
           <section className="mb-10 mx-auto max-w-2xl rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 p-6 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-black text-white">
                   ✓ Zigo Plus Aktif
@@ -1033,19 +1040,53 @@ export default function PricingPage() {
                 <p className="mt-1 text-xs font-semibold text-slate-600">
                   Tüm premium öğrenme, soru çözümü ve stüdyo ayrıcalıklarına sınırsız erişiminiz var.
                 </p>
+                <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold text-slate-600">
+                  <span className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1">
+                    Ödeme Kanalı:{" "}
+                    <strong className="text-night">
+                      {provider === "google_play"
+                        ? "Google Play"
+                        : provider === "bank_transfer"
+                          ? "Havale / EFT"
+                          : provider === "stripe"
+                            ? "Kart (Stripe)"
+                            : "Zigo Plus"}
+                    </strong>
+                  </span>
+                  {periodEnd ? (
+                    <span className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1">
+                      Bitiş / Yenileme:{" "}
+                      <strong className="text-night">
+                        {new Date(periodEnd).toLocaleDateString("tr-TR", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })}
+                      </strong>
+                    </span>
+                  ) : null}
+                </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Link
-                  href="/billing"
+                <a
+                  href="https://play.google.com/store/account/subscriptions?package=com.zigo.education"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-night shadow-2xs hover:bg-slate-50 transition"
                 >
-                  Ödeme &amp; Fatura Geçmişi
-                </Link>
+                  Google Play Abonelik Yönetimi
+                </a>
                 <Link
                   href="/profile/upgrade"
                   className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-black text-white hover:bg-slate-800 transition"
                 >
                   Rol / Plan Yönetimi
+                </Link>
+                <Link
+                  href="/profile"
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-700 hover:bg-slate-50 transition"
+                >
+                  Profilime Dön
                 </Link>
               </div>
             </div>
