@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode,useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { BackButton } from "@/components/back-button";
 import { BottomNav } from "@/components/bottom-nav";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
-import { DesktopSidebar } from "@/components/desktop-sidebar";
+import {
+  DesktopSidebar,
+  MobileMenuTriggerButton,
+  MobileSidebarDrawer,
+} from "@/components/desktop-sidebar";
 import { DesktopTopBar } from "@/components/desktop-top-bar";
 import { FirstLaunchWelcome } from "@/components/first-launch-welcome";
 import { PipPomodoroWidget } from "@/components/focus/pip-pomodoro-widget";
@@ -65,6 +69,24 @@ export function AppShell({
   const _router = useRouter();
   const m = useMessages();
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuOpenRef = useRef(false);
+
+  useEffect(() => {
+    mobileMenuOpenRef.current = mobileMenuOpen;
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleOpenMenu = () => setMobileMenuOpen(true);
+    window.addEventListener("zigo:open-mobile-menu", handleOpenMenu);
+    return () => {
+      window.removeEventListener("zigo:open-mobile-menu", handleOpenMenu);
+    };
+  }, []);
 
   // Gamification: Track daily login streak automatically for signed-in users
   useStreakTracker(Boolean(userId));
@@ -145,6 +167,11 @@ export function AppShell({
         if (!appPlugin) return;
 
         const handle = await appPlugin.addListener("backButton", () => {
+          if (mobileMenuOpenRef.current) {
+            setMobileMenuOpen(false);
+            return;
+          }
+
           const currentPath = window.location.pathname;
           
           // Ana ekranlarda geriye basılınca uygulamadan çıkılsın
@@ -221,16 +248,28 @@ export function AppShell({
               : "max-w-md lg:max-w-7xl overflow-x-clip md:my-6 md:min-h-[calc(100vh-3rem)] md:rounded-[2rem] md:border md:border-white/8 md:shadow-[0_32px_80px_rgba(0,0,0,0.45),0_0_0_1px_rgba(0,71,255,0.08)] lg:my-0 lg:rounded-none lg:border-none lg:shadow-none lg:overflow-visible"
         } ${getRoleThemeClass(viewerRole)}`}
       >
-      {/* Desktop Persistent Left Navigation Sidebar (Hidden on Mobile/Tablet) */}
+      {/* Desktop Persistent Left Navigation Sidebar & Mobile Slide-out Drawer */}
       {!isStories && !pathname.startsWith("/auth") ? (
-        <DesktopSidebar
-          canCreateSocialPost={canCreateSocialPost}
-          isPlatformAdmin={isPlatformAdmin}
-          roleAccentLabel={roleAccentLabel}
-          teacherInboxCount={teacherInboxCount}
-          unreadCount={unreadCount}
-          viewerRole={viewerRole}
-        />
+        <>
+          <DesktopSidebar
+            canCreateSocialPost={canCreateSocialPost}
+            isPlatformAdmin={isPlatformAdmin}
+            roleAccentLabel={roleAccentLabel}
+            teacherInboxCount={teacherInboxCount}
+            unreadCount={unreadCount}
+            viewerRole={viewerRole}
+          />
+          <MobileSidebarDrawer
+            canCreateSocialPost={canCreateSocialPost}
+            isOpen={mobileMenuOpen}
+            isPlatformAdmin={isPlatformAdmin}
+            onClose={() => setMobileMenuOpen(false)}
+            roleAccentLabel={roleAccentLabel}
+            teacherInboxCount={teacherInboxCount}
+            unreadCount={unreadCount}
+            viewerRole={viewerRole}
+          />
+        </>
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col w-full">
@@ -243,6 +282,7 @@ export function AppShell({
             <Header
               canCreateSocialPost={canCreateSocialPost}
               isPlatformAdmin={isPlatformAdmin}
+              onOpenMenu={() => setMobileMenuOpen(true)}
               roleAccentLabel={roleAccentLabel}
               unreadCount={unreadCount}
               viewerRole={viewerRole}
@@ -422,12 +462,14 @@ function QuickActionDock({
 function Header({
   canCreateSocialPost,
   isPlatformAdmin = false,
+  onOpenMenu,
   roleAccentLabel,
   unreadCount,
   viewerRole,
 }: {
   canCreateSocialPost: boolean;
   isPlatformAdmin?: boolean;
+  onOpenMenu?: () => void;
   roleAccentLabel: string;
   unreadCount: number;
   viewerRole: ViewerRole;
@@ -450,6 +492,9 @@ function Header({
     } ${isHomePage ? "hidden md:block" : "block"}`}>
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
+          {!pathname.startsWith("/auth") ? (
+            <MobileMenuTriggerButton isDarkPage={isDarkPage} onClick={onOpenMenu} />
+          ) : null}
           {!isHomePage ? <BackButton fallbackHref="/" /> : null}
           <LogoLink isDarkPage={isDarkPage} roleAccentLabel={roleAccentLabel} viewerRole={viewerRole} />
         </div>

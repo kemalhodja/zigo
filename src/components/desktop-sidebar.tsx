@@ -11,6 +11,7 @@ import {
   Home,
   LogIn,
   LogOut,
+  Menu,
   MessageSquare,
   PenTool,
   Plus,
@@ -19,6 +20,7 @@ import {
   Sparkles,
   User,
   Users,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -44,14 +46,118 @@ type DesktopSidebarProps = {
   viewerRole: ViewerRole;
 };
 
-export function DesktopSidebar({
+export function MobileMenuTriggerButton({
+  isDarkPage = false,
+  onClick,
+  className = "",
+}: {
+  isDarkPage?: boolean;
+  onClick?: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      aria-label="Menüyü aç"
+      className={`tap-scale flex size-9 shrink-0 items-center justify-center rounded-xl transition hover:bg-slate-100/80 ${
+        isDarkPage ? "text-slate-100 hover:bg-white/10" : "text-night"
+      } ${className}`}
+      data-testid="mobile-menu-trigger"
+      onClick={() => {
+        if (onClick) {
+          onClick();
+        } else if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("zigo:open-mobile-menu"));
+        }
+      }}
+      title="Menü"
+      type="button"
+    >
+      <Menu className="size-5.5" />
+    </button>
+  );
+}
+
+export function DesktopSidebar(props: DesktopSidebarProps) {
+  return (
+    <aside
+      aria-label="Masaüstü Gezinme Menüsü"
+      className="hidden lg:flex flex-col w-64 shrink-0 self-start sticky top-4 h-[calc(100vh-2rem)] select-none"
+    >
+      <div className="flex flex-col h-full rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-sm backdrop-blur-xl justify-between overflow-y-auto no-scrollbar">
+        <SidebarContent {...props} />
+      </div>
+    </aside>
+  );
+}
+
+export function MobileSidebarDrawer({
+  isOpen,
+  onClose,
+  ...props
+}: DesktopSidebarProps & {
+  isOpen: boolean;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  return (
+    <div
+      aria-hidden={!isOpen}
+      className={`lg:hidden fixed inset-0 z-[70] transition-opacity duration-300 ${
+        isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+      }`}
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-slate-950/50 backdrop-blur-xs"
+        onClick={onClose}
+      />
+      <aside
+        aria-label="Mobil Gezinme Menüsü"
+        aria-modal="true"
+        className={`safe-top safe-bottom relative flex h-full w-[82vw] max-w-[300px] flex-col bg-white p-4 shadow-2xl transition-transform duration-300 ease-out overflow-y-auto no-scrollbar select-none ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+        role="dialog"
+      >
+        <SidebarContent {...props} isMobileDrawer onClose={onClose} onNavigate={onClose} />
+      </aside>
+    </div>
+  );
+}
+
+function SidebarContent({
   canCreateSocialPost = false,
   isPlatformAdmin = false,
   roleAccentLabel,
   teacherInboxCount = 0,
   unreadCount = 0,
   viewerRole,
-}: DesktopSidebarProps) {
+  isMobileDrawer = false,
+  onClose,
+  onNavigate,
+}: DesktopSidebarProps & {
+  isMobileDrawer?: boolean;
+  onClose?: () => void;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const m = useMessages();
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -278,176 +384,187 @@ export function DesktopSidebar({
   }
 
   return (
-    <aside
-      aria-label="Masaüstü Gezinme Menüsü"
-      className="hidden lg:flex flex-col w-64 shrink-0 self-start sticky top-4 h-[calc(100vh-2rem)] select-none"
-    >
-      <div className="flex flex-col h-full rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-sm backdrop-blur-xl justify-between overflow-y-auto no-scrollbar">
-        {/* Brand Header */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between px-2 pt-1">
-            <Link href="/" className="tap-scale flex items-center gap-2 group">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0047FF] to-violet-600 text-white font-black text-lg shadow-md group-hover:scale-105 transition-transform">
-                Z
-              </div>
-              <span className="text-2xl font-black tracking-tight text-night">Zigo</span>
-            </Link>
+    <div className="flex flex-col h-full justify-between">
+      {/* Brand Header */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between px-2 pt-1">
+          <Link href="/" onClick={onNavigate} className="tap-scale flex items-center gap-2 group">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0047FF] to-violet-600 text-white font-black text-lg shadow-md group-hover:scale-105 transition-transform">
+              Z
+            </div>
+            <span className="text-2xl font-black tracking-tight text-night">Zigo</span>
+          </Link>
 
+          <div className="flex items-center gap-1.5">
             {roleAccentLabel ? (
               <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-black text-slate-700">
                 {roleAccentLabel}
               </span>
             ) : null}
+            {isMobileDrawer && onClose ? (
+              <button
+                aria-label="Menüyü kapat"
+                className="tap-scale flex size-8 items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
+                onClick={onClose}
+                type="button"
+              >
+                <X className="size-4" />
+              </button>
+            ) : null}
           </div>
-
-          {/* Quick Create CTA (Teachers/Creators) */}
-          {canCreateSocialPost || isPlatformAdmin ? (
-            <Link
-              href="/create"
-              className="tap-scale flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0047FF] to-violet-600 px-4 py-3 text-sm font-black text-white shadow-md hover:brightness-105 transition active:scale-95"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Yeni Paylaşım</span>
-            </Link>
-          ) : viewerRole === "student" ? (
-            <Link
-              href="/create"
-              className="tap-scale flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-2.5 text-xs font-black text-white shadow-sm hover:brightness-105 transition active:scale-95"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Soru & Not Paylaş</span>
-            </Link>
-          ) : null}
-
-          {/* Main Navigation */}
-          <nav className="space-y-1">
-            <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
-              Gezinme
-            </p>
-            <div className="space-y-0.5 pt-1">
-              {mainNavItems.map((item) => (
-                <NavLink key={item.href} {...item} />
-              ))}
-            </div>
-          </nav>
-
-          {/* Role Navigation */}
-          {roleNavItems.length > 0 ? (
-            <nav className="space-y-1 pt-2 border-t border-slate-100">
-              <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                Çalışma Alanım
-              </p>
-              <div className="space-y-0.5 pt-1">
-                {roleNavItems.map((item) => (
-                  <NavLink key={item.href} {...item} />
-                ))}
-              </div>
-            </nav>
-          ) : null}
-
-          {/* Account & Platform Navigation */}
-          <nav className="space-y-1 pt-2 border-t border-slate-100">
-            <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
-              {isGuest ? "Hesap" : "Hesabım"}
-            </p>
-            <div className="space-y-0.5 pt-1">
-              {accountNavItems.map((item) => (
-                <NavLink key={item.href} {...item} />
-              ))}
-              {viewerRole !== "guest" || isPlatformAdmin ? (
-                <div>
-                  <button
-                    aria-busy={isSigningOut}
-                    className="tap-scale group flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm font-bold text-rose-600 transition-all hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60"
-                    data-testid="sidebar-sign-out"
-                    disabled={isSigningOut}
-                    onClick={async () => {
-                      if (isSigningOut) return;
-                      setIsSigningOut(true);
-                      setSignOutError("");
-                      const result = await performSignOut();
-                      if (!result.ok) {
-                        setSignOutError(
-                          result.reason === "connection" ? m.signOut.connectionFailed : m.signOut.failed,
-                        );
-                        setIsSigningOut(false);
-                      }
-                    }}
-                    type="button"
-                  >
-                    <LogOut className="h-4.5 w-4.5 text-rose-500 transition-transform group-hover:scale-110" />
-                    <span className="truncate">{isSigningOut ? m.signOut.signingOut : m.signOut.label}</span>
-                  </button>
-                  {signOutError ? (
-                    <p className="px-3.5 pt-1 text-xs font-bold text-rose-600">{signOutError}</p>
-                  ) : null}
-                </div>
-              ) : (
-                <NavLink
-                  href="/auth"
-                  icon={LogIn}
-                  isActive={pathname.startsWith("/auth")}
-                  name={m.common.signIn}
-                />
-              )}
-            </div>
-          </nav>
         </div>
 
-        {/* Bottom Card: Zigo Plus Promo */}
-        <div className="mt-4 pt-3 border-t border-slate-100 space-y-3">
-          <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50/80 via-white to-fuchsia-50/80 p-3.5 shadow-xs">
-            <div className="flex items-center gap-1.5 text-violet-700">
-              <Crown className="h-4 w-4" />
-              <span className="text-xs font-black uppercase tracking-wider">Zigo Plus</span>
-            </div>
-            <p className="mt-1 text-xs font-black text-night leading-tight">
-              Ayrıcalıkları Keşfet
-            </p>
-            <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
-              Ücretsiz tam deneme & %50 fırsat.
-            </p>
-            <Link
-              href="/pricing"
-              className="tap-scale mt-2.5 block text-center rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-1.5 text-xs font-black text-white shadow-xs hover:brightness-105 transition"
-            >
-              Planları Gör ✨
-            </Link>
+        {/* Quick Create CTA (Teachers/Creators) */}
+        {canCreateSocialPost || isPlatformAdmin ? (
+          <Link
+            href="/create"
+            onClick={onNavigate}
+            className="tap-scale flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0047FF] to-violet-600 px-4 py-3 text-sm font-black text-white shadow-md hover:brightness-105 transition active:scale-95"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Yeni Paylaşım</span>
+          </Link>
+        ) : viewerRole === "student" ? (
+          <Link
+            href="/create"
+            onClick={onNavigate}
+            className="tap-scale flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-2.5 text-xs font-black text-white shadow-sm hover:brightness-105 transition active:scale-95"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Soru & Not Paylaş</span>
+          </Link>
+        ) : null}
+
+        {/* Main Navigation */}
+        <nav className="space-y-1">
+          <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
+            Gezinme
+          </p>
+          <div className="space-y-0.5 pt-1">
+            {mainNavItems.map((item) => (
+              <NavLink key={item.href} {...item} onNavigate={onNavigate} />
+            ))}
           </div>
+        </nav>
 
-          {!isInstalled && (
-            <button
-              type="button"
-              onClick={handleInstallClick}
-              className="tap-scale flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition shadow-2xs"
-              title="Zigo'yu masaüstüne yükleyin"
-            >
-              <Download className="size-3.5 text-indigo-600" />
-              <span>Masaüstüne Yükle (PWA)</span>
-            </button>
-          )}
-
-          <div className="px-2 flex items-center justify-between gap-2 text-[11px] font-bold text-slate-400">
-            <span className="whitespace-nowrap">Zigo v{APP_VERSION}</span>
-            <div className="flex items-center gap-1.5">
-              <a
-                href={GOOGLE_PLAY_STORE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-indigo-600 transition"
-                title="Google Play Store Android Uygulaması"
-              >
-                Android
-              </a>
-              <span>·</span>
-              <Link href="/legal/terms" className="hover:text-slate-600">Koşullar</Link>
-              <span>·</span>
-              <Link href="/legal/privacy" className="hover:text-slate-600">Gizlilik</Link>
+        {/* Role Navigation */}
+        {roleNavItems.length > 0 ? (
+          <nav className="space-y-1 pt-2 border-t border-slate-100">
+            <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
+              Çalışma Alanım
+            </p>
+            <div className="space-y-0.5 pt-1">
+              {roleNavItems.map((item) => (
+                <NavLink key={item.href} {...item} onNavigate={onNavigate} />
+              ))}
             </div>
+          </nav>
+        ) : null}
+
+        {/* Account & Platform Navigation */}
+        <nav className="space-y-1 pt-2 border-t border-slate-100">
+          <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
+            {isGuest ? "Hesap" : "Hesabım"}
+          </p>
+          <div className="space-y-0.5 pt-1">
+            {accountNavItems.map((item) => (
+              <NavLink key={item.href} {...item} onNavigate={onNavigate} />
+            ))}
+            {viewerRole !== "guest" || isPlatformAdmin ? (
+              <div>
+                <button
+                  aria-busy={isSigningOut}
+                  className="tap-scale group flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm font-bold text-rose-600 transition-all hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60"
+                  data-testid="sidebar-sign-out"
+                  disabled={isSigningOut}
+                  onClick={async () => {
+                    if (isSigningOut) return;
+                    setIsSigningOut(true);
+                    setSignOutError("");
+                    const result = await performSignOut();
+                    if (!result.ok) {
+                      setSignOutError(
+                        result.reason === "connection" ? m.signOut.connectionFailed : m.signOut.failed,
+                      );
+                      setIsSigningOut(false);
+                    }
+                  }}
+                  type="button"
+                >
+                  <LogOut className="h-4.5 w-4.5 text-rose-500 transition-transform group-hover:scale-110" />
+                  <span className="truncate">{isSigningOut ? m.signOut.signingOut : m.signOut.label}</span>
+                </button>
+                {signOutError ? (
+                  <p className="px-3.5 pt-1 text-xs font-bold text-rose-600">{signOutError}</p>
+                ) : null}
+              </div>
+            ) : (
+              <NavLink
+                href="/auth"
+                icon={LogIn}
+                isActive={pathname.startsWith("/auth")}
+                name={m.common.signIn}
+                onNavigate={onNavigate}
+              />
+            )}
+          </div>
+        </nav>
+      </div>
+
+      {/* Bottom Card: Zigo Plus Promo */}
+      <div className="mt-4 pt-3 border-t border-slate-100 space-y-3">
+        <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50/80 via-white to-fuchsia-50/80 p-3.5 shadow-xs">
+          <div className="flex items-center gap-1.5 text-violet-700">
+            <Crown className="h-4 w-4" />
+            <span className="text-xs font-black uppercase tracking-wider">Zigo Plus</span>
+          </div>
+          <p className="mt-1 text-xs font-black text-night leading-tight">
+            Ayrıcalıkları Keşfet
+          </p>
+          <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
+            Ücretsiz tam deneme & %50 fırsat.
+          </p>
+          <Link
+            href="/pricing"
+            onClick={onNavigate}
+            className="tap-scale mt-2.5 block text-center rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-1.5 text-xs font-black text-white shadow-xs hover:brightness-105 transition"
+          >
+            Planları Gör ✨
+          </Link>
+        </div>
+
+        {!isInstalled && (
+          <button
+            type="button"
+            onClick={handleInstallClick}
+            className="tap-scale flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition shadow-2xs"
+            title="Zigo'yu masaüstüne yükleyin"
+          >
+            <Download className="size-3.5 text-indigo-600" />
+            <span>Masaüstüne Yükle (PWA)</span>
+          </button>
+        )}
+
+        <div className="px-2 flex items-center justify-between gap-2 text-[11px] font-bold text-slate-400">
+          <span className="whitespace-nowrap">Zigo v{APP_VERSION}</span>
+          <div className="flex items-center gap-1.5">
+            <a
+              href={GOOGLE_PLAY_STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-indigo-600 transition"
+              title="Google Play Store Android Uygulaması"
+            >
+              Android
+            </a>
+            <span>·</span>
+            <Link href="/legal/terms" onClick={onNavigate} className="hover:text-slate-600">Koşullar</Link>
+            <span>·</span>
+            <Link href="/legal/privacy" onClick={onNavigate} className="hover:text-slate-600">Gizlilik</Link>
           </div>
         </div>
       </div>
-    </aside>
+    </div>
   );
 }
 
@@ -457,16 +574,19 @@ function NavLink({
   icon: Icon,
   isActive,
   badge,
+  onNavigate,
 }: {
   name: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   isActive: boolean;
   badge?: number;
+  onNavigate?: () => void;
 }) {
   return (
     <Link
       href={href}
+      onClick={onNavigate}
       className={`tap-scale group relative flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-bold transition-all ${
         isActive
           ? "bg-violet-50 text-[#0047FF] shadow-xs font-black"
