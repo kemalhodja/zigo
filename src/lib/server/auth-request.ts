@@ -70,18 +70,22 @@ export async function enforceAuthRateLimit(
   const normalizedId = identifier?.trim().toLowerCase();
 
   if (normalizedId) {
-    const perAccount = await checkRateLimitAsync(`${scope}:${ip}:${normalizedId}`, limit, windowMs);
+    const perAccount = await checkRateLimitAsync(`${scope}:${ip}:${normalizedId}`, limit, windowMs, {
+      failOpenToLocal: true,
+    });
     if (!perAccount.allowed) {
       return perAccount;
     }
 
     // Mobile CGNAT & shared Wi-Fi IPs serve many unrelated users; keep a higher IP-wide safety cap.
     if (ip !== "unknown") {
-      return checkRateLimitAsync(`${scope}:${ip}:_ip`, limit * 5, windowMs);
+      return checkRateLimitAsync(`${scope}:${ip}:_ip`, limit * 5, windowMs, {
+        failOpenToLocal: true,
+      });
     }
 
     return perAccount;
   }
 
-  return checkRateLimitAsync(`${scope}:${ip}`, limit, windowMs);
+  return checkRateLimitAsync(`${scope}:${ip}`, limit, windowMs, { failOpenToLocal: true });
 }

@@ -58,13 +58,19 @@ function toSafeInt(v: unknown, fallback: number): number {
  * must point to an Upstash-compatible REST endpoint. Production fails closed
  * when the shared limiter is not configured or unavailable.
  */
-export async function checkRateLimitAsync(key: string, limit: number, windowMs: number) {
+export async function checkRateLimitAsync(
+  key: string,
+  limit: number,
+  windowMs: number,
+  options?: { failOpenToLocal?: boolean },
+) {
   const redisUrl = process.env.REDIS_URL?.trim().replace(/\/$/, "");
   const redisToken = process.env.REDIS_TOKEN?.trim();
   const isRestRedis = Boolean(redisUrl?.startsWith("https://") && redisToken);
+  const failOpenToLocal = Boolean(options?.failOpenToLocal);
 
   if (!isRestRedis) {
-    if (process.env.NODE_ENV === "production") {
+    if (process.env.NODE_ENV === "production" && !failOpenToLocal) {
       return { allowed: false, retryAfterSeconds: Math.ceil(windowMs / 1000) };
     }
     return checkLocalRateLimit(key, limit, windowMs);
@@ -89,7 +95,7 @@ export async function checkRateLimitAsync(key: string, limit: number, windowMs: 
       const count = toSafeInt(arr[0], -1);
       if (count < 0) {
         console.warn("[RATE_LIMIT_PIPELINE_WARN] Invalid count from pipeline");
-        if (process.env.NODE_ENV === "production") {
+        if (process.env.NODE_ENV === "production" && !failOpenToLocal) {
           return { allowed: false, retryAfterSeconds: windowSec };
         }
         return checkLocalRateLimit(key, limit, windowMs);
@@ -115,7 +121,7 @@ export async function checkRateLimitAsync(key: string, limit: number, windowMs: 
 
     if (count < 0) {
       console.warn("[RATE_LIMIT_REDIS_WARN] Invalid count from Redis");
-      if (process.env.NODE_ENV === "production") {
+      if (process.env.NODE_ENV === "production" && !failOpenToLocal) {
         return { allowed: false, retryAfterSeconds: windowSec };
       }
       return checkLocalRateLimit(key, limit, windowMs);
@@ -142,7 +148,7 @@ export async function checkRateLimitAsync(key: string, limit: number, windowMs: 
     return { allowed: count <= limit, retryAfterSeconds: count <= limit ? 0 : ttl };
   } catch (error) {
     console.error("[RATE_LIMIT_REDIS_ERROR]", error);
-    if (process.env.NODE_ENV === "production") {
+    if (process.env.NODE_ENV === "production" && !failOpenToLocal) {
       return { allowed: false, retryAfterSeconds: windowSec };
     }
     return checkLocalRateLimit(key, limit, windowMs);

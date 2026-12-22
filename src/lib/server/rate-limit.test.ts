@@ -40,6 +40,17 @@ describe("rate-limit", () => {
     expect(result.retryAfterSeconds).toBeGreaterThan(0);
   });
 
+  it("falls back to local limiter in production when failOpenToLocal is true", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("REDIS_URL", "");
+    vi.stubEnv("REDIS_TOKEN", "");
+    const result = await checkRateLimitAsync(`async-prod-open-${Date.now()}`, 10, 60_000, {
+      failOpenToLocal: true,
+    });
+    expect(result.allowed).toBe(true);
+    expect(result.retryAfterSeconds).toBe(0);
+  });
+
   it("uses the Redis REST pipeline when configured", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("REDIS_URL", "https://redis.example.com");
