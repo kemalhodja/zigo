@@ -432,7 +432,19 @@ type SubscriptionState = {
   isUnlimited?: boolean;
 };
 
-function normalizePricingRole(role: string | null | undefined): RoleKey | null {
+function normalizePricingRole(
+  role: string | null | undefined,
+  organizationType?: string | null,
+): RoleKey | null {
+  if (organizationType === "yayinevi") return "publisher";
+  if (organizationType === "egitim_platformu" || organizationType === "platform") return "platform";
+  if (
+    organizationType === "egitim_kurumu" ||
+    organizationType === "kurs" ||
+    organizationType === "okul"
+  ) {
+    return "institution";
+  }
   if (!role) return null;
   if (role === "education_institution") return "institution";
   if (role === "education_platform") return "platform";
@@ -464,6 +476,7 @@ function usePricingSubscription(): SubscriptionState {
           isAdmin?: boolean;
           isUnlimited?: boolean;
           role?: string | null;
+          organizationType?: string | null;
           userCreatedAt?: string | null;
           periodEnd?: string | null;
           provider?: string | null;
@@ -475,7 +488,7 @@ function usePricingSubscription(): SubscriptionState {
             isTrial: Boolean(payload.isTrial),
             trialDaysRemaining: payload.trialDaysRemaining ?? 0,
             isLoading: false,
-            role: normalizePricingRole(payload.role),
+            role: normalizePricingRole(payload.role, payload.organizationType),
             userCreatedAt: payload.userCreatedAt ?? null,
             periodEnd: payload.periodEnd ?? null,
             provider: payload.provider ?? null,
