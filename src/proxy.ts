@@ -21,7 +21,6 @@ const protectedPagePrefixes = [
   "/",
   "/admin",
   "/avatar",
-  "/board",
   "/collections",
   "/create",
   "/explore",
@@ -47,6 +46,7 @@ const protectedPagePrefixes = [
 
 const publicPagePrefixes = [
   "/auth",
+  "/board",
   "/kampanya",
   "/legal",
   "/onboarding",
