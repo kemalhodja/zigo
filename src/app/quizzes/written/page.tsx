@@ -1,6 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { WrittenExamPracticeClient } from "@/components/quiz/written-exam-practice-client";
+import { getCurrentProfile } from "@/lib/domain/profiles";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Yazılıya Hazırlık (MEB Açık Uçlu) | Zigo",
@@ -8,7 +13,17 @@ export const metadata = {
     "MEB ortak yazılı sistemine uygun açık uçlu sorularla 40 dakikalık yazılı provası yap, puanlama baremiyle kendini değerlendir.",
 };
 
-export default function WrittenExamPracticePage() {
+export default async function WrittenExamPracticePage() {
+  const supabase = await createClient();
+  const profile = await getCurrentProfile(supabase);
+
+  if (!profile) {
+    redirect("/auth?redirect=/quizzes/written");
+  }
+  if (profile.role !== "student") {
+    redirect(profile.role === "parent" ? "/parent" : "/teacher");
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-100 bg-white/85 px-4 py-3 backdrop-blur-md print:hidden">

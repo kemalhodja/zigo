@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { QuizArenaListClient } from "@/components/quiz/quiz-arena-list-client";
 import { getCurrentProfile } from "@/lib/domain/profiles";
@@ -27,9 +28,16 @@ export default async function UserQuizzesPage() {
   const supabase = await createClient();
   const profile = await getCurrentProfile(supabase);
 
+  if (!profile) {
+    redirect("/auth?redirect=/quizzes");
+  }
+  if (profile.role !== "student") {
+    redirect(profile.role === "parent" ? "/parent" : "/teacher");
+  }
+
   const [approved, mine] = await Promise.all([
     listApprovedUserQuizzes(supabase),
-    profile ? listOwnUserQuizzes(supabase, profile.id) : Promise.resolve([]),
+    listOwnUserQuizzes(supabase, profile.id),
   ]);
 
   return (
