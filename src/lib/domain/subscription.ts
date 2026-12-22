@@ -65,6 +65,8 @@ export async function getUserSubscription(
               data: Array<{
                 tier?: string | null;
                 status?: string | null;
+                stripe_subscription_id?: string | null;
+                trial_ends_at?: string | null;
                 current_period_end?: string | null;
                 expires_at?: string | null;
               }> | null;
@@ -97,6 +99,25 @@ export async function getUserSubscription(
       });
 
       if (activeSub) {
+        const rawEnd = activeSub.current_period_end || activeSub.expires_at;
+        const endMs = rawEnd ? new Date(rawEnd).getTime() : 0;
+        const trialEndMs = activeSub.trial_ends_at ? new Date(activeSub.trial_ends_at).getTime() : 0;
+        const normalizedStatus = activeSub.status?.trim().toLowerCase() ?? "";
+        const isTrialRow =
+          normalizedStatus === "trialing" ||
+          (!activeSub.stripe_subscription_id &&
+            trialEndMs > 0 &&
+            endMs > 0 &&
+            Math.abs(trialEndMs - endMs) < 60_000);
+
+        if (isTrialRow) {
+          const trialDaysRemaining = Math.max(
+            0,
+            Math.ceil((Math.max(trialEndMs, endMs) - now) / (1000 * 60 * 60 * 24)),
+          );
+          return { tier: "zigo_plus", isPremium: true, isTrial: true, trialDaysRemaining };
+        }
+
         return { tier: "zigo_plus", isPremium: true, isTrial: false, trialDaysRemaining: 0 };
       }
     }
@@ -142,6 +163,7 @@ export async function getUserSubscription(
   }
 
   // ── Kaynak 2 + Trial: users tablosu (is_premium & created_at) ────────────
+  let hasProfileCreatedAt = false;
   try {
     const { data: user } = await db
       .from("users")
@@ -164,6 +186,7 @@ export async function getUserSubscription(
 
     // Kayıt denemesi: Tüm roller için 30 gün (1 ay) tam özellikli ücretsiz deneme
     if (user?.created_at) {
+      hasProfileCreatedAt = true;
       const createdTime = new Date(user.created_at).getTime();
       if (!Number.isNaN(createdTime)) {
         const diffDays = Math.floor(Math.max(0, Date.now() - createdTime) / (1000 * 60 * 60 * 24));
@@ -183,8 +206,8 @@ export async function getUserSubscription(
     // Continue to Auth metadata fallback; default return remains free tier (fail-closed)
   }
 
-  // ── Kaynak 3: Auth fallback (users tablosunda created_at yoksa) ───────────
-  try {
+  // ── Kaynak 3: Auth fallback (yalnızca users.created_at yoksa) ─────────────
+  if (!hasProfileCreatedAt) try {
     const admin = createAdminClient();
     if (admin) {
       const { data: authData } = await admin.auth.admin.getUserById(userId);
