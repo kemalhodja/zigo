@@ -35,6 +35,7 @@ export async function createQuestion(
           title,
           description,
           image_url: parsed.imageUrl ?? null,
+          wants_video_solution: Boolean(parsed.wantsVideoSolution),
         })
         .select("*")
         .single();

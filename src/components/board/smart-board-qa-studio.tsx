@@ -52,6 +52,7 @@ type SnapQuestionRow = {
   title: string;
   description: string;
   image_url: string | null;
+  wants_video_solution?: boolean;
   is_resolved: boolean;
   claimed_by?: string | null;
   claimed_by_name?: string | null;
@@ -163,6 +164,7 @@ export function SmartBoardQaStudio({
   const [askTopic, setAskTopic] = useState("");
   const [askTitle, setAskTitle] = useState("");
   const [askDescription, setAskDescription] = useState("");
+  const [askWantsVideo, setAskWantsVideo] = useState(true);
   const [askFile, setAskFile] = useState<File | null>(null);
   const [askPreviewUrl, setAskPreviewUrl] = useState<string | null>(null);
   const [submittingAsk, setSubmittingAsk] = useState(false);
@@ -255,7 +257,7 @@ export function SmartBoardQaStudio({
     }
   }, [filterMode, selectedAreaFilter, viewer]);
 
-  const openQuestionDetail = useCallback(async (questionId: string) => {
+  const openQuestionDetail = useCallback(async (questionId: string): Promise<QuestionDetailPayload | null> => {
     setLoadingDetail(true);
     setFeedback(null);
     try {
@@ -265,7 +267,9 @@ export function SmartBoardQaStudio({
       const payload = (await res.json().catch(() => ({}))) as { data?: QuestionDetailPayload };
       if (res.ok && payload.data?.question) {
         setActiveDetail(payload.data);
+        return payload.data;
       }
+      return null;
     } finally {
       setLoadingDetail(false);
     }
@@ -356,6 +360,7 @@ export function SmartBoardQaStudio({
           title: askTitle.trim(),
           description: askDescription.trim(),
           imageUrl,
+          wantsVideoSolution: askWantsVideo,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -404,12 +409,32 @@ export function SmartBoardQaStudio({
       if (!res.ok) {
         throw new Error(data.error || "Soru kabul edilemedi.");
       }
+
+      const detail = await openQuestionDetail(questionId);
+      await loadQuestions();
+
+      const q = detail?.question;
+      if (q) {
+        onSelectSolveQuestion?.({
+          id: q.id,
+          title: q.title,
+          gradeLevel: q.grade_level,
+          subject: q.subject ?? areaNameById.get(q.area_id) ?? null,
+          topic: q.topic,
+        });
+        if (q.image_url) {
+          const actions = getBoardActions();
+          if (actions) {
+            await actions.loadBackgroundImage(q.image_url);
+          }
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
       setFeedback({
         type: "ok",
-        text: "Soru sizin adınıza kilitlendi! 20 dakika içinde videolu/sesli çözümü yükleyebilirsiniz.",
+        text: "Soru kabul edildi ve Akıllı Tahta'ya açıldı! 20 dakika içinde anlatıp gönderin.",
       });
-      await openQuestionDetail(questionId);
-      await loadQuestions();
     } catch (err) {
       setFeedback({
         type: "err",
@@ -852,6 +877,11 @@ export function SmartBoardQaStudio({
                               {q.topic}
                             </span>
                           )}
+                          {q.wants_video_solution && (
+                            <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                              🎬 Videolu İstendi
+                            </span>
+                          )}
                         </div>
                         <span
                           className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
@@ -913,6 +943,11 @@ export function SmartBoardQaStudio({
                       {qDetail.topic && (
                         <span className="rounded-md bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-800">
                           {qDetail.topic}
+                        </span>
+                      )}
+                      {qDetail.wants_video_solution && (
+                        <span className="rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                          🎬 Öğrenci Videolu Çözüm İstedi
                         </span>
                       )}
                     </div>
@@ -1210,6 +1245,16 @@ export function SmartBoardQaStudio({
               <img src={askPreviewUrl} alt="Soru önizleme" className="max-h-56 rounded-lg object-contain" />
             </div>
           )}
+
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100">
+            <input
+              type="checkbox"
+              checked={askWantsVideo}
+              onChange={(e) => setAskWantsVideo(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>🎬 Öğretmenden videolu &amp; sesli anlatım istiyorum</span>
+          </label>
 
           <button
             type="submit"

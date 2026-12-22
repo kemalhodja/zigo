@@ -18,6 +18,7 @@ export const createQuestionSchema = z.object({
   title: z.string().trim().min(3).max(255),
   description: z.string().trim().min(5).max(4000),
   imageUrl: mediaUrlSchema.nullable().optional(),
+  wantsVideoSolution: z.boolean().optional(),
 });
 
 export const createAnswerSchema = z.object({

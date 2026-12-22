@@ -50,6 +50,7 @@ export async function GET(request: Request) {
           title,
           description,
           image_url,
+          wants_video_solution,
           is_resolved,
           claimed_by,
           claimed_at,
@@ -144,6 +145,7 @@ export async function GET(request: Request) {
           title,
           description,
           image_url,
+          wants_video_solution,
           is_resolved,
           claimed_by,
           claimed_at,
@@ -209,11 +211,13 @@ export async function POST(request: Request) {
       title?: unknown;
       description?: unknown;
       imageUrl?: string | null;
+      wantsVideoSolution?: unknown;
     };
 
     const areaId = Number(body.areaId);
     const gradeLevel = typeof body.gradeLevel === "string" ? body.gradeLevel.trim() : "";
     const topic = typeof body.topic === "string" ? body.topic.trim() : "";
+    const wantsVideoSolution = Boolean(body.wantsVideoSolution);
 
     if (!Number.isInteger(areaId) || areaId <= 0 || gradeLevel.length < 2 || topic.length < 2) {
       return NextResponse.json(
@@ -246,6 +250,7 @@ export async function POST(request: Request) {
       title: String(body.title ?? ""),
       description: String(body.description ?? ""),
       imageUrl: body.imageUrl || null,
+      wantsVideoSolution,
     });
 
     // Notify ONLY verified teachers assigned to this branch (`areaId`)
@@ -277,7 +282,7 @@ export async function POST(request: Request) {
             actor_id: profile.id,
             kind: "system",
             question_id: createdQuestionId,
-            message: `Akıllı Tahta'da yeni soru [${gradeLevel} · ${subjectName} · ${topic}]: ${String(body.title ?? "").trim()}`,
+            message: `Akıllı Tahta'da yeni soru [${gradeLevel} · ${subjectName} · ${topic}]${wantsVideoSolution ? " (Videolu çözüm istendi)" : ""}: ${String(body.title ?? "").trim()}`,
           }));
 
           if (notifRows.length > 0) {
