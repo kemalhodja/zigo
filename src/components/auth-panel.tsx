@@ -35,6 +35,24 @@ function formatRateLimitMessage(message: string, retryAfterSeconds?: number) {
   return `${message} (${minutes} dk sonra tekrar dene)`;
 }
 
+function resolveInitialSignupRole(roleParam: string | null): RequiredSignupOptionId | null {
+  if (!roleParam) return null;
+  const normalized = roleParam.trim().toLowerCase();
+  if (normalized === "student" || normalized === "parent" || normalized === "teacher") {
+    return normalized;
+  }
+  if (normalized === "education_institution" || normalized === "institution") {
+    return "institution";
+  }
+  if (normalized === "education_platform" || normalized === "platform" || normalized === "other") {
+    return "platform";
+  }
+  if (normalized === "publisher") {
+    return "publisher";
+  }
+  return null;
+}
+
 export function AuthPanel() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -42,8 +60,16 @@ export function AuthPanel() {
   const a = m.auth;
   const submittingRef = useRef(false);
 
-  const [mode, setMode] = useState<Mode>("sign-in");
-  const [accountKind, setAccountKind] = useState<RequiredSignupOptionId | null>(null);
+  const initialRole = resolveInitialSignupRole(searchParams.get("role"));
+  const initialMode: Mode =
+    initialRole ||
+    searchParams.get("mode") === "sign-up" ||
+    searchParams.get("next") === "/onboarding"
+      ? "sign-up"
+      : "sign-in";
+
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [accountKind, setAccountKind] = useState<RequiredSignupOptionId | null>(initialRole);
   const [rememberMe, setRememberMe] = useState(true);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
