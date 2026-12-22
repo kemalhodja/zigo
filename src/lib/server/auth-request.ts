@@ -60,10 +60,28 @@ export async function enforceAuthRateLimit(
   scope: "sign-in" | "sign-up" | "resend-verification" | "forgot-password" | "reset-password",
   limit: number,
   windowMs: number,
+  identifier?: string,
 ) {
   if (shouldBypassAuthRateLimit(request)) {
     return { allowed: true, retryAfterSeconds: 0 };
   }
 
-  return checkRateLimitAsync(`${scope}:${getClientIp(request)}`, limit, windowMs);
+  const ip = getClientIp(request);
+  const normalizedId = identifier?.trim().toLowerCase();
+
+  if (normalizedId) {
+    const perAccount = await checkRateLimitAsync(`${scope}:${ip}:${normalizedId}`, limit, windowMs);
+    if (!perAccount.allowed) {
+      return perAccount;
+    }
+
+    // Mobile CGNAT & shared Wi-Fi IPs serve many unrelated users; keep a higher IP-wide safety cap.
+    if (ip !== "unknown") {
+      return checkRateLimitAsync(`${scope}:${ip}:_ip`, limit * 5, windowMs);
+    }
+
+    return perAccount;
+  }
+
+  return checkRateLimitAsync(`${scope}:${ip}`, limit, windowMs);
 }

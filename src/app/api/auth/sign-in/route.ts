@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const rawBody = await request.json();
     const body = authSchema.parse(rawBody);
 
-    const rateLimit = await enforceAuthRateLimit(request, "sign-in", 12, 15 * 60_000);
+    const rateLimit = await enforceAuthRateLimit(request, "sign-in", 15, 15 * 60_000, body.email);
     if (!rateLimit.allowed) {
       throw new RateLimitExceededError(
         "Çok fazla giriş denemesi. Bir süre bekleyip tekrar dene.",
@@ -59,6 +59,13 @@ export async function POST(request: Request) {
           if (!maskedAttempt.error) {
             data = maskedAttempt.data;
             error = null;
+            break;
+          }
+          if (
+            maskedAttempt.error.status === 429 ||
+            maskedAttempt.error.message.toLowerCase().includes("rate limit")
+          ) {
+            error = maskedAttempt.error;
             break;
           }
         }
