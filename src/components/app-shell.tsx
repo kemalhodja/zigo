@@ -395,7 +395,7 @@ function QuickActionDock({
             {dock.student.learn}
           </Link>
           <Link className="zigo-compact-pill tap-scale rounded-xl bg-white/8 text-white/80 border border-white/10" href="/board">
-            Akıllı Tahta
+            Akıllı Tahta (Beta)
           </Link>
         </div>
       </section>
@@ -438,7 +438,7 @@ function QuickActionDock({
             {dock.teacher.studio}
           </Link>
           <Link className="zigo-compact-pill tap-scale rounded-xl bg-slate-100 text-night" href="/board">
-            Akıllı Tahta
+            Akıllı Tahta (Beta)
           </Link>
         </div>
       </section>

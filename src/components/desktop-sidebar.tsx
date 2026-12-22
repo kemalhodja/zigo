@@ -296,7 +296,7 @@ function SidebarContent({
         isActive: pathname.startsWith("/store"),
       },
       {
-        name: "Akıllı Tahta",
+        name: "Akıllı Tahta (Beta)",
         href: "/board",
         icon: PenTool,
         isActive: pathname.startsWith("/board"),
@@ -332,7 +332,7 @@ function SidebarContent({
         isActive: pathname.startsWith("/teacher/lessons"),
       },
       {
-        name: "Akıllı Tahta",
+        name: "Akıllı Tahta (Beta)",
         href: "/board",
         icon: PenTool,
         isActive: pathname.startsWith("/board"),

@@ -57,7 +57,7 @@ export default async function SmartBoardPage({ searchParams }: SmartBoardPagePro
           fallbackHref="/"
         />
         <div className="text-center">
-          <h1 className="text-lg font-bold text-night">Zigo Akıllı Tahta</h1>
+          <h1 className="text-lg font-bold text-night">Zigo Akıllı Tahta (Beta)</h1>
           <p className="text-[11px] font-medium text-slate-500">
             Çizim tahtası · Etiketli soru sor · Videolu &amp; sesli öğretmen çözümü
           </p>
