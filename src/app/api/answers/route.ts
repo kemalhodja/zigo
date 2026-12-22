@@ -4,6 +4,7 @@ import { z } from "zod";
 import { respondWithDomainError } from "@/lib/domain/api-errors";
 import { getCurrentProfile, getUserInterestAreaIds } from "@/lib/domain/profiles";
 import { createTeacherAnswer } from "@/lib/domain/questions";
+import { sendPushToUser } from "@/lib/server/onesignal";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { asUntyped } from "@/lib/supabase/helpers";
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { data: question, error: questionError } = await supabase
       .from("questions")
-      .select("area_id, author_id, title, is_resolved, claimed_by, claim_expires_at")
+      .select("area_id, author_id, title, is_resolved, claimed_by, claimed_at, claim_expires_at, created_at")
       .eq("id", body.questionId)
       .maybeSingle();
 
@@ -48,7 +49,9 @@ export async function POST(request: Request) {
       title?: string | null;
       is_resolved?: boolean | null;
       claimed_by?: string | null;
+      claimed_at?: string | null;
       claim_expires_at?: string | null;
+      created_at?: string | null;
     };
 
     if (qMeta.is_resolved) {
@@ -84,8 +87,21 @@ export async function POST(request: Request) {
       mediaDurationSec: typeof body.mediaDurationSec === "number" ? body.mediaDurationSec : null,
     });
 
+    const startTimeIso = qMeta.claimed_at || qMeta.created_at;
+    const answerId = (answer as { id?: string } | null)?.id ?? null;
+    const admin = createAdminClient();
+    if (admin && answerId && startTimeIso) {
+      const diffMins = Math.max(
+        1,
+        Math.round((Date.now() - new Date(startTimeIso).getTime()) / 60_000),
+      );
+      await asUntyped(admin)
+        .from("answers")
+        .update({ solve_duration_minutes: diffMins })
+        .eq("id", answerId);
+    }
+
     if (qMeta.author_id && qMeta.author_id !== profile.id) {
-      const admin = createAdminClient();
       if (admin) {
         try {
           await asUntyped(admin).from("notifications").insert({
@@ -94,6 +110,11 @@ export async function POST(request: Request) {
             kind: "system",
             question_id: body.questionId,
             message: `Akıllı Tahta sorunuz çözüldü: ${qMeta.title ?? "Çözümü izlemek için dokunun."}`,
+          });
+          void sendPushToUser(qMeta.author_id, {
+            title: "Sorunuz Çözüldü 🎬",
+            message: `${qMeta.title ?? "Akıllı Tahta"} çözümünüz hazır! İzlemek için dokunun.`,
+            url: `/board?questionId=${body.questionId}`,
           });
         } catch {
           // Best-effort notification

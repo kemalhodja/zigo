@@ -2,10 +2,12 @@
 
 import {
   AlertTriangle,
+  BookOpen,
   Camera,
   CheckCircle2,
   Clock,
   Film,
+  GraduationCap,
   Hand,
   ImagePlus,
   Loader2,
@@ -14,9 +16,12 @@ import {
   Mic,
   PenTool,
   RefreshCw,
+  Rocket,
   Send,
   Square,
+  Star,
   Trash2,
+  User,
   Video,
 } from "lucide-react";
 import Link from "next/link";
@@ -73,6 +78,16 @@ type QuestionAnswerRow = {
   video_url: string | null;
   audio_url: string | null;
   media_duration_sec: number | null;
+  student_rating?: number | null;
+  student_understood_at?: string | null;
+  solve_duration_minutes?: number | null;
+  published_post_id?: string | null;
+  teacher_stats?: {
+    solved_count: number;
+    rating_count: number;
+    avg_rating: number | null;
+    avg_solve_minutes: number | null;
+  } | null;
   created_at: string;
 };
 
@@ -86,6 +101,16 @@ type QuestionFollowupRow = {
   video_url: string | null;
   audio_url: string | null;
   media_duration_sec: number | null;
+  student_rating?: number | null;
+  student_understood_at?: string | null;
+  solve_duration_minutes?: number | null;
+  published_post_id?: string | null;
+  teacher_stats?: {
+    solved_count: number;
+    rating_count: number;
+    avg_rating: number | null;
+    avg_solve_minutes: number | null;
+  } | null;
   created_at: string;
 };
 
@@ -95,7 +120,7 @@ type QuestionDetailPayload = {
   followups?: QuestionFollowupRow[];
 };
 
-type StudioTab = "feed" | "ask" | "solve";
+type StudioTab = "feed" | "ask" | "notebook" | "solve";
 type RecordMode = "video" | "audio";
 
 const GRADE_OPTIONS = [
@@ -113,8 +138,8 @@ const GRADE_OPTIONS = [
   "Mezun",
 ] as const;
 
-const MAX_VIDEO_RECORD_SECONDS = 30;
-const MAX_AUDIO_RECORD_SECONDS = 60;
+const MAX_VIDEO_RECORD_SECONDS = 90;
+const MAX_AUDIO_RECORD_SECONDS = 90;
 
 function formatTimer(sec: number) {
   const m = Math.floor(sec / 60);
@@ -180,9 +205,11 @@ export function SmartBoardQaStudio({
   const [answerContent, setAnswerContent] = useState("");
   const [submittingAnswer, setSubmittingAnswer] = useState(false);
 
-  // Follow-up Q&A State
+  // Follow-up Q&A, Rating & Explore Publish State
   const [followupText, setFollowupText] = useState("");
   const [submittingFollowup, setSubmittingFollowup] = useState(false);
+  const [ratingSubmittingId, setRatingSubmittingId] = useState<string | null>(null);
+  const [publishingExploreId, setPublishingExploreId] = useState<string | null>(null);
 
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -629,6 +656,69 @@ export function SmartBoardQaStudio({
     }
   };
 
+  const handleRateAnswer = async (answerId: string, rating: number) => {
+    setFeedback(null);
+    setRatingSubmittingId(answerId);
+    try {
+      const res = await fetch("/api/answers/rate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answerId, rating }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Puanlama kaydedilemedi.");
+      }
+      setFeedback({
+        type: "ok",
+        text: `Harika! Çözümü anladığınızı onayladınız ve öğretmene ${rating}⭐ verdiniz.`,
+      });
+      if (activeDetail?.question?.id) {
+        await openQuestionDetail(activeDetail.question.id);
+      }
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Puanlama kaydedilemedi.",
+      });
+    } finally {
+      setRatingSubmittingId(null);
+    }
+  };
+
+  const handlePublishToExplore = async (answerId: string) => {
+    setFeedback(null);
+    setPublishingExploreId(answerId);
+    try {
+      const res = await fetch("/api/board/publish-explore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answerId }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        data?: { postId?: string };
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "Keşfet'te paylaşılamadı.");
+      }
+      setFeedback({
+        type: "ok",
+        text: "Tahta çözüm videonuz (öğrenci adı gizlenerek) Keşfet'te paylaşıldı!",
+      });
+      if (activeDetail?.question?.id) {
+        await openQuestionDetail(activeDetail.question.id);
+      }
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Keşfet'te paylaşılamadı.",
+      });
+    } finally {
+      setPublishingExploreId(null);
+    }
+  };
+
   const handleSendFollowup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeDetail?.question) return;
@@ -738,16 +828,33 @@ export function SmartBoardQaStudio({
             {isTeacher ? "Branş Soruları" : "Sorularım & Çözümler"}
           </button>
           {canAsk && (
-            <button
-              type="button"
-              onClick={() => setTab("ask")}
-              className={`flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                tab === "ask" ? "bg-blue-600 text-white" : "bg-blue-50 text-blue-700 hover:bg-blue-100"
-              }`}
-            >
-              <MessageSquarePlus className="h-3.5 w-3.5" />
-              Soru Sor
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setTab("ask")}
+                className={`flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  tab === "ask" ? "bg-blue-600 text-white" : "bg-blue-50 text-blue-700 hover:bg-blue-100"
+                }`}
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5" />
+                Soru Sor
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterMode("mine");
+                  setTab("notebook");
+                }}
+                className={`flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  tab === "notebook"
+                    ? "bg-violet-600 text-white"
+                    : "bg-violet-50 text-violet-700 hover:bg-violet-100"
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                Hata Defterim
+              </button>
+            </>
           )}
           {isTeacher && qDetail && !qDetail.is_resolved && isClaimedByMe && (
             <button
@@ -1024,13 +1131,25 @@ export function SmartBoardQaStudio({
                     (activeDetail?.answers ?? []).map((ans) => {
                       const teacherName = ans.teacher_name ?? ans.teacher?.full_name ?? "Öğretmen";
                       const verified = Boolean(ans.teacher_verified ?? ans.teacher?.is_verified);
+                      const stats = ans.teacher_stats;
+                      const isStudentOwner = qDetail.author_id === viewer.id;
+                      const isMyAnswer = ans.teacher_id === viewer.id;
                       return (
-                        <div key={ans.id} className="space-y-2 rounded-xl border border-slate-200 bg-white p-3.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="flex items-center gap-1 font-black text-slate-900">
-                              {teacherName}
-                              {verified && <CheckCircle2 className="h-3.5 w-3.5 text-blue-600" />}
-                            </span>
+                        <div key={ans.id} className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="flex items-center gap-1 font-black text-slate-900">
+                                {teacherName}
+                                {verified && <CheckCircle2 className="h-3.5 w-3.5 text-blue-600" />}
+                              </span>
+                              {stats && (stats.avg_solve_minutes || stats.avg_rating) && (
+                                <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                  {stats.avg_solve_minutes ? `⚡ Ort. ${stats.avg_solve_minutes} dk` : ""}
+                                  {stats.avg_solve_minutes && stats.avg_rating ? " · " : ""}
+                                  {stats.avg_rating ? `⭐ ${stats.avg_rating} (${stats.rating_count})` : ""}
+                                </span>
+                              )}
+                            </div>
                             {ans.media_duration_sec ? (
                               <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
                                 {ans.media_duration_sec} sn
@@ -1049,11 +1168,110 @@ export function SmartBoardQaStudio({
                           {ans.audio_url && (
                             <audio controls src={ans.audio_url} className="w-full" />
                           )}
+
+                          {/* Student Rating & Understood + Teacher Private Lesson Bridge */}
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                            {isStudentOwner ? (
+                              ans.student_rating ? (
+                                <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  Anlaşıldı · Verilen Puan: {ans.student_rating}⭐
+                                </span>
+                              ) : (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-[11px] font-bold text-slate-700">
+                                    ✅ Anladım, puanla:
+                                  </span>
+                                  {[1, 2, 3, 4, 5].map((star) => (
+                                    <button
+                                      key={star}
+                                      type="button"
+                                      disabled={ratingSubmittingId === ans.id}
+                                      onClick={() => void handleRateAnswer(ans.id, star)}
+                                      className="inline-flex items-center gap-0.5 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                                    >
+                                      <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
+                                      {star}
+                                    </button>
+                                  ))}
+                                </div>
+                              )
+                            ) : (
+                              <span />
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {isStudentOwner && (
+                                <>
+                                  <Link
+                                    href={`/profile/${ans.teacher_id}`}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                                  >
+                                    <User className="h-3 w-3" />
+                                    Öğretmen Profili
+                                  </Link>
+                                  <Link
+                                    href={`/teacher/lessons?user=${ans.teacher_id}`}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-black text-slate-950 hover:bg-amber-300"
+                                  >
+                                    <GraduationCap className="h-3 w-3" />
+                                    Özel Ders Al
+                                  </Link>
+                                </>
+                              )}
+
+                              {isMyAnswer && ans.video_url && (
+                                ans.published_post_id ? (
+                                  <Link
+                                    href={`/post/${ans.published_post_id}`}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700"
+                                  >
+                                    <CheckCircle2 className="h-3 w-3" />
+                                    Keşfet&apos;te Paylaşıldı
+                                  </Link>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={publishingExploreId === ans.id}
+                                    onClick={() => void handlePublishToExplore(ans.id)}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                                  >
+                                    {publishingExploreId === ans.id ? (
+                                      <Loader2 className="h-3 w-3 animate-spin" />
+                                    ) : (
+                                      <Rocket className="h-3 w-3" />
+                                    )}
+                                    Keşfet&apos;te Paylaş
+                                  </button>
+                                )
+                              )}
+                            </div>
+                          </div>
                         </div>
                       );
                     })
                   )}
                 </div>
+
+                {/* TOPIC MINI QUIZ REINFORCEMENT */}
+                {qDetail.is_resolved && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-200 bg-cyan-50/70 p-3">
+                    <div>
+                      <p className="text-xs font-black text-cyan-950">
+                        🎯 Konuyu Pekiştir: {qDetail.topic ?? qDetail.subject ?? "Bu Konu"}
+                      </p>
+                      <p className="text-[11px] font-medium text-cyan-800">
+                        Çözümü izledikten sonra ilgili dersten mini test çözerek konuyu kalıcı hale getir.
+                      </p>
+                    </div>
+                    <Link
+                      href={`/learn?areaId=${qDetail.area_id}${qDetail.topic ? `&topic=${encodeURIComponent(qDetail.topic)}` : ""}`}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-cyan-700 px-3 py-1.5 text-xs font-black text-white hover:bg-cyan-800"
+                    >
+                      Test Çöz →
+                    </Link>
+                  </div>
+                )}
 
                 {/* FOLLOW-UP Q&A THREAD */}
                 {canFollowup && (
@@ -1117,6 +1335,77 @@ export function SmartBoardQaStudio({
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* TAB 1B: STUDENT HATA DEFTERİM (ERROR NOTEBOOK GROUPED BY GRADE + SUBJECT + TOPIC) */}
+      {tab === "notebook" && canAsk && (
+        <div className="mt-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-100 bg-violet-50/70 px-3.5 py-2.5">
+            <div>
+              <p className="text-xs font-black text-violet-950">📓 Kişisel Hata Defterim</p>
+              <p className="text-[11px] text-violet-800">
+                Sorduğunuz tüm sorular Sınıf, Ders ve Konu etiketlerine göre gruplanır; sınav öncesi çözümleri buradan tekrar izleyebilirsiniz.
+              </p>
+            </div>
+            <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-black text-violet-800 shadow-2xs">
+              Toplam {questions.length} Soru
+            </span>
+          </div>
+
+          {questions.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+              Hata defteriniz henüz boş. &quot;Soru Sor&quot; sekmesinden etiketli bir soru gönderdiğinizde burada otomatik gruplanır.
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {Object.entries(
+                questions.reduce<Record<string, SnapQuestionRow[]>>((acc, q) => {
+                  const key = [
+                    q.grade_level || "Genel",
+                    q.subject ?? areaNameById.get(q.area_id) ?? "Ders",
+                    q.topic || "Genel Konu",
+                  ].join(" · ");
+                  acc[key] = acc[key] ?? [];
+                  acc[key].push(q);
+                  return acc;
+                }, {}),
+              ).map(([groupLabel, groupItems]) => {
+                const solvedCount = groupItems.filter((i) => i.is_resolved).length;
+                return (
+                  <div
+                    key={groupLabel}
+                    className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-xs font-black text-slate-900">{groupLabel}</h3>
+                      <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                        {solvedCount}/{groupItems.length} Çözüldü
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {groupItems.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setTab("feed");
+                            void openQuestionDetail(item.id);
+                          }}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left text-xs hover:border-blue-400"
+                        >
+                          <span className="truncate font-bold text-slate-800">{item.title}</span>
+                          <span className="shrink-0 text-[10px] font-bold text-blue-600">
+                            {item.is_resolved ? "Çözümü İzle →" : "Bekliyor"}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

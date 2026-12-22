@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export type BoardRecordMode = "video" | "audio";
 
-export const MAX_BOARD_VIDEO_SECONDS = 30;
-export const MAX_BOARD_AUDIO_SECONDS = 60;
+export const MAX_BOARD_VIDEO_SECONDS = 90;
+export const MAX_BOARD_AUDIO_SECONDS = 90;
 
 export function formatBoardTimer(sec: number) {
   const m = Math.floor(sec / 60);
@@ -21,6 +21,7 @@ export function useBoardVideoRecorder({
   onError?: (message: string) => void;
 }) {
   const [isRecording, setIsRecording] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -28,6 +29,7 @@ export function useBoardVideoRecorder({
   const chunksRef = useRef<BlobPart[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const secondsRef = useRef(0);
+  const isPausedRef = useRef(false);
   const modeRef = useRef<BoardRecordMode>("video");
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
@@ -52,7 +54,27 @@ export function useBoardVideoRecorder({
     if (recorder && recorder.state !== "inactive") {
       recorder.stop();
     }
+    isPausedRef.current = false;
+    setIsPaused(false);
     setIsRecording(false);
+  }, []);
+
+  const pauseRecording = useCallback(() => {
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state === "recording" && typeof recorder.pause === "function") {
+      recorder.pause();
+      isPausedRef.current = true;
+      setIsPaused(true);
+    }
+  }, []);
+
+  const resumeRecording = useCallback(() => {
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state === "paused" && typeof recorder.resume === "function") {
+      recorder.resume();
+      isPausedRef.current = false;
+      setIsPaused(false);
+    }
   }, []);
 
   const startRecording = useCallback(
@@ -95,8 +117,10 @@ export function useBoardVideoRecorder({
         const recorder = new MediaRecorder(combinedStream, { mimeType: preferredMime });
         chunksRef.current = [];
         secondsRef.current = 0;
+        isPausedRef.current = false;
         modeRef.current = mode;
         setRecordSeconds(0);
+        setIsPaused(false);
 
         recorder.ondataavailable = (ev) => {
           if (ev.data.size > 0) chunksRef.current.push(ev.data);
@@ -117,6 +141,7 @@ export function useBoardVideoRecorder({
 
         const maxLimit = mode === "video" ? MAX_BOARD_VIDEO_SECONDS : MAX_BOARD_AUDIO_SECONDS;
         timerRef.current = setInterval(() => {
+          if (isPausedRef.current) return;
           secondsRef.current += 1;
           setRecordSeconds(secondsRef.current);
           if (secondsRef.current >= maxLimit) {
@@ -133,8 +158,11 @@ export function useBoardVideoRecorder({
 
   return {
     isRecording,
+    isPaused,
     recordSeconds,
     startRecording,
     stopRecording,
+    pauseRecording,
+    resumeRecording,
   };
 }

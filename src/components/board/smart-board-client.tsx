@@ -505,7 +505,7 @@ function drawElement(ctx: CanvasRenderingContext2D, el: BoardElement, isSelected
 
 export type SmartBoardBridgeActions = {
   capturePngBlob: () => Promise<Blob | null>;
-  loadBackgroundImage: (url: string) => Promise<void>;
+  loadBackgroundImage: (url: string, placement?: BgImagePlacement) => Promise<void>;
   getCanvasElement: () => HTMLCanvasElement | null;
 };
 
@@ -558,9 +558,12 @@ export function SmartBoardClient({
 
   const {
     isRecording: isBoardRecording,
+    isPaused: isBoardPaused,
     recordSeconds: boardRecordSeconds,
     startRecording: startBoardRecording,
     stopRecording: stopBoardRecording,
+    pauseRecording: pauseBoardRecording,
+    resumeRecording: resumeBoardRecording,
   } = useBoardVideoRecorder({
     onError: (msg) => setRecorderError(msg),
     onComplete: async ({ blob, durationSec }) => {
@@ -831,7 +834,7 @@ export function SmartBoardClient({
           }
           canvas.toBlob((blob) => resolve(blob), "image/png");
         }),
-      loadBackgroundImage: async (url: string) => {
+      loadBackgroundImage: async (url: string, placement: BgImagePlacement = "top-left") => {
         try {
           const response = await fetch(url);
           if (!response.ok) return;
@@ -846,7 +849,7 @@ export function SmartBoardClient({
             updateActivePage((page) => ({
               ...page,
               bgImage: dataUrl,
-              bgImagePlacement: "center",
+              bgImagePlacement: placement,
               bgImageScale: 1,
             }));
             triggerHaptic(12);
@@ -1427,9 +1430,17 @@ export function SmartBoardClient({
               ) : isBoardRecording ? (
                 <>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-black text-rose-700">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-rose-600" />
-                    {formatBoardTimer(boardRecordSeconds)} / {formatBoardTimer(MAX_BOARD_VIDEO_SECONDS)}
+                    <span className={`h-2 w-2 rounded-full bg-rose-600 ${isBoardPaused ? "" : "animate-pulse"}`} />
+                    {isBoardPaused ? "DURAKLATILDI" : "KAYIT"} {formatBoardTimer(boardRecordSeconds)} / {formatBoardTimer(MAX_BOARD_VIDEO_SECONDS)}
                   </span>
+                  <button
+                    type="button"
+                    onClick={isBoardPaused ? resumeBoardRecording : pauseBoardRecording}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100"
+                  >
+                    {isBoardPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+                    {isBoardPaused ? "Devam Et" : "Duraklat"}
+                  </button>
                   <button
                     type="button"
                     onClick={stopBoardRecording}

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { respondWithDomainError } from "@/lib/domain/api-errors";
 import { assertModeratedTextAsync } from "@/lib/domain/moderation";
 import { getCurrentProfile } from "@/lib/domain/profiles";
+import { sendPushToUser, sendPushToUsers } from "@/lib/server/onesignal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { asUntyped } from "@/lib/supabase/helpers";
 import { createClient } from "@/lib/supabase/server";
@@ -113,6 +114,11 @@ export async function POST(request: Request) {
             question_id: qRow.id,
             message: `Öğretmeniniz Akıllı Tahta'daki takip sorunuza yanıt verdi: ${qRow.title}`,
           });
+          void sendPushToUser(qRow.author_id, {
+            title: "Öğretmeniniz Yanıt Verdi 💬",
+            message: `"${qRow.title}" takip sorunuza yanıt geldi.`,
+            url: `/board?questionId=${qRow.id}`,
+          });
         } else {
           const targetTeachers = answerTeacherIds.length > 0
             ? answerTeacherIds
@@ -129,6 +135,11 @@ export async function POST(request: Request) {
                 message: `Öğrenciniz Akıllı Tahta çözümünüzle ilgili takip sorusu sordu (yanıt zorunlu): ${qRow.title}`,
               })),
             );
+            void sendPushToUsers(targetTeachers, {
+              title: "Öğrenci Takip Sorusu (Yanıt Zorunlu) ⚠️",
+              message: `"${qRow.title}" çözümünüzle ilgili soru soruldu.`,
+              url: `/board?questionId=${qRow.id}`,
+            });
           }
         }
       } catch {

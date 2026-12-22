@@ -4,6 +4,7 @@ import { z } from "zod";
 import { RateLimitExceededError, respondWithDomainError } from "@/lib/domain/api-errors";
 import { getCurrentProfile, getUserInterestAreaIds } from "@/lib/domain/profiles";
 import { createQuestion, getMatchedQuestions } from "@/lib/domain/questions";
+import { sendPushToUsers } from "@/lib/server/onesignal";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { asUntyped } from "@/lib/supabase/helpers";
@@ -80,6 +81,61 @@ export async function GET(request: Request) {
     }
 
     if (snapMode === "1" || snapMode === "true") {
+      // Automatically release any expired 20-minute claims and notify branch teachers
+      try {
+        const { data: releasedRows } = await asUntyped(supabase).rpc("release_expired_board_claims");
+        const admin = createAdminClient();
+        if (admin && Array.isArray(releasedRows) && releasedRows.length > 0) {
+          for (const rel of releasedRows as Array<{
+            id: string;
+            area_id: number;
+            grade_level?: string | null;
+            subject?: string | null;
+            topic?: string | null;
+            title: string;
+            author_id: string;
+          }>) {
+            const { data: branchUsers } = await admin
+              .from("user_interests")
+              .select("user_id")
+              .eq("area_id", rel.area_id)
+              .limit(100);
+            const teacherIds = Array.from(
+              new Set((branchUsers ?? []).map((u) => u.user_id).filter((id) => id && id !== rel.author_id)),
+            );
+            if (teacherIds.length > 0) {
+              const { data: verified } = await admin
+                .from("users")
+                .select("id")
+                .in("id", teacherIds)
+                .eq("role", "teacher")
+                .eq("is_verified", true)
+                .limit(30);
+              const verifiedIds = (verified ?? []).map((v) => v.id);
+              if (verifiedIds.length > 0) {
+                const msg = `20 dk süre dolduğu için soru yeniden açıldı [${rel.grade_level ?? ""} · ${rel.subject ?? ""} · ${rel.topic ?? ""}]: ${rel.title}`;
+                await asUntyped(admin).from("notifications").insert(
+                  verifiedIds.map((tid) => ({
+                    user_id: tid,
+                    actor_id: rel.author_id,
+                    kind: "system",
+                    question_id: rel.id,
+                    message: msg,
+                  })),
+                );
+                void sendPushToUsers(verifiedIds, {
+                  title: "Akıllı Tahta'da Açık Soru ⏰",
+                  message: msg,
+                  url: `/board?questionId=${rel.id}`,
+                });
+              }
+            }
+          }
+        }
+      } catch {
+        // Claim release is best-effort
+      }
+
       const areaParam = searchParams.get("areaId");
       const requestedAreaId = areaParam ? Number(areaParam) : null;
 
@@ -287,6 +343,14 @@ export async function POST(request: Request) {
 
           if (notifRows.length > 0) {
             await asUntyped(admin).from("notifications").insert(notifRows);
+            void sendPushToUsers(
+              (verifiedTeachers ?? []).map((t) => t.id),
+              {
+                title: "Akıllı Tahta'da Yeni Soru ✏️",
+                message: `[${gradeLevel} · ${subjectName} · ${topic}] ${String(body.title ?? "").trim()}`,
+                url: `/board?questionId=${createdQuestionId}`,
+              },
+            );
           }
         }
       } catch {
