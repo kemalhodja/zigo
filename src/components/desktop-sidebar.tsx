@@ -359,6 +359,12 @@ function SidebarContent({
         icon: PenTool,
         isActive: pathname.startsWith("/board"),
       },
+      {
+        name: "Zigo Oyun Salonu",
+        href: "/games",
+        icon: Gamepad2,
+        isActive: pathname.startsWith("/games"),
+      },
     );
   } else if (viewerRole === "parent") {
     roleNavItems.push(
@@ -385,6 +391,12 @@ function SidebarContent({
         href: "/teacher/lessons",
         icon: MessageSquare,
         isActive: pathname.startsWith("/teacher/lessons"),
+      },
+      {
+        name: "Zigo Oyun Salonu",
+        href: "/games",
+        icon: Gamepad2,
+        isActive: pathname.startsWith("/games"),
       },
     );
   }
