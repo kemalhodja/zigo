@@ -27,7 +27,7 @@ type LessonPostStatusRow = {
 
 /**
  * Veli için özel ders ilanı oluşturur.
- * Kural: Sadece parent rolündeki ve Zigo Plus / 7 günlük Trial sahibi veliler ilan verebilir.
+ * Kural: Sadece parent rolündeki kullanıcılar ilan verebilir; deneme süresi sonrasında da ücretsizdir (aynı dersten haftada en fazla 1 ilan).
  */
 export async function createPrivateLessonPost(
   supabase: SupabaseClient<Database>,
@@ -47,15 +47,7 @@ export async function createPrivateLessonPost(
     throw new DomainForbiddenError("Özel ders ilanı yalnızca veli hesapları tarafından oluşturulabilir.");
   }
 
-  // 2. Abonelik kontrolü (Zigo Plus / 7 Günlük Deneme)
-  const subscription = await getUserSubscription(supabase, parentId);
-  if (!subscription.isPremium) {
-    throw new DomainForbiddenError(
-      "Özel ders ilanı oluşturmak için Zigo Plus Veli Aboneliği gereklidir. İlk 7 gün ücretsiz deneyebilirsiniz.",
-    );
-  }
-
-  // 3. Çocuk profili kontrolü (varsa)
+  // 2. Çocuk profili kontrolü (varsa) — Veli özel ders ilanı açmak deneme süresi sonrasında da ücretsizdir.
   if (input.childProfileId) {
     const { data: child, error: childError } = await supabase
       .from("child_profiles")
@@ -262,7 +254,7 @@ export async function getBidsForLessonPost(
  * Öğretmen için branşına uygun açık özel ders ilanlarını getirir.
  * Kural:
  * 1. Öğretmenin en az 1 branşı olmalıdır.
- * 2. Öğretmen Zigo Plus / 7 günlük trial sahibi olmalıdır.
+ * 2. Abonesiz öğretmenler ilanı listede görebilir; detay, mesaj ve teklif için Zigo Plus / 30 günlük deneme gerekir.
  * 3. İlanlar öğretmenin branş alanlarıyla eşleşenler olarak listelenir.
  */
 export async function getMatchedLessonPostsForTeacher(

@@ -22,7 +22,7 @@ export type UserSubscription = {
  *     - Multi-row toleranslı: Tekil satır hatası (PGRST116) vermez, son kayıtları tarar.
  *     - Hem current_period_end hem de expires_at sütunlarını kontrol eder.
  *  2. users.is_premium = true (admin grant / mobil satın alma / Stripe webhook)
- *  3. Kayıt denemesi (öğretmen/kurum için 30 gün, öğrenci/veli için 7 gün)
+ *  3. Kayıt denemesi (tüm roller için 30 gün)
  *
  * Admin (Service Role) client kullanır — RLS hiçbir zaman aboneliği gizleyemez.
  */

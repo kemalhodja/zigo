@@ -78,6 +78,8 @@ export type RawInvestorData = {
   weeklyPostsCount: number;
 };
 
+import { SUBSCRIPTION_LIST_PRICES } from "@/lib/domain/subscription-plans";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function estimatePlanMonthlyRevenueTry(planId?: string | null, explicitPrice?: number | null): number {
@@ -86,11 +88,32 @@ function estimatePlanMonthlyRevenueTry(planId?: string | null, explicitPrice?: n
     return isYearly ? explicitPrice / 12 : explicitPrice;
   }
   const id = (planId ?? "").toLowerCase();
-  if (id.includes("institution")) return id.includes("year") ? 14900 / 12 : 1490;
-  if (id.includes("platform") || id.includes("publisher")) return id.includes("year") ? 9900 / 12 : 990;
-  if (id.includes("teacher")) return id.includes("year") ? 1190 / 12 : 149;
-  if (id.includes("student") || id.includes("parent")) return id.includes("year") ? 690 / 12 : 79;
-  return 79;
+  if (id.includes("institution")) {
+    return id.includes("year")
+      ? SUBSCRIPTION_LIST_PRICES.institution.yearly / 12
+      : SUBSCRIPTION_LIST_PRICES.institution.monthly;
+  }
+  if (id.includes("platform")) {
+    return id.includes("year")
+      ? SUBSCRIPTION_LIST_PRICES.platform.yearly / 12
+      : SUBSCRIPTION_LIST_PRICES.platform.monthly;
+  }
+  if (id.includes("publisher")) {
+    return id.includes("year")
+      ? SUBSCRIPTION_LIST_PRICES.publisher.yearly / 12
+      : SUBSCRIPTION_LIST_PRICES.publisher.monthly;
+  }
+  if (id.includes("teacher")) {
+    return id.includes("year")
+      ? SUBSCRIPTION_LIST_PRICES.teacher.yearly / 12
+      : SUBSCRIPTION_LIST_PRICES.teacher.monthly;
+  }
+  if (id.includes("student") || id.includes("parent")) {
+    return id.includes("year")
+      ? SUBSCRIPTION_LIST_PRICES.student.yearly / 12
+      : SUBSCRIPTION_LIST_PRICES.student.monthly;
+  }
+  return SUBSCRIPTION_LIST_PRICES.student.monthly;
 }
 
 function safePercent(num: number, den: number): number {

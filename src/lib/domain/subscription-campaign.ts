@@ -4,6 +4,8 @@ export const SUBSCRIPTION_TRIAL_DAYS = 30; // Tüm kullanıcılar için 30 gün 
 export const TEACHER_TRIAL_DAYS = 30;      // Öğretmen & kurumlar için 30 gün (1 ay)
 export const EARLY_BIRD_DISCOUNT_PERCENT = 50; // Deneme süresi içinde %50 indirim
 export const STANDARD_DISCOUNT_PERCENT = 0;    // Deneme süresinden sonra %0 (Tam Liste Fiyatı)
+/** Google Play Console'daki tüm temel planlarda tanımlı tanıtım teklifi kimliği (30 gün ücretsiz + ilk dönem %50). */
+export const GOOGLE_PLAY_PROMO_OFFER_ID = "zigo-50-offer";
 
 export function getTrialDaysForRole(_role?: string | null): number {
   void _role;

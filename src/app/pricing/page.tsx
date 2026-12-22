@@ -15,6 +15,7 @@ import {
 import {
   calculateDynamicPrice,
   getTrialDaysForRole,
+  GOOGLE_PLAY_PROMO_OFFER_ID,
 } from "@/lib/domain/subscription-campaign";
 import {
   B2B_ENTERPRISE_TIERS,
@@ -777,7 +778,7 @@ export default function PricingPage() {
     let orderId: string | null = null;
     let resolvedProductId = productId;
     let resolvedPackageName = "com.zigo.education";
-    const offerToken = isPromoApplied ? "zigo_50_offer" : undefined;
+    const offerToken = isPromoApplied ? GOOGLE_PLAY_PROMO_OFFER_ID : undefined;
 
     try {
       const nativePurchase = await purchaseGooglePlaySubscription({ productId, planId, offerToken });

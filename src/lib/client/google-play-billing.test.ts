@@ -189,7 +189,7 @@ describe("google-play-billing bridge", () => {
     }
   });
 
-  it("fetchGooglePlayOfferPrice prefers base offer when offerId is omitted and selects exact zigo_50_offer when requested", async () => {
+  it("fetchGooglePlayOfferPrice prefers base offer when offerId is omitted and selects exact zigo-50-offer when requested", async () => {
     const plugin = {
       getProducts: vi.fn().mockResolvedValue({
         products: [
@@ -199,7 +199,7 @@ describe("google-play-billing bridge", () => {
               {
                 productId: "zigo_plus",
                 basePlanId: "student-monthly",
-                offerId: "zigo_50_offer",
+                offerId: "zigo-50-offer",
                 offerToken: "promo-tok",
                 formattedPrice: "₺40,00",
                 priceAmountMicros: 40000000,
@@ -249,11 +249,11 @@ describe("google-play-billing bridge", () => {
       const promoOffer = await fetchGooglePlayOfferPrice({
         productId: "zigo_plus",
         planId: "student-monthly",
-        offerId: "zigo_50_offer",
+        offerId: "zigo-50-offer",
       });
       expect(promoOffer).toMatchObject({
         basePlanId: "student-monthly",
-        offerId: "zigo_50_offer",
+        offerId: "zigo-50-offer",
         offerToken: "promo-tok",
         formattedPrice: "₺40,00",
         priceAmountMicros: 40000000,

@@ -13,6 +13,8 @@ export const IAP_PRODUCT_IDS = {
   INSTITUTION_YEARLY: "zigo-plus-educational-institutions-yearly",
   PLATFORM_MONTHLY: "zigo-plus-platform-monthly",
   PLATFORM_YEARLY: "zigo-plus-platform-yearly",
+  PUBLISHER_MONTHLY: "zigo-plus-publisher-monthly",
+  PUBLISHER_YEARLY: "zigo-plus-publisher-yearly",
 } as const;
 
 export type MobilePurchasePayload = {
@@ -56,7 +58,7 @@ export async function verifyGooglePlayPurchase(payload: {
     return {
       success: true,
       data: data.data,
-      message: "Tebrikler! Google Play aboneliğiniz ve 7 günlük denemeniz başarıyla aktifleştirildi.",
+      message: "Tebrikler! Google Play aboneliğiniz ve 30 günlük denemeniz başarıyla aktifleştirildi.",
     };
   } catch (err) {
     return {

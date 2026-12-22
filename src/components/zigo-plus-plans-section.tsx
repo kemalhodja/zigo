@@ -13,6 +13,7 @@ import type { EducationOrganizationType } from "@/lib/domain/education-organizat
 import { buildOrganizationSalesWhatsAppUrl } from "@/lib/domain/organization-sales";
 import {
   getTrialDaysForRole,
+  GOOGLE_PLAY_PROMO_OFFER_ID,
   isSubscriptionCampaignActive,
   SUBSCRIPTION_CAMPAIGN,
 } from "@/lib/domain/subscription-campaign";
@@ -318,7 +319,7 @@ function PlanPriceRow({
     let orderId: string | null = null;
     let resolvedProductId = productId;
     let resolvedPackageName = "com.zigo.education";
-    const offerToken = isPromoApplied ? "zigo_50_offer" : undefined;
+    const offerToken = isPromoApplied ? GOOGLE_PLAY_PROMO_OFFER_ID : undefined;
 
     try {
       const nativePurchase = await purchaseGooglePlaySubscription({ productId, planId, offerToken });

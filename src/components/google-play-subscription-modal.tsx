@@ -10,6 +10,7 @@ import {
   type GooglePlayOfferInfo,
   isGooglePlayBillingAvailable,
 } from "@/lib/client/google-play-billing";
+import { GOOGLE_PLAY_PROMO_OFFER_ID } from "@/lib/domain/subscription-campaign";
 import { formatTryPrice } from "@/lib/domain/subscription-plans";
 
 export type GooglePlaySubscriptionModalProps = {
@@ -65,7 +66,7 @@ export function GooglePlaySubscriptionModal({
     void fetchGooglePlayOfferPrice({
       productId: planId,
       planId,
-      offerId: isWithinTrialWindow ? "zigo_50_offer" : undefined,
+      offerId: isWithinTrialWindow ? GOOGLE_PLAY_PROMO_OFFER_ID : undefined,
     }).then((offer) => {
       if (!cancelled) {
         setStoreOffer(offer);
@@ -82,10 +83,12 @@ export function GooglePlaySubscriptionModal({
     typeof storeOffer?.priceAmountMicros === "number" && storeOffer.priceAmountMicros > 0
       ? storeOffer.priceAmountMicros / 1_000_000
       : null;
+  // Play teklifinde son aşama yenileme (liste) fiyatıdır; deneme penceresinde liste fiyatıyla karşılaştırılır.
+  const expectedStoreRenewalTry = isWithinTrialWindow ? effectiveCompareAtTry : basePriceTry;
   const hasStorePriceMismatch =
     storePriceTry !== null &&
     storeOffer?.priceCurrencyCode === "TRY" &&
-    Math.abs(storePriceTry - basePriceTry) >= 1;
+    Math.abs(storePriceTry - expectedStoreRenewalTry) >= 1;
 
   const isLoading = externalLoading || internalLoading;
   const activeError = externalError || internalError;
@@ -261,7 +264,7 @@ export function GooglePlaySubscriptionModal({
                 </div>
                 {isNativePlay && storeOffer?.formattedPrice ? (
                   <p className="mt-0.5 text-[11px] font-bold text-slate-500">
-                    Google Play: {storeOffer.formattedPrice}
+                    {isWithinTrialWindow ? "Google Play yenileme" : "Google Play"}: {storeOffer.formattedPrice}
                   </p>
                 ) : null}
               </div>
@@ -292,7 +295,7 @@ export function GooglePlaySubscriptionModal({
             <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950">
               <p className="font-black text-amber-900">Google Play Mağaza Fiyatı Bildirimi</p>
               <p className="mt-1 leading-relaxed">
-                Uygulama plan fiyatı <strong>{formatTryPrice(basePriceTry)}</strong>, Google Play Mağaza ödeme ekranı şu an{" "}
+                Uygulama plan fiyatı <strong>{formatTryPrice(expectedStoreRenewalTry)}</strong>, Google Play Mağaza ödeme ekranı şu an{" "}
                 <strong>{storeOffer.formattedPrice}</strong> göstermektedir. Nihai tahsilat Google Play onay ekranında gösterilen tutar üzerinden yapılır.
               </p>
             </div>

@@ -34,10 +34,10 @@ describe("computeNorthStarMetrics (P4.2 Angel Investor KPI Engine)", () => {
     expect(snapshot.mau).toBe(5);
     expect(snapshot.dauMauRatio).toBe(60);
 
-    // 149 (teacher) + 79 (student) + 1490 (institution) = 1718 TRY MRR
+    // 149 (teacher) + 79 (student) + 399 (institution) = 627 TRY MRR
     expect(snapshot.activePaidCount).toBe(3);
-    expect(snapshot.mrrTry).toBe(1718);
-    expect(snapshot.arrTry).toBe(1718 * 12);
+    expect(snapshot.mrrTry).toBe(627);
+    expect(snapshot.arrTry).toBe(627 * 12);
     expect(snapshot.churned30d).toBe(1);
     expect(snapshot.monthlyChurnRate).toBe(25);
 
