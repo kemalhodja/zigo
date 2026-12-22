@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { QuizArenaListClient } from "@/components/quiz/quiz-arena-list-client";
 import { getCurrentProfile } from "@/lib/domain/profiles";
 import {
   listApprovedUserQuizzes,
@@ -44,8 +45,8 @@ export default async function UserQuizzesPage() {
         <div className="w-10" />
       </header>
 
-      <div className="mx-auto max-w-xl lg:max-w-3xl space-y-6 p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="mx-auto max-w-xl lg:max-w-5xl space-y-6 p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <div className="rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 p-5 text-white shadow-md flex flex-col justify-between">
             <div>
               <span className="text-[0.65rem] font-black uppercase tracking-wider text-purple-200">
@@ -81,6 +82,37 @@ export default async function UserQuizzesPage() {
               Optik Arenaya Git ↗
             </Link>
           </div>
+
+          <div className="rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-5 text-white shadow-md flex flex-col justify-between sm:col-span-2 lg:col-span-1">
+            <div>
+              <span className="text-[0.65rem] font-black uppercase tracking-wider text-emerald-100">
+                MEB Açık Uçlu
+              </span>
+              <h2 className="text-base font-black mt-1">📝 Yazılıya Hazırlık Provası</h2>
+              <p className="mt-1 text-xs font-medium text-white/90">
+                40 dakikalık gerçek yazılı provası, adım adım örnek çözümler ve puanlama baremiyle kendini ölç.
+              </p>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Link
+                href="/quizzes/written"
+                className="tap-scale inline-block rounded-xl bg-white px-4 py-2 text-xs font-black text-emerald-800 shadow hover:brightness-105 transition"
+              >
+                Yazılı Provasına Başla →
+              </Link>
+              {profile &&
+              ["teacher", "education_institution", "education_platform", "publisher"].includes(
+                String(profile.role),
+              ) ? (
+                <Link
+                  href="/teacher/written-exam"
+                  className="tap-scale inline-block rounded-xl border border-white/40 bg-white/15 px-3 py-2 text-xs font-black text-white hover:bg-white/25 transition"
+                >
+                  Öğretmen Stüdyosu
+                </Link>
+              ) : null}
+            </div>
+          </div>
         </div>
 
         {profile && mine.length > 0 ? (
@@ -109,36 +141,7 @@ export default async function UserQuizzesPage() {
           </section>
         ) : null}
 
-        <section>
-          <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-500">
-            Öne Çıkanlar
-          </h3>
-          {approved.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm font-semibold text-slate-400">
-              Henüz yayınlanmış quiz yok. İlk yapan sen ol!
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {approved.map((quiz) => (
-                <Link
-                  key={quiz.id}
-                  href={`/quizzes/${quiz.id}`}
-                  className="block rounded-xl border border-slate-100 bg-white p-4 shadow-sm transition hover:shadow-md"
-                >
-                  <p className="truncate font-bold text-night">{quiz.title}</p>
-                  {quiz.description ? (
-                    <p className="mt-0.5 truncate text-xs font-medium text-slate-500">
-                      {quiz.description}
-                    </p>
-                  ) : null}
-                  <p className="mt-1 text-xs font-semibold text-slate-400">
-                    👁️ {quiz.play_count} oynanma
-                  </p>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
+        <QuizArenaListClient quizzes={approved} />
       </div>
     </div>
   );

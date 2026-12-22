@@ -1,0 +1,420 @@
+export interface WrittenRubricStep {
+  id: string;
+  step: string;
+  points: number;
+}
+
+export interface WrittenPracticeQuestion {
+  number: number;
+  kazanim: string;
+  text: string;
+  points: number;
+  solution: string;
+  rubric: WrittenRubricStep[];
+}
+
+export interface WrittenPracticeExam {
+  id: string;
+  title: string;
+  grade: string;
+  subject: string;
+  term: string;
+  durationMinutes: number;
+  questions: WrittenPracticeQuestion[];
+}
+
+export const WRITTEN_PRACTICE_EXAMS: WrittenPracticeExam[] = [
+  {
+    id: "meb-8-mat-1d2y",
+    title: "8. Sınıf Matematik · 1. Dönem 2. Yazılı (MEB Ortak)",
+    grade: "8. Sınıf",
+    subject: "Matematik",
+    term: "1. Dönem 2. Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "M.8.1.1.2 · EBOB ve EKOK problemlerini çözer.",
+        text: "Kenar uzunlukları 48 m ve 60 m olan dikdörtgen şeklindeki bir bahçenin etrafına köşelere de gelecek şekilde eşit aralıklarla fidan dikilecektir. En az kaç fidan gerekir? İşlem adımlarını gösteriniz.",
+        points: 20,
+        solution:
+          "1) İki fidan arası en büyük mesafe = EBOB(48, 60) = 12 m.\n2) Bahçe çevresi = 2 × (48 + 60) = 216 m.\n3) Fidan sayısı = 216 ÷ 12 = 18 fidan.",
+        rubric: [
+          { id: "q1-r1", step: "EBOB(48, 60) = 12 m değerini doğru bulma", points: 10 },
+          { id: "q1-r2", step: "Çevreyi hesaplayıp 18 fidan sonucuna ulaşma", points: 10 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "M.8.1.2.1 · Tam sayıların tam sayı kuvvetlerini hesaplar.",
+        text: "2⁻³ + 4⁻¹ işleminin sonucunu en sade rasyonel sayı biçiminde işlem adımlarıyla bulunuz.",
+        points: 20,
+        solution: "2⁻³ = 1/8 ve 4⁻¹ = 1/4 = 2/8.\nToplam = 1/8 + 2/8 = 3/8.",
+        rubric: [
+          { id: "q2-r1", step: "Negatif üsleri 1/8 ve 1/4 olarak yazma", points: 10 },
+          { id: "q2-r2", step: "Payda eşitleyip 3/8 sonucunu bulma", points: 10 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "M.8.1.2.5 · Ondalık gösterimleri 10'un kuvvetleriyle çözümler.",
+        text: "305,048 ondalık gösterimini 10'un tam sayı kuvvetlerini kullanarak çözümleyiniz.",
+        points: 20,
+        solution: "305,048 = 3·10² + 5·10⁰ + 4·10⁻² + 8·10⁻³.",
+        rubric: [
+          { id: "q3-r1", step: "Tam kısmı (3·10² + 5·10⁰) doğru çözümleme", points: 10 },
+          { id: "q3-r2", step: "Ondalık kısmı (4·10⁻² + 8·10⁻³) doğru çözümleme", points: 10 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "M.8.1.3.2 · Kareköklü sayının hangi iki doğal sayı arasında olduğunu belirler.",
+        text: "√115 sayısının hangi iki ardışık doğal sayı arasında olduğunu ve hangisine daha yakın olduğunu gerekçesiyle yazınız.",
+        points: 20,
+        solution:
+          "√100 < √115 < √121 olduğundan 10 ile 11 arasındadır.\n121 - 115 = 6, 115 - 100 = 15 olduğundan 11'e daha yakındır.",
+        rubric: [
+          { id: "q4-r1", step: "10 ile 11 arasında olduğunu doğru belirleme", points: 10 },
+          { id: "q4-r2", step: "Farkları kıyaslayarak 11'e yakın olduğunu açıklama", points: 10 },
+        ],
+      },
+      {
+        number: 5,
+        kazanim: "M.8.1.3.4 · Kareköklü ifadelerde çarpma ve bölme işlemleri yapar.",
+        text: "Kısa kenarı √12 cm ve uzun kenarı √75 cm olan dikdörtgenin alanını ve çevresini bulunuz.",
+        points: 20,
+        solution:
+          "√12 = 2√3 cm, √75 = 5√3 cm.\nAlan = 2√3 · 5√3 = 30 cm².\nÇevre = 2 · (2√3 + 5√3) = 14√3 cm.",
+        rubric: [
+          { id: "q5-r1", step: "Kökleri 2√3 ve 5√3 şeklinde sadeleştirme", points: 8 },
+          { id: "q5-r2", step: "Alanı 30 cm² olarak doğru bulma", points: 6 },
+          { id: "q5-r3", step: "Çevreyi 14√3 cm olarak doğru bulma", points: 6 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "meb-8-fen-1d2y",
+    title: "8. Sınıf Fen Bilimleri · 1. Dönem 2. Yazılı",
+    grade: "8. Sınıf",
+    subject: "Fen Bilimleri",
+    term: "1. Dönem 2. Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "F.8.1.1.1 · Mevsimlerin oluşumunu eksen eğikliği ile açıklar.",
+        text: "21 Haziran tarihinde Kuzey ve Güney Yarım Küre'de hangi mevsimlerin başladığını, Dünya'nın eksen eğikliğinin bu duruma etkisini kısaca açıklayınız.",
+        points: 20,
+        solution:
+          "21 Haziran'da Kuzey Yarım Küre'de yaz, Güney Yarım Küre'de kış başlar. 23°27' eksen eğikliği nedeniyle güneş ışınları Kuzey Yarım Küre'ye daha dik gelir.",
+        rubric: [
+          { id: "f1-r1", step: "İki yarım kürede başlayan mevsimleri doğru yazma", points: 10 },
+          { id: "f1-r2", step: "Eksen eğikliği ve güneş ışınlarının geliş açısını açıklama", points: 10 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "F.8.2.1.2 · DNA'nın yapısını ve eşlenmesini açıklar.",
+        text: "Bir DNA molekülünün tek zincirinde 200 Adenin, 150 Timin, 100 Guanin ve 50 Sitozin nükleotidi bulunmaktadır. Bu DNA molekülünün tamamında toplam kaç adet deoksiriboz şekeri bulunur?",
+        points: 20,
+        solution:
+          "Tek zincirde 200+150+100+50 = 500 nükleotid vardır. Çift zincirde 1000 nükleotid bulunur. Her nükleotidde 1 şeker olduğundan 1000 deoksiriboz şekeri vardır.",
+        rubric: [
+          { id: "f2-r1", step: "Tek zincir ve çift zincir toplam nükleotid sayısını (1000) bulma", points: 12 },
+          { id: "f2-r2", step: "Nükleotid = şeker eşitliğinden 1000 sonucuna ulaşma", points: 8 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "F.8.2.2.2 · Tek karakter çaprazlamalarını yapar.",
+        text: "Melez (heterozigot) uzun boylu iki bezelyenin çaprazlanması sonucu kısa boylu bezelye oluşma olasılığı yüzde kaçtır? Çaprazlamayı gösteriniz.",
+        points: 20,
+        solution: "Uu × Uu → UU, Uu, Uu, uu. Kısa boy (uu) olasılığı 1/4 = %25'tir.",
+        rubric: [
+          { id: "f3-r1", step: "Uu × Uu genotiplerini doğru çaprazlama", points: 12 },
+          { id: "f3-r2", step: "%25 sonucunu doğru belirtme", points: 8 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "F.8.3.1.1 · Katı basıncını etkileyen değişkenleri açıklar.",
+        text: "Ağırlığı 120 N olan bir sandık, taban alanı 3 m² olan yüzeyi üzerine konulursa zemine uyguladığı basınç kaç Pa olur? Sandık 2 m²'lik yüzeyine çevrilirse basınç nasıl değişir?",
+        points: 20,
+        solution:
+          "İlk basınç P₁ = 120 / 3 = 40 Pa.\nİkinci basınç P₂ = 120 / 2 = 60 Pa. Yüzey alanı küçüldüğü için basınç artar.",
+        rubric: [
+          { id: "f4-r1", step: "P₁ = 40 Pa değerini doğru hesaplama", points: 10 },
+          { id: "f4-r2", step: "P₂ = 60 Pa bulup yüzey azalınca basıncın arttığını belirtme", points: 10 },
+        ],
+      },
+      {
+        number: 5,
+        kazanim: "F.8.3.1.2 · Sıvı basıncının derinlik ve yoğunlukla ilişkisini açıklar.",
+        text: "Aynı yükseklikte su ve zeytinyağı bulunan iki özdeş kabın tabanındaki sıvı basınçlarını karşılaştırınız ve nedenini yazınız. (d_su > d_yağ)",
+        points: 20,
+        solution:
+          "Sıvı basıncı P = h·d·g formülüne bağlıdır. Derinlikler eşitken suyun yoğunluğu daha büyük olduğundan su bulunan kabın tabanındaki basınç daha büyüktür.",
+        rubric: [
+          { id: "f5-r1", step: "Su basıncının daha büyük olduğunu belirtme", points: 10 },
+          { id: "f5-r2", step: "Yoğunluk farkı (d_su > d_yağ) ile gerekçelendirme", points: 10 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "meb-9-mat-1d",
+    title: "9. Sınıf Matematik · 1. Dönem Yazılı (Mantık & Kümeler)",
+    grade: "9. Sınıf",
+    subject: "Matematik",
+    term: "1. Dönem Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "9.1.1.2 · Bileşik önermelerin doğruluk değerlerini bulur.",
+        text: "(p ⇒ q) ≡ 0 olduğuna göre (p ∧ q') ∨ (p' ⇔ q) bileşik önermesinin doğruluk değerini işlem adımlarıyla bulunuz.",
+        points: 25,
+        solution:
+          "p ⇒ q ≡ 0 ise p ≡ 1 ve q ≡ 0'dır.\np ∧ q' = 1 ∧ 1 = 1.\n1 ∨ (0 ⇔ 0) = 1 ∨ 1 = 1 bulunur.",
+        rubric: [
+          { id: "m9-1-r1", step: "p ≡ 1 ve q ≡ 0 değerlerini doğru çıkarma", points: 12 },
+          { id: "m9-1-r2", step: "Bileşik önermenin sonucunu 1 bulma", points: 13 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "9.2.1.2 · Kümelerde kesişim, birleşim ve fark işlemlerini yapar.",
+        text: "s(A ∪ B) = 28, s(A \\ B) = 9 ve s(B \\ A) = 11 olduğuna göre s(A ∩ B) kaçtır?",
+        points: 25,
+        solution: "s(A ∪ B) = s(A \\ B) + s(B \\ A) + s(A ∩ B) ⇒ 28 = 9 + 11 + s(A ∩ B) ⇒ s(A ∩ B) = 8.",
+        rubric: [
+          { id: "m9-2-r1", step: "Birleşim kümesi ayrık parça bağıntısını yazma", points: 13 },
+          { id: "m9-2-r2", step: "s(A ∩ B) = 8 sonucunu doğru bulma", points: 12 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "9.3.2.1 · Mutlak değerli denklem ve eşitsizlikleri çözer.",
+        text: "|2x - 5| = 9 denkleminin çözüm kümesini bulunuz.",
+        points: 25,
+        solution: "2x - 5 = 9 ⇒ x = 7; veya 2x - 5 = -9 ⇒ x = -2. Ç = {-2, 7}.",
+        rubric: [
+          { id: "m9-3-r1", step: "İki durumu (+9 ve -9) doğru kurma", points: 13 },
+          { id: "m9-3-r2", step: "x = 7 ve x = -2 köklerini bulma", points: 12 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "9.3.1.2 · Bölünebilme kurallarını uygular.",
+        text: "Dört basamaklı 4a7b sayısı 15 ile tam bölünebilen bir çift sayıdır. Buna göre a'nın alabileceği değerler toplamını bulunuz.",
+        points: 25,
+        solution:
+          "15 = 3 × 5 ve çift sayı olduğu için b = 0 olmalıdır.\n3 ile bölünebilme: 4 + a + 7 + 0 = 11 + a = 3k ⇒ a ∈ {1, 4, 7}.\nToplam = 1 + 4 + 7 = 12.",
+        rubric: [
+          { id: "m9-4-r1", step: "b = 0 olduğunu tespit etme", points: 10 },
+          { id: "m9-4-r2", step: "a ∈ {1, 4, 7} değerlerini bulup toplamı 12 hesaplama", points: 15 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "meb-10-fiz-1d",
+    title: "10. Sınıf Fizik · 1. Dönem Yazılı (Elektrik & Basınç)",
+    grade: "10. Sınıf",
+    subject: "Fizik",
+    term: "1. Dönem Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "10.1.2.1 · Dirençlerin seri ve paralel bağlanmasını analiz eder.",
+        text: "6 Ω ve 3 Ω'luk iki direnç birbirine paralel, bunlara seri olarak 4 Ω'luk bir direnç 24 V'luk üretece bağlanıyor. Devrenin eşdeğer direncini ve ana kol akımını bulunuz.",
+        points: 25,
+        solution:
+          "Paralel kısım: (6 × 3) / (6 + 3) = 2 Ω.\nEşdeğer direnç R_eş = 2 + 4 = 6 Ω.\nAna kol akımı I = V / R_eş = 24 / 6 = 4 A.",
+        rubric: [
+          { id: "fz1-r1", step: "Paralel direnci 2 Ω ve R_eş = 6 Ω bulma", points: 15 },
+          { id: "fz1-r2", step: "Ohm yasasından I = 4 A hesaplama", points: 10 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "10.1.3.1 · Elektriksel güç ve enerji kavramlarını açıklar.",
+        text: "Direnci 10 Ω olan bir ısıtıcıdan 3 A akım geçmektedir. Bu ısıtıcı 5 dakika çalıştırıldığında kaç Joule elektrik enerjisi harcar?",
+        points: 25,
+        solution: "t = 5 dk = 300 s. E = I² · R · t = 3² · 10 · 300 = 9 · 3000 = 27.000 J.",
+        rubric: [
+          { id: "fz2-r1", step: "Süreyi 300 saniyeye çevirme", points: 10 },
+          { id: "fz2-r2", step: "E = I²Rt formülüyle 27.000 J bulma", points: 15 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "10.2.1.2 · Sıvıların kaldırma kuvvetini açıklar.",
+        text: "Hacmi 400 cm³ olan bir cisim, yoğunluğu 1,5 g/cm³ olan sıvı içinde tamamen batmadan hacminin yarısı batacak şekilde yüzmektedir. Cisme etki eden kaldırma kuvveti kaç Newton'dır? (g = 10 m/s²)",
+        points: 25,
+        solution:
+          "V_batan = 200 cm³ = 2×10⁻⁴ m³, d_sıvı = 1500 kg/m³.\nF_k = V_batan · d_sıvı · g = 2×10⁻⁴ · 1500 · 10 = 3 N.",
+        rubric: [
+          { id: "fz3-r1", step: "Batan hacmi (200 cm³ = 2×10⁻⁴ m³) doğru belirleme", points: 12 },
+          { id: "fz3-r2", step: "F_k = 3 N sonucunu hesaplama", points: 13 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "10.2.1.1 · Açık hava basıncını ve Torricelli deneyini açıklar.",
+        text: "Torricelli deneyinde cıva yerine yoğunluğu cıvadan daha küçük olan su kullanılsaydı, cam borudaki sıvı yüksekliği nasıl değişirdi? Nedenini açıklayınız.",
+        points: 25,
+        solution:
+          "P_0 = h · d · g olduğundan aynı açık hava basıncını dengelemek için yoğunluk küçüldüğünde yükseklik (h) artar (yaklaşık 10,3 m olurdu).",
+        rubric: [
+          { id: "fz4-r1", step: "Yüksekliğin artacağını belirtme", points: 12 },
+          { id: "fz4-r2", step: "P₀ = h·d·g ters orantısıyla gerekçelendirme", points: 13 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "meb-7-tur-1d",
+    title: "7. Sınıf Türkçe · 1. Dönem Yazılı (Anlam & Fiiller)",
+    grade: "7. Sınıf",
+    subject: "Türkçe",
+    term: "1. Dönem Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "T.7.3.5 · Sözcüğün bağlam içindeki anlamını ayırt eder.",
+        text: "'Ağır' sözcüğünü iki farklı cümlede gerçek ve mecaz anlamıyla kullanarak hangisinin mecaz olduğunu belirtiniz.",
+        points: 25,
+        solution:
+          "Gerçek: Ağır çantayı iki eliyle taşıdı.\nMecaz: Sınav öncesi bu ağır sözler onu çok üzdü.",
+        rubric: [
+          { id: "t1-r1", step: "Gerçek anlamlı doğru cümle kurma", points: 12 },
+          { id: "t1-r2", step: "Mecaz anlamlı doğru cümle kurup belirtme", points: 13 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "T.7.4.18 · Fiillerin anlam özelliklerini (iş, oluş, durum) ayırt eder.",
+        text: "'Okumak, paslanmak, uyumak' fiillerinin anlam özelliklerini (iş, oluş, durum) tek tek yazınız.",
+        points: 25,
+        solution: "Okumak: İş (kılış) fiili · Paslanmak: Oluş fiili · Uyumak: Durum fiili.",
+        rubric: [
+          { id: "t2-r1", step: "Okumak (iş) ve paslanmak (oluş) fiillerini doğru sınıflama", points: 15 },
+          { id: "t2-r2", step: "Uyumak (durum) fiilini doğru sınıflama", points: 10 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "T.7.3.22 · Metnin ana fikrini belirler.",
+        text: "Bir başarının arkasında mutlaka sabır ve düzenli çalışma vardır; yetenek tek başına kıvılcım yakar ama ateşi sürdüren emektir. Bu cümlenin ana düşüncesini tek cümleyle yazınız.",
+        points: 25,
+        solution: "Kalıcı başarıya ulaşmak için yetenekten çok sabır ve düzenli emek gerekir.",
+        rubric: [
+          { id: "t3-r1", step: "Yetenek-emek/sabır ilişkisini doğru özetleme", points: 15 },
+          { id: "t3-r2", step: "Ana fikri açık ve anlaşılır tek cümleyle ifade etme", points: 10 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "T.7.4.19 · Kipleri ve kişi eklerini doğru kullanır.",
+        text: "'Keşke yarınki geziye biz de katılsak.' cümlesindeki fiilin kipini ve kişisini yazınız.",
+        points: 25,
+        solution: "Katılsak → Dilek-şart kipi (-sa/-se), 1. çoğul kişi (biz).",
+        rubric: [
+          { id: "t4-r1", step: "Dilek-şart kipini doğru belirleme", points: 15 },
+          { id: "t4-r2", step: "1. çoğul kişi (biz) olduğunu yazma", points: 10 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "meb-11-kim-1d",
+    title: "11. Sınıf Kimya · 1. Dönem Yazılı (Atom & Gazlar)",
+    grade: "11. Sınıf",
+    subject: "Kimya",
+    term: "1. Dönem Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "11.1.2.1 · Elementlerin elektron dizilimlerini yazar.",
+        text: "Atom numarası 24 olan Krom (₂₄Cr) atomunun temel hâl elektron dizilimini yazarak küresel simetri özelliğini açıklayınız.",
+        points: 25,
+        solution:
+          "₂₄Cr: 1s² 2s² 2p⁶ 3s² 3p⁶ 4s¹ 3d⁵. 4s'ten bir elektron 3d'ye geçer; d⁵ yarı dolu olduğu için küresel simetri gösterir.",
+        rubric: [
+          { id: "k1-r1", step: "4s¹ 3d⁵ istisnai dizilimini doğru yazma", points: 15 },
+          { id: "k1-r2", step: "Yarı dolu küresel simetri kararlılığını açıklama", points: 10 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "11.2.2.1 · İdeal gaz yasasını kullanarak hesaplamalar yapar.",
+        text: "0 °C sıcaklıkta 11,2 L hacim kaplayan kapta 2 mol ideal gaz bulunmaktadır. Gazın basıncı kaç atm'dir? (R = 22,4 / 273)",
+        points: 25,
+        solution: "T = 273 K. P·V = n·R·T ⇒ P · 11,2 = 2 · (22,4/273) · 273 ⇒ P = 44,8 / 11,2 = 4 atm.",
+        rubric: [
+          { id: "k2-r1", step: "Sıcaklığı 273 K'e çevirme ve PV=nRT kurma", points: 12 },
+          { id: "k2-r2", step: "P = 4 atm sonucunu doğru hesaplama", points: 13 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "11.2.4.1 · Graham difüzyon yasasını uygular.",
+        text: "Aynı sıcaklıkta CH₄ (M=16 g/mol) gazının difüzyon hızının SO₂ (M=64 g/mol) gazının difüzyon hızına oranını (v_CH₄ / v_SO₂) bulunuz.",
+        points: 25,
+        solution: "v_CH₄ / v_SO₂ = √(M_SO₂ / M_CH₄) = √(64 / 16) = √4 = 2.",
+        rubric: [
+          { id: "k3-r1", step: "Molar kütlelerin kareköküyle ters orantıyı yazma", points: 13 },
+          { id: "k3-r2", step: "Oranı 2 olarak doğru bulma", points: 12 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "11.1.4.2 · Yükseltgenme basamaklarını hesaplar.",
+        text: "KMnO₄ ve Cr₂O₇²⁻ taneciklerindeki Mn ve Cr elementlerinin yükseltgenme basamaklarını bulunuz. (K:+1, O:-2)",
+        points: 25,
+        solution:
+          "KMnO₄: (+1) + Mn + 4(-2) = 0 ⇒ Mn = +7.\nCr₂O₇²⁻: 2·Cr + 7(-2) = -2 ⇒ 2·Cr = +12 ⇒ Cr = +6.",
+        rubric: [
+          { id: "k4-r1", step: "Mn yükseltgenme basamağını +7 bulma", points: 12 },
+          { id: "k4-r2", step: "Cr yükseltgenme basamağını +6 bulma", points: 13 },
+        ],
+      },
+    ],
+  },
+];
+
+export function calculateWrittenExamScore(
+  questions: WrittenPracticeQuestion[],
+  checkedRubricIds: Set<string>,
+) {
+  let earnedPoints = 0;
+  let totalPoints = 0;
+
+  for (const q of questions) {
+    totalPoints += q.points;
+    let qEarned = 0;
+    for (const step of q.rubric) {
+      if (checkedRubricIds.has(step.id)) {
+        qEarned += step.points;
+      }
+    }
+    earnedPoints += Math.min(q.points, qEarned);
+  }
+
+  const percentage = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
+  const gradeLabel =
+    percentage >= 85
+      ? "Pekiyi (Çok Başarılı)"
+      : percentage >= 70
+        ? "İyi (Güzel İlerleme)"
+        : percentage >= 50
+          ? "Orta (Tekrar Önerilir)"
+          : "Geliştirilmeli (Konu Tekrarı Yap)";
+
+  return { earnedPoints, totalPoints, percentage, gradeLabel };
+}
