@@ -7,6 +7,7 @@ import { getCurrentProfile, parseOrganizationType } from "@/lib/domain/profiles"
 import { getTrialDaysForRole } from "@/lib/domain/subscription-campaign";
 import {
   areSubscriptionProductsCompatible,
+  isZigoSubscriptionProduct,
   resolveProfilePlanGroups,
 } from "@/lib/domain/subscription-plans";
 import {
@@ -71,6 +72,8 @@ export async function POST(request: Request) {
       );
     }
 
+    // Google Play has already charged the user at this point. A plan/role mismatch must never block
+    // activation (that leaves a paying user locked out); it is only logged for follow-up.
     const allowedPlanIds = new Set(
       resolveProfilePlanGroups(profile.role, false, organizationType, profile.created_at).flatMap((g) =>
         g.plans.map((p) => p.id),
@@ -78,10 +81,12 @@ export async function POST(request: Request) {
     );
     const isGenericPlayId = body.planId === "zigo_plus" || body.planId === "zigo-plus";
     if (allowedPlanIds.size > 0 && !isGenericPlayId && !allowedPlanIds.has(body.planId)) {
-      return NextResponse.json(
-        { error: "Seçilen abonelik planı hesap rolünüzle eşleşmiyor." },
-        { status: 403 },
-      );
+      console.warn("[GOOGLE_PLAY_ROLE_PLAN_MISMATCH]", {
+        userId: profile.id,
+        role: profile.role,
+        organizationType,
+        planId: body.planId,
+      });
     }
 
     if (body.packageName && !isAllowedGooglePlayPackage(body.packageName)) {
@@ -90,15 +95,45 @@ export async function POST(request: Request) {
     const packageName = resolveTargetPackageName(body.packageName);
 
     const verifiedPurchase = await verifyGooglePlaySubscription(token, body.productId, packageName);
+    if (verifiedPurchase.subscriptionState === "SUBSCRIPTION_STATE_PENDING") {
+      console.warn("[GOOGLE_PLAY_PENDING]", { userId: profile.id, planId: body.planId });
+      return NextResponse.json(
+        {
+          pending: true,
+          error:
+            "Ödemeniz Google Play tarafından onay bekliyor. Onaylandığında Zigo Plus otomatik açılır; birkaç dakika sonra 'Satın Alımları Geri Yükle' ile tekrar deneyebilirsiniz.",
+        },
+        { status: 202 },
+      );
+    }
     if (!verifiedPurchase.isValid || !verifiedPurchase.expiryTimeIso) {
+      console.error("[GOOGLE_PLAY_NOT_VALID]", {
+        userId: profile.id,
+        planId: body.planId,
+        productId: body.productId,
+        state: verifiedPurchase.subscriptionState ?? null,
+        paymentState: verifiedPurchase.paymentState ?? null,
+        hasExpiry: Boolean(verifiedPurchase.expiryTimeIso),
+      });
       return NextResponse.json({ error: "Google Play satın alımı doğrulanamadı." }, { status: 400 });
     }
 
+    // Google's verified product is the source of truth. Accept any verified Zigo Plus product
+    // even if the client-side plan selection differs (e.g. restore without basePlanId).
     const isCompatible =
       areSubscriptionProductsCompatible(verifiedPurchase.productId, body.productId) ||
-      areSubscriptionProductsCompatible(verifiedPurchase.basePlanId, body.planId);
+      areSubscriptionProductsCompatible(verifiedPurchase.basePlanId, body.planId) ||
+      isZigoSubscriptionProduct(verifiedPurchase.productId) ||
+      isZigoSubscriptionProduct(verifiedPurchase.basePlanId);
 
     if (!isCompatible) {
+      console.error("[GOOGLE_PLAY_PRODUCT_MISMATCH]", {
+        userId: profile.id,
+        requestedProductId: body.productId,
+        requestedPlanId: body.planId,
+        verifiedProductId: verifiedPurchase.productId ?? null,
+        verifiedBasePlanId: verifiedPurchase.basePlanId ?? null,
+      });
       return NextResponse.json({ error: "Satın alınan ürün seçilen planla eşleşmiyor." }, { status: 400 });
     }
 
@@ -192,6 +227,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Geçersiz Google Play satın alma verisi." }, { status: 400 });
     }
     const message = error instanceof Error ? error.message : "Google Play satın alma doğrulaması başarısız.";
+    console.error("[GOOGLE_PLAY_VERIFY_FAILED]", message);
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
