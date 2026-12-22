@@ -348,12 +348,6 @@ function SidebarContent({
         isActive: pathname.startsWith("/teacher/lessons"),
       },
       {
-        name: "Quiz & Yazılı",
-        href: "/quizzes",
-        icon: FileText,
-        isActive: pathname.startsWith("/quizzes"),
-      },
-      {
         name: "Akıllı Tahta (Beta)",
         href: "/board",
         icon: PenTool,
