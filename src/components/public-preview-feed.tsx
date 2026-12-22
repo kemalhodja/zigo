@@ -62,6 +62,45 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
       {/* Zigo Interactive Intro Slides */}
       <ZigoIntroCarousel />
 
+      {/* Why Zigo Value Pillars Strip */}
+      <section aria-label="Zigo Öne Çıkanlar" className="px-4 md:px-0">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {[
+            {
+              emoji: "🚫",
+              title: "%100 Reklamsız",
+              desc: "Dikkat dağıtan reklam yok; yalnızca odaklı eğitim.",
+            },
+            {
+              emoji: "⏱️",
+              title: "20 Dk Tahta Çözümü",
+              desc: "Etiketli sorunu sor, sesli ve videolu çözüm al.",
+            },
+            {
+              emoji: "📝",
+              title: "MEB Yazılı & Quiz",
+              desc: "Açık uçlu yazılı provası, barem ve optik arena.",
+            },
+            {
+              emoji: "🎁",
+              title: "30 Gün Tam Deneme",
+              desc: "1 ay ücretsiz + denemede ZIGO50 ile %50 fırsat.",
+            },
+          ].map((pill) => (
+            <div
+              key={pill.title}
+              className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs"
+            >
+              <div className="text-lg">{pill.emoji}</div>
+              <p className="mt-1 text-xs font-black text-night">{pill.title}</p>
+              <p className="mt-0.5 text-[11px] font-medium leading-snug text-slate-500">
+                {pill.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Interactive Role Selector & Role Features */}
       <ZigoRoleShowcase />
 

@@ -20,6 +20,7 @@ type IntroSlide = {
   badge: string;
   title: string;
   description: string;
+  highlights: string[];
   primaryCta: { label: string; href: string };
   secondaryCta: { label: string; href: string };
   gradient: string;
@@ -34,6 +35,7 @@ const INTRO_SLIDES: IntroSlide[] = [
     title: "Sorunu Etiketle, Öğretmenden Videolu Çözüm Al",
     description:
       "Sınıf, ders ve konu etiketli sorunu gönder; branş öğretmeni Akıllı Tahta'da sesli ve videolu anlatımla çözsün. Hata Defterim ile sınav öncesi tekrar et.",
+    highlights: ["⏱️ 20 Dk Çözüm Garantisi", "🎥 120 sn Video + Ses", "📓 Kişisel Hata Defteri"],
     primaryCta: { label: "Akıllı Tahta'yı Aç", href: "/board" },
     secondaryCta: { label: "Ücretsiz Katıl", href: "/auth?next=/onboarding" },
     gradient: "from-slate-950 via-indigo-950 to-blue-900",
@@ -46,6 +48,7 @@ const INTRO_SLIDES: IntroSlide[] = [
     title: "40 Dakikalık Yazılı Provası & Optik Deneme",
     description:
       "5–12. sınıf MEB ortak yazılı senaryolarıyla adım adım çalış, puanlama baremiyle kendini ölç. PDF denemelerde dijital optik forma kodlayıp anında netini gör.",
+    highlights: ["📝 11 MEB Yazılı Provası", "📊 Adım Adım Rubrik", "📄 PDF Optik Arena"],
     primaryCta: { label: "Yazılı Provasına Başla", href: "/quizzes/written" },
     secondaryCta: { label: "Quiz Arena", href: "/quizzes" },
     gradient: "from-emerald-950 via-teal-900 to-slate-950",
@@ -58,6 +61,7 @@ const INTRO_SLIDES: IntroSlide[] = [
     title: "Reklamsız Odaklan, Akıllı Oyunlarla Güçlen",
     description:
       "Pomodoro odak odalarında dikkat dağıtmadan çalış; günde 2 saat (08:00–22:00) Zeka Oyunları Salonu ile refleks ve kelime becerilerini geliştir.",
+    highlights: ["🚫 Sıfır Reklam", "🍅 Canlı Odak Odaları", "🧩 08:00–22:00 Oyun Salonu"],
     primaryCta: { label: "Odak Odasına Katıl", href: "/rooms?room=sessiz-odak" },
     secondaryCta: { label: "Oyunları Keşfet", href: "/games" },
     gradient: "from-violet-950 via-purple-900 to-slate-950",
@@ -70,6 +74,7 @@ const INTRO_SLIDES: IntroSlide[] = [
     title: "Tüm Kullanıcılara 1 Ay Ücretsiz + %50 Fırsat",
     description:
       "Öğrenci, veli, öğretmen, kurum ve yayınevleri için ilk 30 gün tüm özellikler açık! Deneme içinde ZIGO50 ile %50 indirim fırsatını yakala.",
+    highlights: ["🎁 30 Gün Tam Erişim", "💸 ZIGO50 ile %50 İndirim", "👨‍🏫 Veliye Ücretsiz Ders İlanı"],
     primaryCta: { label: "Planları İncele", href: "/pricing" },
     secondaryCta: { label: "Hemen Kayıt Ol", href: "/auth?next=/onboarding" },
     gradient: "from-slate-950 via-amber-950/90 to-orange-950",
@@ -217,6 +222,17 @@ export function ZigoIntroCarousel({
           <p className={`font-medium leading-relaxed text-slate-200/90 ${compact ? "text-xs sm:text-sm" : "text-sm"}`}>
             {slide.description}
           </p>
+
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
+            {slide.highlights.map((item) => (
+              <span
+                key={item}
+                className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-xs"
+              >
+                {item}
+              </span>
+            ))}
+          </div>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1.5">
             <Link

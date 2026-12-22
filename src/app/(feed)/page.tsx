@@ -4,7 +4,6 @@ import Link from "next/link";
 const AiMentorCard = dynamic(() => import("@/components/ai-mentor-card").then(mod => mod.AiMentorCard));
 import { HomeAgendaAlert } from "@/components/agenda/home-agenda-alert";
 import { MobileMenuTriggerButton } from "@/components/desktop-sidebar";
-import { ZigoIntroCarousel } from "@/components/home/zigo-intro-carousel";
 import { PublicPreviewFeed } from "@/components/public-preview-feed";
 import { allowDemoContent } from "@/lib/domain/demo-env";
 import { getCachedUserProfile } from "@/lib/domain/profiles.server";
@@ -75,7 +74,6 @@ export default async function HomePage() {
       </div>
 
       <StoryTray stories={stories} feedExtras={m.feedExtras} feedEnhancements={m.feedEnhancements} />
-      <ZigoIntroCarousel compact dismissible />
       <HomeAgendaAlert viewerRole={viewer.role} targetUserId={profile.id} />
 
       {viewer.role === null ? (
