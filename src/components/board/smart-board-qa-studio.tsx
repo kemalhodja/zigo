@@ -22,7 +22,10 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { SmartBoardBridgeActions } from "./smart-board-client";
+import {
+  type ActiveSolveQuestionInfo,
+  type SmartBoardBridgeActions,
+} from "./smart-board-client";
 
 export type BoardAreaOption = {
   id: number;
@@ -123,11 +126,15 @@ export function SmartBoardQaStudio({
   viewer,
   getBoardActions,
   initialQuestionId = null,
+  onSelectSolveQuestion,
+  refreshTrigger = 0,
 }: {
   areas: BoardAreaOption[];
   viewer: BoardViewerInfo | null;
   getBoardActions: () => SmartBoardBridgeActions | null;
   initialQuestionId?: string | null;
+  onSelectSolveQuestion?: (q: ActiveSolveQuestionInfo) => void;
+  refreshTrigger?: number;
 }) {
   const isTeacher = viewer?.role === "teacher";
   const isVerifiedTeacher = Boolean(viewer && viewer.role === "teacher" && viewer.isVerified);
@@ -183,6 +190,8 @@ export function SmartBoardQaStudio({
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordSecondsRef = useRef<number>(0);
   const initialLoadedRef = useRef(false);
+  const activeDetailIdRef = useRef<string | null>(null);
+  activeDetailIdRef.current = activeDetail?.question?.id ?? null;
 
   const areaNameById = useMemo(() => {
     const map = new Map<number, string>();
@@ -246,10 +255,6 @@ export function SmartBoardQaStudio({
     }
   }, [filterMode, selectedAreaFilter, viewer]);
 
-  useEffect(() => {
-    void loadQuestions();
-  }, [loadQuestions]);
-
   const openQuestionDetail = useCallback(async (questionId: string) => {
     setLoadingDetail(true);
     setFeedback(null);
@@ -265,6 +270,13 @@ export function SmartBoardQaStudio({
       setLoadingDetail(false);
     }
   }, []);
+
+  useEffect(() => {
+    void loadQuestions();
+    if (activeDetailIdRef.current) {
+      void openQuestionDetail(activeDetailIdRef.current);
+    }
+  }, [loadQuestions, openQuestionDetail, refreshTrigger]);
 
   useEffect(() => {
     if (viewer && initialQuestionId && !initialLoadedRef.current) {
@@ -409,15 +421,25 @@ export function SmartBoardQaStudio({
   };
 
   const handleLoadQuestionToBoard = async () => {
-    const imageUrl = activeDetail?.question?.image_url;
-    if (!imageUrl) {
-      setFeedback({ type: "err", text: "Bu soruda tahtaya yansıtılacak görsel bulunmuyor." });
-      return;
+    const q = activeDetail?.question;
+    if (!q) return;
+    onSelectSolveQuestion?.({
+      id: q.id,
+      title: q.title,
+      gradeLevel: q.grade_level,
+      subject: q.subject ?? areaNameById.get(q.area_id) ?? null,
+      topic: q.topic,
+    });
+    if (q.image_url) {
+      const actions = getBoardActions();
+      if (actions) {
+        await actions.loadBackgroundImage(q.image_url);
+      }
     }
-    const actions = getBoardActions();
-    if (!actions) return;
-    await actions.loadBackgroundImage(imageUrl);
-    setFeedback({ type: "ok", text: "Soru görseli Akıllı Tahta üzerine alındı. Şimdi çizerek anlatabilirsiniz." });
+    setFeedback({
+      type: "ok",
+      text: "Soru Akıllı Tahta'ya alındı! Yukarıdaki 'Video + Ses Kaydını Başlat' ile anlatıp bitirdiğinizde çözüm öğrenciye otomatik gönderilir.",
+    });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 

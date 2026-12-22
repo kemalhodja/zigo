@@ -20,6 +20,7 @@ import {
   Highlighter,
   ImagePlus,
   LayoutTemplate,
+  Loader2,
   Maximize2,
   Minimize2,
   Minus,
@@ -41,6 +42,7 @@ import {
   Triangle,
   Type,
   Undo2,
+  Video,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -63,6 +65,11 @@ import {
   screenToBoardPoint,
   translateElement,
 } from "./board-utils";
+import {
+  formatBoardTimer,
+  MAX_BOARD_VIDEO_SECONDS,
+  useBoardVideoRecorder,
+} from "./use-board-video-recorder";
 
 type PersistedBoardState = {
   version: 1;
@@ -502,11 +509,27 @@ export type SmartBoardBridgeActions = {
   getCanvasElement: () => HTMLCanvasElement | null;
 };
 
-type SmartBoardClientProps = {
-  onRegisterActions?: (actions: SmartBoardBridgeActions) => void;
+export type ActiveSolveQuestionInfo = {
+  id: string;
+  title: string;
+  gradeLevel?: string | null;
+  subject?: string | null;
+  topic?: string | null;
 };
 
-export function SmartBoardClient({ onRegisterActions }: SmartBoardClientProps = {}) {
+type SmartBoardClientProps = {
+  onRegisterActions?: (actions: SmartBoardBridgeActions) => void;
+  activeSolveQuestion?: ActiveSolveQuestionInfo | null;
+  onAutoSubmitVideoSolution?: (blob: Blob, durationSec: number) => Promise<void>;
+  autoSubmittingSolution?: boolean;
+};
+
+export function SmartBoardClient({
+  onRegisterActions,
+  activeSolveQuestion = null,
+  onAutoSubmitVideoSolution,
+  autoSubmittingSolution = false,
+}: SmartBoardClientProps = {}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -530,7 +553,30 @@ export function SmartBoardClient({ onRegisterActions }: SmartBoardClientProps = 
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [copiedFeedback, setCopiedFeedback] = useState(false);
+  const [recorderError, setRecorderError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+
+  const {
+    isRecording: isBoardRecording,
+    recordSeconds: boardRecordSeconds,
+    startRecording: startBoardRecording,
+    stopRecording: stopBoardRecording,
+  } = useBoardVideoRecorder({
+    onError: (msg) => setRecorderError(msg),
+    onComplete: async ({ blob, durationSec }) => {
+      setRecorderError(null);
+      if (activeSolveQuestion && onAutoSubmitVideoSolution) {
+        await onAutoSubmitVideoSolution(blob, durationSec);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `zigo-akilli-tahta-${Date.now()}.webm`;
+      a.click();
+      URL.revokeObjectURL(url);
+    },
+  });
 
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const [draftElement, setDraftElement] = useState<BoardElement | null>(null);
@@ -1339,6 +1385,78 @@ export function SmartBoardClient({ onRegisterActions }: SmartBoardClientProps = 
         isFullscreen ? "h-screen w-screen rounded-none border-0" : "h-[calc(100vh-10.5rem)] min-h-[580px]"
       }`}
     >
+      {/* Active Student Question Recording Bar (when teacher is solving a question on Akıllı Tahta) */}
+      {(activeSolveQuestion || recorderError) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50 px-3 py-2 print:hidden">
+          {activeSolveQuestion ? (
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-black text-emerald-950">
+                <span>🎯 Tahtada Çözülen Soru:</span>
+                {activeSolveQuestion.gradeLevel && (
+                  <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-indigo-700">
+                    {activeSolveQuestion.gradeLevel}
+                  </span>
+                )}
+                {activeSolveQuestion.subject && (
+                  <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-blue-700">
+                    {activeSolveQuestion.subject}
+                  </span>
+                )}
+                {activeSolveQuestion.topic && (
+                  <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-violet-700">
+                    {activeSolveQuestion.topic}
+                  </span>
+                )}
+              </div>
+              <p className="truncate text-xs font-bold text-emerald-900">{activeSolveQuestion.title}</p>
+              {recorderError && (
+                <p className="mt-0.5 text-[11px] font-bold text-rose-700">{recorderError}</p>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs font-bold text-rose-700">{recorderError}</p>
+          )}
+
+          {activeSolveQuestion && (
+            <div className="flex items-center gap-2">
+              {autoSubmittingSolution ? (
+                <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-black text-white">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Çözüm öğrenciye gönderiliyor...
+                </span>
+              ) : isBoardRecording ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-black text-rose-700">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-rose-600" />
+                    {formatBoardTimer(boardRecordSeconds)} / {formatBoardTimer(MAX_BOARD_VIDEO_SECONDS)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={stopBoardRecording}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-black text-white shadow-sm hover:bg-slate-800"
+                  >
+                    <Square className="h-3 w-3 fill-current" />
+                    Kaydı Bitir ve Öğrenciye Gönder
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecorderError(null);
+                    void startBoardRecording(canvasRef.current, "video");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-black text-white shadow-sm hover:bg-rose-700"
+                >
+                  <Video className="h-3.5 w-3.5" />
+                  Video + Ses Kaydını Başlat
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-3 py-2 backdrop-blur-sm print:hidden">
         <div className="flex flex-wrap items-center gap-1">
@@ -1504,6 +1622,42 @@ export function SmartBoardClient({ onRegisterActions }: SmartBoardClientProps = 
           >
             <Timer className="h-4 w-4" />
             <span className="hidden lg:inline">Süre</span>
+          </button>
+
+          {/* Standalone / Toolbar Video + Voice Record Button */}
+          <button
+            type="button"
+            disabled={autoSubmittingSolution}
+            onClick={() => {
+              setRecorderError(null);
+              if (isBoardRecording) {
+                stopBoardRecording();
+              } else {
+                void startBoardRecording(canvasRef.current, "video");
+              }
+            }}
+            title={
+              isBoardRecording
+                ? "Kaydı durdur"
+                : "Akıllı Tahta Video + Ses Kaydını Başlat (max 30 sn)"
+            }
+            className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition ${
+              isBoardRecording
+                ? "bg-rose-600 text-white shadow-sm animate-pulse"
+                : "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+            }`}
+          >
+            {isBoardRecording ? (
+              <>
+                <Square className="h-3.5 w-3.5 fill-current" />
+                <span>{formatBoardTimer(boardRecordSeconds)}</span>
+              </>
+            ) : (
+              <>
+                <Video className="h-4 w-4" />
+                <span className="hidden xl:inline">Video Kaydet</span>
+              </>
+            )}
           </button>
 
           <button
