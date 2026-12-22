@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { PublicPreviewTeacherPost } from "@/app/_components/home/data";
-import { trackEvent } from "@/lib/client/analytics";
+import { MobileMenuTriggerButton } from "@/components/desktop-sidebar";
+import { ZigoIntroCarousel } from "@/components/home/zigo-intro-carousel";
 
 const FALLBACK_POSTS: PublicPreviewTeacherPost[] = [
   {
@@ -43,9 +44,12 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
         className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 pb-2.5 backdrop-blur-xl"
         style={{ paddingTop: "max(10px, env(safe-area-inset-top, 10px))" }}
       >
-        <Link href="/" className="zigo-wordmark text-night">
-          Zigo
-        </Link>
+        <div className="flex items-center gap-2">
+          <MobileMenuTriggerButton />
+          <Link href="/" className="zigo-wordmark text-night">
+            Zigo
+          </Link>
+        </div>
         <Link
           href="/auth"
           className="tap-scale rounded-xl bg-[#0047FF] px-3.5 py-1.5 text-xs font-black text-white shadow-xs transition hover:bg-[#003be0]"
@@ -54,43 +58,8 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
         </Link>
       </div>
 
-      {/* Focused Single Core Value Hero: Focus Room + Verified Teacher Feed */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 px-6 py-10 text-white md:rounded-3xl md:px-8 md:py-11 shadow-lg">
-        <div className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-indigo-500/20 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-violet-500/15 blur-2xl" />
-
-        <div className="relative z-10 max-w-xl space-y-4">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-300">
-            <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-            Canlı Odak Odası · Branş Öğretmenleri
-          </span>
-
-          <h1 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">
-            Odaklan, branş öğretmenlerinden öğren.
-          </h1>
-
-          <p className="text-sm font-medium leading-relaxed text-slate-300">
-            Canlı odak bloklarında dikkat dağıtmadan çalış; alanında branş öğretmenlerinin güncel ders notları ve örnek çözümleriyle ilerle.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href="/rooms?room=sessiz-odak"
-              onClick={() => trackEvent("preview_cta_clicked", { spot: "focus_room" })}
-              className="tap-scale inline-flex items-center justify-center rounded-2xl bg-white px-6 py-3 text-sm font-black text-indigo-700 shadow-lg transition hover:brightness-105"
-            >
-              Odak Odasına Katıl
-            </Link>
-            <Link
-              href="/auth?next=/onboarding"
-              onClick={() => trackEvent("preview_cta_clicked", { spot: "hero" })}
-              className="tap-scale inline-flex items-center justify-center rounded-2xl border border-white/30 bg-white/10 px-6 py-3 text-sm font-black text-white transition hover:bg-white/15"
-            >
-              Ücretsiz Katıl
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* Zigo Interactive Intro Slides */}
+      <ZigoIntroCarousel />
 
       {/* Verified Teacher Feed */}
       <section className="px-4 md:px-0">
