@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { PublicPreviewTeacherPost } from "@/app/_components/home/data";
 import { MobileMenuTriggerButton } from "@/components/desktop-sidebar";
 import { ZigoIntroCarousel } from "@/components/home/zigo-intro-carousel";
+import { ZigoRoleShowcase } from "@/components/home/zigo-role-showcase";
 
 const FALLBACK_POSTS: PublicPreviewTeacherPost[] = [
   {
@@ -60,6 +61,9 @@ export function PublicPreviewFeed({ posts = [] }: { posts?: PublicPreviewTeacher
 
       {/* Zigo Interactive Intro Slides */}
       <ZigoIntroCarousel />
+
+      {/* Interactive Role Selector & Role Features */}
+      <ZigoRoleShowcase />
 
       {/* Verified Teacher Feed */}
       <section className="px-4 md:px-0">
