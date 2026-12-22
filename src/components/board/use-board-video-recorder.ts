@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export type BoardRecordMode = "video" | "audio";
 
-export const MAX_BOARD_VIDEO_SECONDS = 90;
-export const MAX_BOARD_AUDIO_SECONDS = 90;
+export const MAX_BOARD_VIDEO_SECONDS = 120;
+export const MAX_BOARD_AUDIO_SECONDS = 120;
 
 export function formatBoardTimer(sec: number) {
   const m = Math.floor(sec / 60);

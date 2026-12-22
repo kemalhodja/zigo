@@ -138,8 +138,8 @@ const GRADE_OPTIONS = [
   "Mezun",
 ] as const;
 
-const MAX_VIDEO_RECORD_SECONDS = 90;
-const MAX_AUDIO_RECORD_SECONDS = 90;
+const MAX_VIDEO_RECORD_SECONDS = 120;
+const MAX_AUDIO_RECORD_SECONDS = 120;
 
 function formatTimer(sec: number) {
   const m = Math.floor(sec / 60);
@@ -1593,7 +1593,7 @@ export function SmartBoardQaStudio({
                   }`}
                 >
                   <Film className="h-3.5 w-3.5" />
-                  Tahta Videosu + Ses (max 30 sn)
+                  Tahta Videosu + Ses (max 120 sn)
                 </button>
                 <button
                   type="button"
@@ -1606,7 +1606,7 @@ export function SmartBoardQaStudio({
                   }`}
                 >
                   <Mic className="h-3.5 w-3.5" />
-                  Sadece Sesli Anlatım (max 60 sn)
+                  Sadece Sesli Anlatım (max 120 sn)
                 </button>
               </div>
 

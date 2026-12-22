@@ -1650,7 +1650,7 @@ export function SmartBoardClient({
             title={
               isBoardRecording
                 ? "Kaydı durdur"
-                : "Akıllı Tahta Video + Ses Kaydını Başlat (max 30 sn)"
+                : "Akıllı Tahta Video + Ses Kaydını Başlat (max 120 sn)"
             }
             className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition ${
               isBoardRecording

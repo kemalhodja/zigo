@@ -28,7 +28,7 @@ const ALLOWED_AUDIO_TYPES = new Set([
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_VIDEO_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
 const MAX_AUDIO_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
-const MAX_VIDEO_DURATION_SECONDS = 95;
+const MAX_VIDEO_DURATION_SECONDS = 125;
 
 const EXTENSION_BY_TYPE = new Map<string, string>([
   ["image/jpeg", "jpg"],
@@ -152,7 +152,7 @@ export async function POST(request: Request) {
       }
       if (inspection.durationSeconds !== null && inspection.durationSeconds > MAX_VIDEO_DURATION_SECONDS) {
         return NextResponse.json(
-          { error: "Tahta çözüm videosu en fazla 90 saniye olabilir." },
+          { error: "Tahta çözüm videosu en fazla 120 saniye olabilir." },
           { status: 400 },
         );
       }
