@@ -190,6 +190,23 @@ export function SmartBoardQaStudio({
   const [askTitle, setAskTitle] = useState("");
   const [askDescription, setAskDescription] = useState("");
   const [askWantsVideo, setAskWantsVideo] = useState(true);
+
+  // Prefill from Written Exam Practice ("Tahtada Çöz / Sor") query params
+  useEffect(() => {
+    if (typeof window === "undefined" || !canAsk) return;
+    const params = new URLSearchParams(window.location.search);
+    const pTitle = params.get("askTitle");
+    const pDesc = params.get("askDescription");
+    const pGrade = params.get("askGrade");
+    const pTopic = params.get("askTopic");
+    if (pTitle || pDesc) {
+      if (pTitle) setAskTitle(pTitle);
+      if (pDesc) setAskDescription(pDesc);
+      if (pGrade) setAskGradeLevel(pGrade);
+      if (pTopic) setAskTopic(pTopic);
+      setTab("ask");
+    }
+  }, [canAsk]);
   const [askFile, setAskFile] = useState<File | null>(null);
   const [askPreviewUrl, setAskPreviewUrl] = useState<string | null>(null);
   const [submittingAsk, setSubmittingAsk] = useState(false);

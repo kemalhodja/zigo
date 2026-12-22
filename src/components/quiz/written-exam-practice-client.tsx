@@ -23,6 +23,16 @@ import {
 } from "@/lib/domain/written-exam-practice";
 
 const STORAGE_KEY = "zigo:written_exam_practice:v1";
+const HISTORY_STORAGE_KEY = "zigo:written_exam_history:v1";
+
+type AttemptRecord = {
+  id: string;
+  examId: string;
+  title: string;
+  earnedPoints: number;
+  totalPoints: number;
+  savedAt: string;
+};
 
 type PersistedState = {
   selectedExamId: string;
@@ -53,6 +63,8 @@ export function WrittenExamPracticeClient() {
   const [answersByQuestion, setAnswersByQuestion] = useState<Record<string, string>>({});
   const [checkedRubrics, setCheckedRubrics] = useState<Set<string>>(() => new Set());
   const [revealedSolutions, setRevealedSolutions] = useState<Set<string>>(() => new Set());
+  const [attemptHistory, setAttemptHistory] = useState<AttemptRecord[]>([]);
+  const [savedFeedback, setSavedFeedback] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   // 40-minute exam countdown timer
@@ -79,6 +91,17 @@ export function WrittenExamPracticeClient() {
       }
     } catch {
       // Ignore corrupt local storage
+    }
+    try {
+      const rawHistory = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (rawHistory) {
+        const parsedHistory = JSON.parse(rawHistory) as AttemptRecord[];
+        if (Array.isArray(parsedHistory)) {
+          setAttemptHistory(parsedHistory.slice(0, 8));
+        }
+      }
+    } catch {
+      // Ignore corrupt history storage
     }
     setHydrated(true);
   }, []);
@@ -163,6 +186,27 @@ export function WrittenExamPracticeClient() {
       else next.add(rubricId);
       return next;
     });
+  };
+
+  const handleSaveAttempt = () => {
+    triggerHaptic(12);
+    const nextRecord: AttemptRecord = {
+      id: `att-${Date.now()}`,
+      examId: activeExam.id,
+      title: activeExam.title,
+      earnedPoints: score.earnedPoints,
+      totalPoints: score.totalPoints,
+      savedAt: new Date().toISOString(),
+    };
+    const next = [nextRecord, ...attemptHistory].slice(0, 8);
+    setAttemptHistory(next);
+    try {
+      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+    setSavedFeedback(true);
+    window.setTimeout(() => setSavedFeedback(false), 2500);
   };
 
   const handleResetActiveExam = () => {
@@ -369,7 +413,7 @@ export function WrittenExamPracticeClient() {
                       </span>
                     )}
                     <Link
-                      href="/board"
+                      href={`/board?askTitle=${encodeURIComponent(`${activeExam.grade} ${activeExam.subject} · Soru ${q.number}`)}&askDescription=${encodeURIComponent(q.text)}&askGrade=${encodeURIComponent(activeExam.grade)}&askTopic=${encodeURIComponent(q.kazanim.slice(0, 70))}`}
                       className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
                     >
                       <PenTool className="h-3 w-3 text-[#0047FF]" />
@@ -447,13 +491,42 @@ export function WrittenExamPracticeClient() {
             </div>
           </div>
 
-          <Link
-            href="/quizzes"
-            className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-black text-white hover:bg-slate-800 transition"
-          >
-            Quiz Arena&apos;ya Dön
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSaveAttempt}
+              className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white shadow-xs hover:bg-emerald-700 transition"
+            >
+              {savedFeedback ? "✓ Karnene Kaydedildi!" : "Sonucu Karneme Kaydet"}
+            </button>
+            <Link
+              href="/quizzes"
+              className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-black text-white hover:bg-slate-800 transition"
+            >
+              Quiz Arena&apos;ya Dön
+            </Link>
+          </div>
         </div>
+
+        {attemptHistory.length > 0 && (
+          <div className="mt-4 border-t border-indigo-100 pt-3">
+            <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+              Son Yazılı Denemelerim
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {attemptHistory.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+                >
+                  <span className="font-black text-night">{item.earnedPoints}/{item.totalPoints}</span>
+                  {" · "}
+                  <span className="truncate">{item.title.split("·")[0]?.trim()}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

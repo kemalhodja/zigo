@@ -551,6 +551,118 @@ export const WRITTEN_PRACTICE_EXAMS: WrittenPracticeExam[] = [
       },
     ],
   },
+  {
+    id: "meb-5-mat-1d",
+    title: "5. Sınıf Matematik · 1. Dönem Yazılı (Doğal Sayılar & Kesirler)",
+    grade: "5. Sınıf",
+    subject: "Matematik",
+    term: "1. Dönem Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "M.5.1.1.1 · Çok basamaklı doğal sayıları okur ve yazar.",
+        text: "Okunuşu 'yüz dört milyon altmış bin yirmi beş' olan doğal sayıyı rakamlarla yazınız ve milyonlar bölüğündeki rakamların toplamını bulunuz.",
+        points: 25,
+        solution: "Sayı: 104.060.025. Milyonlar bölüğü = 104 → Rakamlar toplamı = 1 + 0 + 4 = 5.",
+        rubric: [
+          { id: "m5-1-r1", step: "104.060.025 sayısını doğru yazma", points: 15 },
+          { id: "m5-1-r2", step: "Milyonlar bölüğü toplamını 5 bulma", points: 10 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "M.5.1.2.4 · Doğal sayılarla dört işlem problemlerini çözer.",
+        text: "Bir okul kütüphanesinde 48 raf ve her rafta 35 kitap vardır. Kitapların 280 tanesi ödünç verildiğine göre kütüphanede kaç kitap kalmıştır?",
+        points: 25,
+        solution: "Toplam kitap = 48 × 35 = 1680. Kalan = 1680 - 280 = 1400 kitap.",
+        rubric: [
+          { id: "m5-2-r1", step: "Toplam kitap sayısını 1680 bulma", points: 15 },
+          { id: "m5-2-r2", step: "1400 kalan kitap sonucuna ulaşma", points: 10 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "M.5.1.3.2 · Bir doğal sayının karesini ve küpünü hesaplar.",
+        text: "6² + 4³ işleminin sonucunu işlem adımlarıyla bulunuz.",
+        points: 25,
+        solution: "6² = 6 × 6 = 36, 4³ = 4 × 4 × 4 = 64. Toplam = 36 + 64 = 100.",
+        rubric: [
+          { id: "m5-3-r1", step: "6² = 36 ve 4³ = 64 değerlerini doğru bulma", points: 15 },
+          { id: "m5-3-r2", step: "Toplamı 100 olarak hesaplama", points: 10 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "M.5.1.4.2 · Birim kesirleri ve tam sayılı kesirleri karşılaştırır.",
+        text: "2 tam 3/4 kesrini bileşik kesre çeviriniz ve sayı doğrusunda hangi iki ardışık doğal sayı arasında olduğunu yazınız.",
+        points: 25,
+        solution: "2 3/4 = (2×4 + 3)/4 = 11/4. Kesir 2 ile 3 doğal sayıları arasındadır.",
+        rubric: [
+          { id: "m5-4-r1", step: "Bileşik kesri 11/4 olarak doğru yazma", points: 15 },
+          { id: "m5-4-r2", step: "2 ile 3 arasında olduğunu belirtme", points: 10 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "meb-10-tar-1d",
+    title: "10. Sınıf Tarih · 1. Dönem Yazılı (Beylikten Devlete Osmanlı)",
+    grade: "10. Sınıf",
+    subject: "Tarih",
+    term: "1. Dönem Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "10.2.1 · Osmanlı Beyliği'nin kısa sürede büyüme nedenlerini açıklar.",
+        text: "Osmanlı Beyliği'nin kuruluş döneminde kısa sürede güçlenmesinde etkili olan coğrafi ve siyasi nedenlerden iki tanesini kısaca açıklayınız.",
+        points: 25,
+        solution:
+          "1) Bizans sınırında (uç beyliği) kurulup gaza/cihat politikası izlemesi.\n2) Bizans'taki taht kavgalarından ve Anadolu'daki siyasi boşluktan yararlanması, adaletli (istimalet) politika uygulaması.",
+        rubric: [
+          { id: "tr10-1-r1", step: "Coğrafi/stratejik konum etkisini açıklama", points: 12 },
+          { id: "tr10-1-r2", step: "Siyasi/yönetim politikasını (istimalet, Bizans'ın durumu) yazma", points: 13 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "10.2.2 · İskân politikasının amaçlarını değerlendirir.",
+        text: "Osmanlı Devleti'nin Rumeli'de uyguladığı İskân (yerleştirme) politikasının temel amaçlarından ikisini yazınız.",
+        points: 25,
+        solution:
+          "1) Fethedilen toprakları Türkleştirip kalıcı hale getirmek.\n2) Konargöçer Türkmenleri yerleşik hayata geçirerek üretimi ve güvenliği artırmak.",
+        rubric: [
+          { id: "tr10-2-r1", step: "Bölgeyi Türkleştirme/kalıcılık amacını belirtme", points: 13 },
+          { id: "tr10-2-r2", step: "Yerleşik hayat/üretim veya iç düzen amacını yazma", points: 12 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "10.3.1 · Tımar sisteminin devlete sağladığı faydaları açıklar.",
+        text: "Osmanlı'da uygulanan Tımar sisteminin orduya ve tarımsal üretime sağladığı katkıları açıklayınız.",
+        points: 25,
+        solution:
+          "Devlet hazinesinden para çıkmadan 'Tımarlı Sipahi' adlı büyük bir atlı ordu yetiştirilmiş, boş kalan topraklar sürekli ekilerek üretim ve taşra güvenliği sağlanmıştır.",
+        rubric: [
+          { id: "tr10-3-r1", step: "Hazinesiz ordu (Tımarlı Sipahi) katkısını yazma", points: 13 },
+          { id: "tr10-3-r2", step: "Tarımsal süreklilik ve güvenlik katkısını belirtme", points: 12 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "10.4.1 · Ankara Savaşı'nın sonuçlarını analiz eder.",
+        text: "1402 Ankara Savaşı'nın Osmanlı Devleti üzerindeki siyasi sonuçlarından ikisini yazınız.",
+        points: 25,
+        solution:
+          "1) Fetret Devri (11 yıllık taht kavgası dönemi) başlamıştır.\n2) Anadolu Türk siyasi birliği bozulmuş, İstanbul'un fethi gecikmiştir.",
+        rubric: [
+          { id: "tr10-4-r1", step: "Fetret Devri'nin başlamasını belirtme", points: 13 },
+          { id: "tr10-4-r2", step: "Anadolu siyasi birliğinin bozulmasını veya fethin gecikmesini yazma", points: 12 },
+        ],
+      },
+    ],
+  },
 ];
 
 export function calculateWrittenExamScore(
