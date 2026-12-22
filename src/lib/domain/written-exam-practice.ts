@@ -386,6 +386,171 @@ export const WRITTEN_PRACTICE_EXAMS: WrittenPracticeExam[] = [
       },
     ],
   },
+  {
+    id: "meb-6-mat-1d",
+    title: "6. Sınıf Matematik · 1. Dönem Yazılı (Üslü & Kümeler)",
+    grade: "6. Sınıf",
+    subject: "Matematik",
+    term: "1. Dönem Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "M.6.1.1.2 · İşlem önceliğini dikkate alarak doğal sayılarla işlem yapar.",
+        text: "24 ÷ (2³ - 4) + 3 × 5 işleminin sonucunu işlem önceliği sırasına göre bulunuz.",
+        points: 25,
+        solution: "1) Parantez: 2³ - 4 = 8 - 4 = 4.\n2) Bölme ve çarpma: 24 ÷ 4 = 6, 3 × 5 = 15.\n3) Toplama: 6 + 15 = 21.",
+        rubric: [
+          { id: "m6-1-r1", step: "Üslü ifadeyi (8) ve parantezi (4) doğru hesaplama", points: 12 },
+          { id: "m6-1-r2", step: "Bölme/çarpmayı önceleyip 21 sonucunu bulma", points: 13 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "M.6.1.2.2 · 2, 3, 4, 5, 6, 9, 10 ile bölünebilme kurallarını açıklar.",
+        text: "43a8 dört basamaklı sayısı 3 ile kalansız bölünebildiğine göre 'a' yerine yazılabilecek rakamları bulunuz.",
+        points: 25,
+        solution: "4 + 3 + a + 8 = 15 + a = 3k olmalıdır. Buradan a ∈ {0, 3, 6, 9} olabilir.",
+        rubric: [
+          { id: "m6-2-r1", step: "Rakamlar toplamını 15 + a = 3k olarak kurma", points: 12 },
+          { id: "m6-2-r2", step: "a ∈ {0, 3, 6, 9} değerlerinin tamamını yazma", points: 13 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "M.6.1.3.1 · Kümeler ile ilgili temel kavramları anlar.",
+        text: "A = {'MATEMATİK' sözcüğünün harfleri} kümesini liste yöntemiyle yazıp eleman sayısını s(A) bulunuz.",
+        points: 25,
+        solution: "Tekrar eden harfler bir kez yazılır: A = {M, A, T, E, İ, K}. Eleman sayısı s(A) = 6.",
+        rubric: [
+          { id: "m6-3-r1", step: "Tekrarlı harfleri eleyerek kümeyi doğru yazma", points: 15 },
+          { id: "m6-3-r2", step: "s(A) = 6 olarak doğru belirtme", points: 10 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "M.6.1.5.2 · Kesirlerle toplama ve çıkarma işlemleri yapar.",
+        text: "Bir yolun önce 2/5'ini, sonra 1/4'ünü yürüyen bir öğrencinin geriye yolun kaçta kaçı kalmıştır?",
+        points: 25,
+        solution: "Yürünen = 2/5 + 1/4 = 8/20 + 5/20 = 13/20.\nKalan = 1 - 13/20 = 7/20.",
+        rubric: [
+          { id: "m6-4-r1", step: "Payda eşitleyip yürünen kısmı 13/20 bulma", points: 15 },
+          { id: "m6-4-r2", step: "Bütünden çıkarıp 7/20 sonucuna ulaşma", points: 10 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "meb-8-ing-1d",
+    title: "8. Sınıf İngilizce · 1. Dönem Yazılı (Friendship & Teen Life)",
+    grade: "8. Sınıf",
+    subject: "İngilizce",
+    term: "1. Dönem Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "E8.1.W1 · Davet ve kabul/ret cümleleri yazar.",
+        text: "Your best friend invites you to a slumber party on Saturday night, but you have to study for an exam. Write a polite refusal sentence with an excuse.",
+        points: 25,
+        solution: "Örnek: 'I'd love to come, but I have to study for my Maths exam on Monday.'",
+        rubric: [
+          { id: "e8-1-r1", step: "Kibar ret ifadesi kullanma (I'd love to, but... / Sorry...)", points: 12 },
+          { id: "e8-1-r2", step: "Sınav çalışma bahanesini dilbilgisiyle doğru yazma", points: 13 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "E8.1.R1 · İyi bir arkadaşta bulunması gereken özellikleri ifade eder.",
+        text: "Write two personality traits of a true friend and explain why they are important in one sentence.",
+        points: 25,
+        solution: "Örnek: 'A true friend is honest and supportive because they always tell the truth and back you up.'",
+        rubric: [
+          { id: "e8-2-r1", step: "İki doğru kişilik sıfatı yazma (honest, reliable, supportive vb.)", points: 12 },
+          { id: "e8-2-r2", step: "Anlamlı bir 'because' gerekçe cümlesi kurma", points: 13 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "E8.2.W1 · Günlük rutinleri ve tercihleri anlatır.",
+        text: "Compare two activities you like or dislike using 'prefer ... to ...' in a full sentence.",
+        points: 25,
+        solution: "Örnek: 'I prefer reading sci-fi books to watching TV in the evenings.'",
+        rubric: [
+          { id: "e8-3-r1", step: "'prefer V-ing to V-ing' yapısını doğru kurma", points: 15 },
+          { id: "e8-3-r2", step: "Cümleyi anlamlı tamamlama", points: 10 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "E8.3.W1 · Yemek tarifinde sıralama bağlaçlarını kullanır.",
+        text: "Write 3 short steps to make a simple omelette using 'First, Next, Finally'.",
+        points: 25,
+        solution: "First, crack two eggs into a bowl and whisk them. Next, pour them into a hot pan. Finally, cook for 3 minutes and serve warm.",
+        rubric: [
+          { id: "e8-4-r1", step: "First, Next, Finally sıralama bağlaçlarını doğru kullanma", points: 12 },
+          { id: "e8-4-r2", step: "Mutfak fiillerini (crack, whisk, pour, cook) doğru kullanma", points: 13 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "meb-12-mat-1d",
+    title: "12. Sınıf Matematik (AYT) · 1. Dönem Yazılı (Logaritma & Diziler)",
+    grade: "12. Sınıf",
+    subject: "Matematik",
+    term: "1. Dönem Yazılı",
+    durationMinutes: 40,
+    questions: [
+      {
+        number: 1,
+        kazanim: "12.1.2.1 · Logaritma fonksiyonunun özelliklerini kullanarak işlem yapar.",
+        text: "log₂(x - 3) + log₂(x + 1) = 5 denklemini sağlayan x değerini bulunuz.",
+        points: 25,
+        solution:
+          "Tanım aralığı: x > 3.\nlog₂((x - 3)(x + 1)) = 5 ⇒ x² - 2x - 3 = 32 ⇒ x² - 2x - 35 = 0.\n(x - 7)(x + 5) = 0 ⇒ x = 7 (x = -5 tanım aralığı dışındadır).",
+        rubric: [
+          { id: "m12-1-r1", step: "Logaritma toplamını çarpıma çevirip 2⁵ = 32 kurma", points: 12 },
+          { id: "m12-1-r2", step: "Tanım aralığını kontrol ederek sadece x = 7 kökünü alma", points: 13 },
+        ],
+      },
+      {
+        number: 2,
+        kazanim: "12.2.1.2 · Aritmetik dizinin genel terimini ve toplamını bulur.",
+        text: "Bir (aₙ) aritmetik dizisinde a₃ = 11 ve a₇ = 27 olduğuna göre bu dizinin ilk 10 teriminin toplamı (S₁₀) kaçtır?",
+        points: 25,
+        solution:
+          "4d = a₇ - a₃ = 16 ⇒ d = 4. a₁ = a₃ - 2d = 11 - 8 = 3.\na₁₀ = 3 + 9·4 = 39.\nS₁₀ = (10 / 2) · (3 + 39) = 5 · 42 = 210.",
+        rubric: [
+          { id: "m12-2-r1", step: "Ortak farkı d = 4 ve ilk terimi a₁ = 3 bulma", points: 12 },
+          { id: "m12-2-r2", step: "S₁₀ = 210 sonucunu doğru hesaplama", points: 13 },
+        ],
+      },
+      {
+        number: 3,
+        kazanim: "12.3.1.1 · Toplam-fark formüllerini uygular.",
+        text: "sin(75°) değerini toplam formülü kullanarak köklü biçimde bulunuz.",
+        points: 25,
+        solution:
+          "sin(45° + 30°) = sin45°·cos30° + cos45°·sin30° = (√2/2)(√3/2) + (√2/2)(1/2) = (√6 + √2) / 4.",
+        rubric: [
+          { id: "m12-3-r1", step: "sin(45° + 30°) açılımını doğru yazma", points: 12 },
+          { id: "m12-3-r2", step: "(√6 + √2) / 4 sonucuna ulaşma", points: 13 },
+        ],
+      },
+      {
+        number: 4,
+        kazanim: "12.2.1.3 · Geometrik dizinin özelliklerini kullanır.",
+        text: "Pozitif terimli bir (bₙ) geometrik dizisinde b₂ = 6 ve b₅ = 48 olduğuna göre b₇ terimi kaçtır?",
+        points: 25,
+        solution: "r³ = b₅ / b₂ = 48 / 6 = 8 ⇒ r = 2.\nb₇ = b₅ · r² = 48 · 4 = 192.",
+        rubric: [
+          { id: "m12-4-r1", step: "Ortak çarpanı r = 2 olarak bulma", points: 12 },
+          { id: "m12-4-r2", step: "b₇ = 192 değerini hesaplama", points: 13 },
+        ],
+      },
+    ],
+  },
 ];
 
 export function calculateWrittenExamScore(

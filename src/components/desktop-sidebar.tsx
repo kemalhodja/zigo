@@ -5,6 +5,7 @@ import {
   Compass,
   Crown,
   Download,
+  FileText,
   Film,
   Gamepad2,
   GraduationCap,
@@ -296,6 +297,12 @@ function SidebarContent({
         isActive: pathname.startsWith("/store"),
       },
       {
+        name: "Quiz & Yazılı",
+        href: "/quizzes",
+        icon: FileText,
+        isActive: pathname.startsWith("/quizzes"),
+      },
+      {
         name: "Akıllı Tahta (Beta)",
         href: "/board",
         icon: PenTool,
@@ -322,7 +329,16 @@ function SidebarContent({
         name: studioTitle,
         href: "/teacher",
         icon: Sparkles,
-        isActive: pathname.startsWith("/teacher") && !pathname.startsWith("/teacher/lessons"),
+        isActive:
+          pathname.startsWith("/teacher") &&
+          !pathname.startsWith("/teacher/lessons") &&
+          !pathname.startsWith("/teacher/written-exam"),
+      },
+      {
+        name: "Yazılı Stüdyosu",
+        href: "/teacher/written-exam",
+        icon: FileText,
+        isActive: pathname.startsWith("/teacher/written-exam"),
       },
       {
         name: "Ders Talepleri",
@@ -330,6 +346,12 @@ function SidebarContent({
         icon: MessageSquare,
         badge: teacherInboxCount > 0 ? teacherInboxCount : undefined,
         isActive: pathname.startsWith("/teacher/lessons"),
+      },
+      {
+        name: "Quiz & Yazılı",
+        href: "/quizzes",
+        icon: FileText,
+        isActive: pathname.startsWith("/quizzes"),
       },
       {
         name: "Akıllı Tahta (Beta)",
