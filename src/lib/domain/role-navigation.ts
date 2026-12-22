@@ -115,10 +115,10 @@ export function getBottomNavItems(
         match: (path) => path.startsWith("/parent") || path.startsWith("/family"),
       },
       {
-        href: "/questions",
-        icon: "ask",
-        label: labels.ask,
-        match: (path) => path.startsWith("/questions"),
+        href: "/family",
+        icon: "parent",
+        label: labels.parentDash,
+        match: (path) => path.startsWith("/family"),
       },
       profile,
     ];
@@ -133,10 +133,10 @@ export function getBottomNavItems(
           match: (path) => path.startsWith("/create"),
         }
       : {
-          href: "/questions",
+          href: "/teacher/lessons",
           icon: "ask",
-          label: labels.ask,
-          match: (path) => path.startsWith("/questions"),
+          label: labels.studio,
+          match: (path) => path.startsWith("/teacher/lessons"),
         };
 
     return [
@@ -208,7 +208,7 @@ export function getHeaderPrimaryAction(
     return { href: "/learn", isCreate: false as const, isAdmin: false as const };
   }
   if (role === "parent") {
-    return { href: "/questions", isCreate: false as const, isAdmin: false as const };
+    return { href: "/parent", isCreate: false as const, isAdmin: false as const };
   }
   return { href: "/auth", isCreate: false as const, isAdmin: false as const };
 }

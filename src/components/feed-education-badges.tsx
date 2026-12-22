@@ -21,9 +21,9 @@ export function FeedEducationBadges({
   postId,
   viewerRole = null,
 }: FeedEducationBadgesProps) {
-  const askHref = postId ? `/questions?from=post&post=${postId}` : "/questions";
+  const askHref = postId ? `/post/${postId}` : null;
   const showQuiz = canAccessStudentLearning(viewerRole);
-  const showAsk = viewerRole === "student" || viewerRole === "parent" || viewerRole === "teacher" || !viewerRole;
+  const showAsk = Boolean(askHref) && (viewerRole === "student" || viewerRole === "parent" || viewerRole === "teacher" || !viewerRole);
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -39,7 +39,7 @@ export function FeedEducationBadges({
           {copy.miniQuiz}
         </Link>
       ) : null}
-      {showAsk ? (
+      {showAsk && askHref ? (
         <Link className="zigo-meta-badge tap-scale rounded-full bg-pink-50 px-2.5 py-1 text-berry" href={askHref}>
           {copy.askAboutTopic}
         </Link>

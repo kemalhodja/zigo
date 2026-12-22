@@ -43,11 +43,6 @@ export function SeoFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/questions" className="transition hover:text-indigo-600">
-                  Soru - Cevap Topluluğu
-                </Link>
-              </li>
-              <li>
                 <Link href="/games" className="transition hover:text-indigo-600">
                   Zeka Oyunları Salonu
                 </Link>

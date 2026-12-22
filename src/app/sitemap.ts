@@ -64,12 +64,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.85,
     },
     {
-      url: `${base}/questions`,
-      lastModified: now,
-      changeFrequency: "daily",
-      priority: 0.85,
-    },
-    {
       url: `${base}/duels`,
       lastModified: now,
       changeFrequency: "weekly",
@@ -224,28 +218,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     postRoutes = [];
   }
 
-  let questionRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const { data, error } = await db
-      .from("questions")
-      .select("id, created_at")
-      .eq("is_resolved", true)
-      .order("created_at", { ascending: false })
-      .limit(1000);
-
-    if (!error && Array.isArray(data)) {
-      questionRoutes = (data as unknown as Array<{ id: string; created_at: string | null }>).map(
-        (q) => ({
-          url: `${base}/questions/${q.id}`,
-          lastModified: q.created_at ? new Date(q.created_at) : now,
-          changeFrequency: "weekly" as const,
-          priority: 0.72,
-        }),
-      );
-    }
-  } catch {
-    questionRoutes = [];
-  }
-
-  return [...staticRoutes, ...topicRoutes, ...areaRoutes, ...profileRoutes, ...postRoutes, ...questionRoutes];
+  return [...staticRoutes, ...topicRoutes, ...areaRoutes, ...profileRoutes, ...postRoutes];
 }

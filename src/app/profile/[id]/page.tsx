@@ -181,11 +181,6 @@ export default async function PublicProfilePage({ params, searchParams }: Public
             </span>
           ) : null}
         </div>
-        <Link className="tap-scale flex size-9 items-center justify-center text-night" href="/questions">
-          <svg aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path d="M21 12a8.5 8.5 0 0 1-9 8.5 9.6 9.6 0 0 1-4.2-.95L3 20.5l1.3-4A8.5 8.5 0 1 1 21 12z" />
-          </svg>
-        </Link>
       </div>
 
       {/* Cover banner + avatar overlap */}
@@ -246,9 +241,6 @@ export default async function PublicProfilePage({ params, searchParams }: Public
                 💬 Ders Talebi
               </Link>
             ) : null}
-            <Link className="tap-scale flex h-9.5 items-center justify-center rounded-xl bg-slate-100 px-3 text-xs font-black text-night hover:bg-slate-200 transition whitespace-nowrap" href="/questions">
-              ❓ Soru sor
-            </Link>
             {profile.role === "student" || profile.role === "parent" ? (
               <Link className="tap-scale flex h-9.5 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-200 px-3 text-xs font-black text-indigo-900 hover:bg-indigo-100 transition whitespace-nowrap" href={`/profile/${profile.id}?tab=agenda`}>
                 🗓️ Ders Programı

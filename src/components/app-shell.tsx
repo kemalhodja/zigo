@@ -198,7 +198,6 @@ export function AppShell({
     pathname === "/" ||
     pathname.startsWith("/auth") ||
     pathname.startsWith("/create") ||
-    pathname.startsWith("/questions") ||
     pathname.startsWith("/setup") ||
     pathname.startsWith("/learn") ||
     pathname.startsWith("/teacher") ||
@@ -373,9 +372,6 @@ function QuickActionDock({
           <Link className="zigo-compact-pill tap-scale rounded-xl bg-white/8 text-white/80 border border-white/10" href="/store">
             {dock.parent.rewards}
           </Link>
-          <Link className="zigo-compact-pill tap-scale rounded-xl bg-white/8 text-white/80 border border-white/10" href="/questions">
-            {dock.parent.ask}
-          </Link>
         </div>
       </section>
     );
@@ -397,9 +393,6 @@ function QuickActionDock({
           ) : null}
           <Link className="zigo-compact-pill tap-scale rounded-xl bg-slate-100 text-night" href="/teacher">
             {dock.teacher.studio}
-          </Link>
-          <Link className="zigo-compact-pill tap-scale rounded-xl bg-slate-100 text-night" href="/questions">
-            {dock.teacher.ask}
           </Link>
         </div>
       </section>

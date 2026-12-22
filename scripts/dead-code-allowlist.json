@@ -129,6 +129,8 @@
     "lgs-page-calculator.tsx",
     "yks-page-calculator.tsx",
     "smart-board-presenter.tsx",
+    "question-form.tsx",
+    "answer-form.tsx",
     "whatsapp-consent-modal.test.tsx",
     "pip-pomodoro-widget.tsx",
     "google-play-badge.test.tsx",

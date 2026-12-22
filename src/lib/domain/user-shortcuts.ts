@@ -91,7 +91,6 @@ const SHARED_STUDY_PREFIXES = [
   "/areas",
   "/tag",
   "/quizzes",
-  "/questions",
   "/profile",
   "/collections",
   "/notifications",
@@ -317,14 +316,6 @@ export function getShortcutCatalogForRole(
         color: "amber",
       },
       {
-        id: "questions",
-        href: "/questions",
-        label: "Soru Sor",
-        description: "Öğretmenlere soru gönder",
-        icon: "message",
-        color: "cyan",
-      },
-      {
         id: "badges",
         href: "/badges",
         label: "Rozetlerim",
@@ -366,14 +357,6 @@ export function getShortcutCatalogForRole(
         description: "Çocuğunun ödül taleplerini onayla",
         icon: "star",
         color: "violet",
-      },
-      {
-        id: "questions",
-        href: "/questions",
-        label: "Sorular",
-        description: "Öğretmen soru-cevap akışı",
-        icon: "message",
-        color: "crystal",
       },
       {
         id: "lgs-calc",
@@ -501,14 +484,6 @@ export function getShortcutCatalogForRole(
         description: "Sınıf ve grup yönetimi",
         icon: "users",
         color: "cyan",
-      },
-      {
-        id: "questions",
-        href: "/questions",
-        label: "Sorular",
-        description: "Öğrenci sorularını yanıtla",
-        icon: "message",
-        color: "crystal",
       },
     );
   } else {

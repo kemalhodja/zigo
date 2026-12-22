@@ -8,7 +8,6 @@ import {
   Film,
   Gamepad2,
   GraduationCap,
-  HelpCircle,
   Home,
   LogIn,
   LogOut,
@@ -178,12 +177,6 @@ export function DesktopSidebar({
         isActive: pathname.startsWith("/store"),
       },
       {
-        name: "Soru Sor",
-        href: "/questions",
-        icon: HelpCircle,
-        isActive: pathname.startsWith("/questions"),
-      },
-      {
         name: "Akıllı Tahta",
         href: "/board",
         icon: PenTool,
@@ -218,12 +211,6 @@ export function DesktopSidebar({
         icon: MessageSquare,
         badge: teacherInboxCount > 0 ? teacherInboxCount : undefined,
         isActive: pathname.startsWith("/teacher/lessons"),
-      },
-      {
-        name: "Topluluk Soruları",
-        href: "/questions",
-        icon: HelpCircle,
-        isActive: pathname.startsWith("/questions"),
       },
       {
         name: "Akıllı Tahta",

@@ -1,7 +1,6 @@
 "use client";
 
 import { Clock, X } from "lucide-react";
-import Link from "next/link";
 import { useMemo } from "react";
 
 export interface InteractiveOpticalFormProps {
@@ -265,20 +264,6 @@ export function InteractiveOpticalForm({
               </div>
               <span className="text-xs font-black text-indigo-600">İzle →</span>
             </a>
-
-            <Link
-              href="/questions"
-              className="tap-scale flex items-center justify-between rounded-xl bg-white p-2.5 border border-purple-100 shadow-2xs hover:border-purple-300 transition"
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-base">🙋</span>
-                <div>
-                  <p className="text-xs font-black text-night">Öğretmene Sor</p>
-                  <p className="text-[0.62rem] text-slate-500">Çözemediğin sorunun fotoğrafını yükle</p>
-                </div>
-              </div>
-              <span className="text-xs font-black text-purple-600">Sor →</span>
-            </Link>
           </div>
         </div>
       )}

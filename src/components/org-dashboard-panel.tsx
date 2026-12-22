@@ -132,9 +132,6 @@ export function OrgDashboardPanel({
         <Link className="rounded-lg bg-white px-3 py-2 text-xs font-black text-night" href="/create">
           {copy.openCreate}
         </Link>
-        <Link className="rounded-lg bg-white px-3 py-2 text-xs font-black text-night" href="/questions">
-          {copy.openQuestions}
-        </Link>
         <Link className="rounded-lg bg-white px-3 py-2 text-xs font-black text-night" href="/profile">
           {copy.openAdvertise}
         </Link>

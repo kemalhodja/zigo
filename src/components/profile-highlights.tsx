@@ -8,7 +8,6 @@ export async function ProfileHighlights() {
     { accent: "from-crystal to-berry", icon: "play", label: h.sparks, metric: h.sparksMetric, progress: 86, href: "/sparks" },
     { accent: "from-aqua to-mint", icon: "reel", label: h.micro, metric: h.microMetric, progress: 64, href: "/micro" },
     { accent: "from-sun to-peach", icon: "save", label: h.saved, metric: h.savedMetric, progress: 52, href: "/collections" },
-    { accent: "from-berry to-peach", icon: "ask", label: h.qa, metric: h.qaMetric, progress: 74, href: "/questions" },
   ];
 
   return (

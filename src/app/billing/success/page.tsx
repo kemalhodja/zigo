@@ -234,10 +234,10 @@ export default function BillingSuccessPage() {
                         : "Panelime Git"}
               </Link>
               <Link
-                href={role === "parent" ? "/family" : role === "teacher" ? "/questions" : "/learn"}
+                href={role === "parent" ? "/family" : role === "teacher" ? "/teacher" : "/learn"}
                 className="w-full py-3 rounded-xl border border-slate-200 text-slate-700 font-black text-sm hover:bg-slate-50 transition"
               >
-                {role === "parent" ? "Aile ve Çocuklar" : role === "teacher" ? "Topluluk Soruları" : "Öğrenmeye Başla"}
+                {role === "parent" ? "Aile ve Çocuklar" : role === "teacher" ? "Öğretmen Stüdyosu" : "Öğrenmeye Başla"}
               </Link>
             </>
           )}

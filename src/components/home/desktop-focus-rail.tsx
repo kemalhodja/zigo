@@ -77,8 +77,8 @@ export function DesktopFocusRail() {
             </Link>
           </li>
           <li>
-            <Link href="/questions" className="flex items-center gap-2 transition hover:text-indigo-600">
-              ❓ Takıldığın soruyu sor
+            <Link href="/board" className="flex items-center gap-2 transition hover:text-indigo-600">
+              ✏️ Akıllı tahtada çalış
             </Link>
           </li>
         </ul>

@@ -402,11 +402,11 @@ export function LearnQuizCard({ quiz, childProfileId }: LearnQuizCardProps) {
             <button
               className="w-full tap-scale rounded-lg bg-violet-600 px-4 py-3 text-sm font-black text-white shadow-md shadow-violet-600/20 transition-transform active:scale-95 flex items-center justify-center gap-2"
               onClick={() => {
-                router.push("/questions");
+                router.push("/explore");
               }}
               type="button"
             >
-              🧑‍🏫 Anlamadım, Öğretmene Sor (Soru Havuzu)
+              🔍 Eksik Konular İçin İçerikleri Keşfet
             </button>
           )}
         </div>

@@ -233,7 +233,6 @@ function getNextActions({
     return [
       { href: isVerified ? "/create" : "/teacher", label: isVerified ? ob.actionCreate : ob.actionVerify, primary: true },
       { href: "/micro", label: m.nav.micro },
-      { href: "/questions", label: ob.actionQa },
     ];
   }
 

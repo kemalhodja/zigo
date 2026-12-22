@@ -275,12 +275,6 @@ export default async function TopicDetailPage({ params }: TopicPageProps) {
               >
                 Zigo&apos;da İçerikleri Keşfet
               </Link>
-              <Link
-                href="/questions"
-                className="tap-scale rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
-              >
-                Soru Sor
-              </Link>
             </div>
           </section>
         </div>

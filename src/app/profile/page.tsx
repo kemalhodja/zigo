@@ -215,7 +215,7 @@ function ProfileActionBar({
           ? [
               { href: isSignedOut ? "/auth" : "/parent", label: messages.dashboard.parent.mode, tone: "from-crystal to-berry" },
               { href: isSignedOut ? "/auth" : "/family", label: messages.profilesPage.familySetup, tone: "from-aqua to-mint" },
-              { href: isSignedOut ? "/auth" : "/questions", label: messages.nav.ask, tone: "from-sun to-peach" },
+              { href: isSignedOut ? "/auth" : "/store", label: messages.nav.store, tone: "from-sun to-peach" },
             ]
           : [
               { href: "/auth", label: messages.common.signIn, tone: "from-crystal to-berry" },

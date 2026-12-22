@@ -343,19 +343,17 @@ function ReelLearningDock({
       ? [
           { href: "/learn", label: mp.dockQuiz, meta: mp.dockPts },
           { href: "/collections", label: mp.dockSave, meta: mp.dockSaved },
-          { href: postId ? `/post/${postId}` : "/questions", label: mp.dockAsk, meta: mp.dockQa },
+          ...(postId ? [{ href: `/post/${postId}`, label: mp.dockAsk, meta: mp.dockQa }] : []),
         ]
       : viewerRole === "teacher"
         ? [
             { href: "/create", label: messages.header.create, meta: mp.dockSaved },
             { href: "/collections", label: mp.dockSave, meta: mp.dockSaved },
-            { href: "/questions", label: mp.dockAsk, meta: mp.dockQa },
           ]
         : viewerRole === "parent"
           ? [
               { href: "/family", label: messages.profilesPage.familySetup, meta: mp.dockSaved },
               { href: "/collections", label: mp.dockSave, meta: mp.dockSaved },
-              { href: "/questions", label: mp.dockAsk, meta: mp.dockQa },
             ]
           : [
               { href: "/auth", label: messages.common.signIn, meta: mp.dockSaved },

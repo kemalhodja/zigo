@@ -507,20 +507,6 @@ export default async function TeacherPage({
         }
         requestsNode={
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 p-4 text-white shadow-sm">
-              <div>
-                <span className="text-[0.65rem] font-black uppercase tracking-wider text-violet-200">Topluluk Soru Havuzu</span>
-                <h3 className="text-sm font-black mt-0.5">Öğrenci & Veli Soruları</h3>
-                <p className="text-xs text-violet-100 font-semibold mt-1">Soruları yanıtla, profil itibarını artır ve velilere ulaş.</p>
-              </div>
-              <Link
-                href="/questions"
-                className="tap-scale shrink-0 rounded-xl bg-white px-3.5 py-2 text-xs font-black text-violet-700 shadow hover:bg-violet-50 transition"
-              >
-                Soruları Gör ↗
-              </Link>
-            </div>
-
             {!isOrganizationRegistrationType(organizationType) ? (
               <LessonRequestsPanel 
                 role="teacher" 
@@ -559,7 +545,7 @@ export default async function TeacherPage({
       )}
       <section className="grid grid-cols-2 gap-2">
         <TeacherLink accent="from-sun to-peach" href="/moderation" label={d.teacher.moderation} text={d.teacher.reviewComments} />
-        <TeacherLink accent="from-berry to-peach" href="/questions" label={d.teacher.qa} text={d.teacher.answerSafely} />
+        <TeacherLink accent="from-berry to-peach" href="/teacher/lessons" label="Ders Talepleri" text="Veli özel ders ilanlarını incele" />
       </section>
 
       <ZigoPlusPlansSection
@@ -651,7 +637,7 @@ async function TeacherPreview({
       <section className="grid grid-cols-2 gap-2">
         <TeacherLink accent="from-crystal to-berry" href="/create" label={messages.header.create} text={tp.postOrStory} />
         <TeacherLink accent="from-sun to-peach" href="/moderation" label={t.moderation} text={tp.safetyQueue} />
-        <TeacherLink accent="from-berry to-peach" href="/questions" label={t.qa} text={tp.teacherAnswers} />
+        <TeacherLink accent="from-berry to-peach" href="/board" label="Akıllı Tahta" text="Ders anlatımı ve çizim tahtası" />
         <TeacherLink accent="from-aqua to-mint" href="/onboarding" label={tp.areas} text={tp.expertiseSetup} />
       </section>
     </div>

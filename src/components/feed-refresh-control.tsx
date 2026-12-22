@@ -64,9 +64,6 @@ export function FeedRefreshControl({ activeFeed }: FeedRefreshControlProps) {
             <path d="M20 4v6h-6" />
           </svg>
         </button>
-        <Link className="sr-only" href="/questions">
-          {f.askSafely}
-        </Link>
       </div>
     </section>
   );
