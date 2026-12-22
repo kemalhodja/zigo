@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  ArrowLeftRight,
   ArrowRight,
   Axis3D,
   Box,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Circle,
@@ -13,9 +15,9 @@ import {
   Download,
   Eraser,
   EyeOff,
+  Feather,
   FilePlus2,
   FolderOpen,
-  Grid3X3,
   Hand,
   Highlighter,
   ImagePlus,
@@ -24,6 +26,7 @@ import {
   Maximize2,
   Minimize2,
   Minus,
+  MoreHorizontal,
   MousePointer,
   MousePointer2,
   Pause,
@@ -34,6 +37,7 @@ import {
   RotateCcw,
   Ruler,
   Save,
+  Shapes,
   Sparkles,
   Square,
   StickyNote,
@@ -98,7 +102,32 @@ const COLOR_PALETTE = [
   { label: "Sarı (Tebeşir)", value: "#fde047" },
 ];
 
-const MATH_SYMBOLS = ["π", "√", "Δ", "°", "²", "³", "α", "β", "θ", "≤", "≥", "≠", "∑", "→"];
+const MATH_SYMBOLS = [
+  "π",
+  "√",
+  "Δ",
+  "°",
+  "²",
+  "³",
+  "α",
+  "β",
+  "θ",
+  "≤",
+  "≥",
+  "≠",
+  "≈",
+  "±",
+  "×",
+  "÷",
+  "∞",
+  "∑",
+  "∫",
+  "∈",
+  "∪",
+  "∩",
+  "→",
+  "⇒",
+];
 
 const STICKY_THEMES = [
   { bg: "#fef08a", text: "#0f172a", label: "Sarı" },
@@ -273,6 +302,10 @@ function drawElement(ctx: CanvasRenderingContext2D, el: BoardElement, isSelected
     if (el.tool === "highlighter") {
       ctx.globalAlpha = 0.32;
       ctx.lineWidth = el.size * 3.5;
+    } else if (el.tool === "dashed") {
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = el.size;
+      ctx.setLineDash([el.size * 2.5, el.size * 2]);
     } else {
       ctx.globalAlpha = 1;
       ctx.lineWidth = el.size;
@@ -284,6 +317,19 @@ function drawElement(ctx: CanvasRenderingContext2D, el: BoardElement, isSelected
       ctx.beginPath();
       ctx.arc(el.points[0].x, el.points[0].y, ctx.lineWidth / 2, 0, Math.PI * 2);
       ctx.fill();
+    } else if (el.tool === "fountain") {
+      // Speed-responsive calligraphy stroke for natural handwriting
+      for (let i = 1; i < el.points.length; i++) {
+        const p0 = el.points[i - 1];
+        const p1 = el.points[i];
+        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        const factor = Math.max(0.55, Math.min(1.55, 1.45 - dist * 0.025));
+        ctx.beginPath();
+        ctx.lineWidth = el.size * factor;
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      }
     } else {
       ctx.beginPath();
       ctx.moveTo(el.points[0].x, el.points[0].y);
@@ -312,6 +358,13 @@ function drawElement(ctx: CanvasRenderingContext2D, el: BoardElement, isSelected
       ctx.lineTo(end.x, end.y);
       ctx.stroke();
       drawArrowHead(ctx, start, end, el.size);
+    } else if (el.shape === "double-arrow") {
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
+      ctx.stroke();
+      drawArrowHead(ctx, start, end, el.size);
+      drawArrowHead(ctx, end, start, el.size);
     } else if (el.shape === "rect") {
       ctx.beginPath();
       ctx.strokeRect(start.x, start.y, end.x - start.x, end.y - start.y);
@@ -545,10 +598,13 @@ export function SmartBoardClient({
   const [hydrated, setHydrated] = useState(false);
 
   const [tool, setTool] = useState<BoardTool>("pen");
-  const [showTemplates, setShowTemplates] = useState(false);
+  const [showShapesMenu, setShowShapesMenu] = useState(false);
+  const [showStyleMenu, setShowStyleMenu] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [color, setColor] = useState<string>("#2563eb");
   const [stickyThemeIndex, setStickyThemeIndex] = useState<number>(0);
   const [lineWidth, setLineWidth] = useState<number>(3);
+  const [textFontSize, setTextFontSize] = useState<number>(22);
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -1015,7 +1071,7 @@ export function SmartBoardClient({
           id: `txt-${Date.now()}`,
           kind: "text",
           color,
-          fontSize: Math.max(16, lineWidth * 4 + 10),
+          fontSize: textFontSize,
           x: pendingOverlay.boardX,
           y: pendingOverlay.boardY + 18,
           text,
@@ -1130,7 +1186,7 @@ export function SmartBoardClient({
     }
 
     const id = `el-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    if (tool === "pen" || tool === "highlighter") {
+    if (tool === "pen" || tool === "fountain" || tool === "highlighter" || tool === "dashed") {
       setDraftElement({
         id,
         kind: "stroke",
@@ -1361,14 +1417,23 @@ export function SmartBoardClient({
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
-  const toolButtons: Array<{ id: BoardTool; label: string; icon: typeof Pen }> = [
+  const writingTools: Array<{ id: BoardTool; label: string; icon: typeof Pen }> = [
     { id: "select", label: "Seç/Taşı", icon: MousePointer },
     { id: "pen", label: "Kalem", icon: Pen },
+    { id: "fountain", label: "Dolma Kalem", icon: Feather },
     { id: "highlighter", label: "Fosforlu", icon: Highlighter },
+    { id: "dashed", label: "Kesikli Kalem", icon: Minus },
     { id: "eraser", label: "Silgi", icon: Eraser },
     { id: "pan", label: "Kaydır", icon: Hand },
+    { id: "text", label: "Metin", icon: Type },
+    { id: "sticky", label: "Not Kartı", icon: StickyNote },
+    { id: "laser", label: "Lazer", icon: MousePointer2 },
+  ];
+
+  const shapeTools: Array<{ id: BoardTool; label: string; icon: typeof Pen }> = [
     { id: "line", label: "Çizgi", icon: Minus },
     { id: "arrow", label: "Ok", icon: ArrowRight },
+    { id: "double-arrow", label: "Çift Ok", icon: ArrowLeftRight },
     { id: "rect", label: "Kare", icon: Square },
     { id: "circle", label: "Daire", icon: Circle },
     { id: "triangle", label: "Dik Üçgen", icon: Triangle },
@@ -1376,16 +1441,20 @@ export function SmartBoardClient({
     { id: "cube", label: "3B Küp", icon: Box },
     { id: "venn", label: "Venn", icon: Sparkles },
     { id: "numberline", label: "Sayı Doğrusu", icon: Ruler },
-    { id: "text", label: "Metin", icon: Type },
-    { id: "sticky", label: "Not Kartı", icon: StickyNote },
-    { id: "laser", label: "Lazer", icon: MousePointer2 },
   ];
+
+  const activeShapeTool = shapeTools.find((s) => s.id === tool);
+  const closeAllMenus = () => {
+    setShowShapesMenu(false);
+    setShowStyleMenu(false);
+    setShowMoreMenu(false);
+  };
 
   return (
     <div
       ref={containerRef}
       className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm print:h-auto print:border-0 print:shadow-none ${
-        isFullscreen ? "h-screen w-screen rounded-none border-0" : "h-[calc(100vh-10.5rem)] min-h-[580px]"
+        isFullscreen ? "h-screen w-screen rounded-none border-0" : "h-[calc(100vh-7.5rem)] min-h-[620px]"
       }`}
     >
       {/* Active Student Question Recording Bar (when teacher is solving a question on Akıllı Tahta) */}
@@ -1468,10 +1537,11 @@ export function SmartBoardClient({
         </div>
       )}
 
-      {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-3 py-2 backdrop-blur-sm print:hidden">
+      {/* Minimized Single-Row Top Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-200 bg-slate-50/95 px-2.5 py-1.5 backdrop-blur-sm print:hidden">
+        {/* Left: Compact Writing Tools + Shapes Popover + Style Popover */}
         <div className="flex flex-wrap items-center gap-1">
-          {toolButtons.map(({ id, label, icon: Icon }) => {
+          {writingTools.map(({ id, label, icon: Icon }) => {
             const active = tool === id;
             return (
               <button
@@ -1479,33 +1549,272 @@ export function SmartBoardClient({
                 type="button"
                 onClick={() => {
                   triggerHaptic(6);
+                  closeAllMenus();
                   setTool(id);
                   if (id !== "select") setSelectedElementId(null);
                 }}
                 title={label}
                 aria-label={label}
-                className={`flex items-center gap-1 rounded-xl px-2 py-1.5 text-xs font-semibold transition ${
+                className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
                   active
-                    ? "bg-blue-600 text-white shadow-sm"
+                    ? "bg-blue-600 text-white shadow-xs"
                     : "border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-100"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                <span className="hidden 2xl:inline">{label}</span>
               </button>
             );
           })}
+
+          {/* Shapes Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(6);
+                const next = !showShapesMenu;
+                closeAllMenus();
+                setShowShapesMenu(next);
+              }}
+              title="Geometri & Matematik Şekilleri"
+              className={`flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-bold transition ${
+                activeShapeTool || showShapesMenu
+                  ? "border-blue-600 bg-blue-600 text-white shadow-xs"
+                  : "border-slate-200/80 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              {activeShapeTool ? (
+                <activeShapeTool.icon className="h-3.5 w-3.5" />
+              ) : (
+                <Shapes className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden xl:inline">{activeShapeTool?.label ?? "Şekiller"}</span>
+              <ChevronDown className="h-3 w-3 opacity-80" />
+            </button>
+            {showShapesMenu && (
+              <div className="absolute left-0 top-9 z-40 grid w-64 grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                {shapeTools.map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      setTool(id);
+                      setSelectedElementId(null);
+                      setShowShapesMenu(false);
+                    }}
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition ${
+                      tool === id
+                        ? "bg-blue-50 text-blue-700 font-bold"
+                        : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="mx-0.5 h-5 w-px bg-slate-200" />
+
+          {/* Color, Stroke Width & Background Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(5);
+                const next = !showStyleMenu;
+                closeAllMenus();
+                setShowStyleMenu(next);
+              }}
+              title="Renk, Kalınlık ve Tahta Zemini"
+              className="flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            >
+              <span
+                className="h-3.5 w-3.5 rounded-full border border-slate-300"
+                style={{
+                  backgroundColor:
+                    tool === "sticky"
+                      ? STICKY_THEMES[stickyThemeIndex]?.bg
+                      : color,
+                }}
+              />
+              <span>{lineWidth}px</span>
+              <ChevronDown className="h-3 w-3 text-slate-400" />
+            </button>
+            {showStyleMenu && (
+              <div className="absolute left-0 top-9 z-40 w-64 space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+                <div>
+                  <p className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    {tool === "sticky" ? "Not Kartı Rengi" : "Kalem Rengi"}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {tool === "sticky"
+                      ? STICKY_THEMES.map((t, idx) => (
+                          <button
+                            key={t.label}
+                            type="button"
+                            onClick={() => setStickyThemeIndex(idx)}
+                            title={t.label}
+                            className={`h-6 w-6 rounded-md border transition ${
+                              stickyThemeIndex === idx
+                                ? "scale-110 ring-2 ring-blue-500 ring-offset-1"
+                                : "border-slate-300"
+                            }`}
+                            style={{ backgroundColor: t.bg }}
+                          />
+                        ))
+                      : COLOR_PALETTE.map((c) => (
+                          <button
+                            key={c.value}
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic(5);
+                              setColor(c.value);
+                              if (tool === "eraser" || tool === "laser" || tool === "pan" || tool === "select") {
+                                setTool("pen");
+                              }
+                            }}
+                            title={c.label}
+                            aria-label={c.label}
+                            className={`h-6 w-6 rounded-full border transition-transform ${
+                              color === c.value
+                                ? "scale-110 ring-2 ring-blue-500 ring-offset-1"
+                                : "border-slate-300 hover:scale-105"
+                            }`}
+                            style={{ backgroundColor: c.value }}
+                          />
+                        ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    Uç Kalınlığı
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    {[1.5, 3, 5, 9].map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(5);
+                          setLineWidth(sz);
+                        }}
+                        title={`Kalınlık ${sz}px`}
+                        className={`flex h-8 flex-1 items-center justify-center rounded-lg border text-[11px] font-bold transition ${
+                          lineWidth === sz
+                            ? "border-blue-600 bg-blue-50 text-blue-700"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span
+                          className="rounded-full bg-current"
+                          style={{ width: Math.min(12, sz + 3), height: Math.min(12, sz + 3) }}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    Tahta Zemini
+                  </p>
+                  <div className="grid grid-cols-3 gap-1">
+                    {BACKGROUND_OPTIONS.map((bg) => (
+                      <button
+                        key={bg.id}
+                        type="button"
+                        onClick={() => handleBackgroundChange(bg.id)}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                          activePage?.background === bg.id
+                            ? "border-blue-600 bg-blue-50 text-blue-700"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span className={`h-2.5 w-2.5 shrink-0 rounded-xs border ${bg.swatch}`} />
+                        <span className="truncate">{bg.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Question Image Placement Controls (only when image is loaded) */}
+          {activePage?.bgImage && (
+            <div className="flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/70 px-1.5 py-0.5 text-[11px]">
+              <span className="hidden sm:inline font-semibold text-indigo-800">Soru:</span>
+              {(
+                [
+                  { id: "center", label: "Orta" },
+                  { id: "top-left", label: "Sol" },
+                  { id: "top-right", label: "Sağ" },
+                ] as const
+              ).map((pos) => (
+                <button
+                  key={pos.id}
+                  type="button"
+                  onClick={() =>
+                    updateActivePage((p) => ({ ...p, bgImagePlacement: pos.id }))
+                  }
+                  className={`rounded px-1.5 py-0.5 font-semibold transition ${
+                    (activePage.bgImagePlacement ?? "center") === pos.id
+                      ? "bg-indigo-600 text-white"
+                      : "text-indigo-700 hover:bg-white"
+                  }`}
+                >
+                  {pos.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  updateActivePage((p) => {
+                    const nextScale =
+                      (p.bgImageScale ?? 1) === 1
+                        ? 0.65
+                        : (p.bgImageScale ?? 1) < 1
+                          ? 1.3
+                          : 1;
+                    return { ...p, bgImageScale: nextScale };
+                  })
+                }
+                title="Soru görseli boyutunu değiştir"
+                className="rounded px-1.5 py-0.5 font-semibold text-indigo-700 hover:bg-white"
+              >
+                {(activePage.bgImageScale ?? 1) < 1
+                  ? "Küçük"
+                  : (activePage.bgImageScale ?? 1) > 1
+                    ? "Büyük"
+                    : "Normal"}
+              </button>
+              <button
+                type="button"
+                onClick={() => updateActivePage((p) => ({ ...p, bgImage: null }))}
+                title="Soru görselini kaldır"
+                className="rounded px-1 py-0.5 font-bold text-rose-700 hover:bg-rose-100"
+              >
+                ×
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* Right: Undo/Redo, Image, Record, More Menu, Fullscreen */}
+        <div className="flex items-center gap-1">
           {selectedElementId && (
             <button
               type="button"
               onClick={handleDeleteSelected}
-              className="flex items-center gap-1 rounded-xl bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-rose-700"
+              className="flex h-8 items-center gap-1 rounded-lg bg-rose-600 px-2 text-xs font-semibold text-white shadow-xs hover:bg-rose-700"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Seçileni Sil</span>
+              <span className="hidden sm:inline">Sil</span>
             </button>
           )}
 
@@ -1515,9 +1824,9 @@ export function SmartBoardClient({
             disabled={!activePage || activePage.elements.length === 0}
             title="Geri Al (Ctrl+Z)"
             aria-label="Geri Al"
-            className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 transition hover:bg-slate-100 disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 disabled:opacity-40"
           >
-            <Undo2 className="h-4 w-4" />
+            <Undo2 className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
@@ -1525,9 +1834,9 @@ export function SmartBoardClient({
             disabled={!activePage || activePage.redoStack.length === 0}
             title="İleri Al (Ctrl+Y)"
             aria-label="İleri Al"
-            className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 transition hover:bg-slate-100 disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 disabled:opacity-40"
           >
-            <Redo2 className="h-4 w-4" />
+            <Redo2 className="h-3.5 w-3.5" />
           </button>
 
           <input
@@ -1541,101 +1850,12 @@ export function SmartBoardClient({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             title="Soru veya Görsel Ekle (Sürükle-bırak veya Ctrl+V)"
-            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            className="flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
           >
-            <ImagePlus className="h-4 w-4 text-indigo-600" />
-            <span className="hidden md:inline">Soru / Görsel</span>
+            <ImagePlus className="h-3.5 w-3.5 text-indigo-600" />
+            <span className="hidden md:inline">Görsel</span>
           </button>
 
-          {/* 1-Click Lesson Templates */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic(6);
-                setShowTemplates((v) => !v);
-              }}
-              title="Hazır Ders Şablonu Ekle"
-              className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
-                showTemplates
-                  ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              <LayoutTemplate className="h-4 w-4 text-indigo-600" />
-              <span className="hidden lg:inline">Şablonlar</span>
-            </button>
-            {showTemplates && (
-              <div className="absolute right-0 top-10 z-30 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                {(
-                  [
-                    { id: "problem_solve", label: "Soru Çözüm Alanı (3 Kutu)" },
-                    { id: "compare_2x2", label: "2×2 Karşılaştırma Tablosu" },
-                    { id: "big_axes", label: "Büyük Koordinat Düzlemi" },
-                  ] as Array<{ id: LessonTemplateId; label: string }>
-                ).map((tpl) => (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => {
-                      const rect = canvasRef.current?.getBoundingClientRect();
-                      const w = rect?.width || 900;
-                      const h = rect?.height || 580;
-                      const els = buildLessonTemplateElements(tpl.id, w, h, color);
-                      updateActivePage((p) => ({
-                        ...p,
-                        elements: [...p.elements, ...els],
-                        redoStack: [],
-                      }));
-                      setShowTemplates(false);
-                      triggerHaptic(10);
-                    }}
-                    className="block w-full rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
-                  >
-                    {tpl.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Classroom Reveal Curtain */}
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(8);
-              setCurtainOpen((v) => !v);
-            }}
-            title="Sınıf Perdesi (Adım Adım Çözüm Göster)"
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
-              curtainOpen
-                ? "border-slate-800 bg-slate-900 text-white"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            <EyeOff className="h-4 w-4" />
-            <span className="hidden lg:inline">Perde</span>
-          </button>
-
-          {/* Classroom Timer */}
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(8);
-              setTimerVisible((v) => !v);
-            }}
-            title="Soru Çözüm Kronometresi"
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
-              timerVisible
-                ? "border-amber-500 bg-amber-50 text-amber-800"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            <Timer className="h-4 w-4" />
-            <span className="hidden lg:inline">Süre</span>
-          </button>
-
-          {/* Standalone / Toolbar Video + Voice Record Button */}
           <button
             type="button"
             disabled={autoSubmittingSolution}
@@ -1652,116 +1872,23 @@ export function SmartBoardClient({
                 ? "Kaydı durdur"
                 : "Akıllı Tahta Video + Ses Kaydını Başlat (max 120 sn)"
             }
-            className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition ${
+            className={`flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-bold transition ${
               isBoardRecording
-                ? "bg-rose-600 text-white shadow-sm animate-pulse"
+                ? "bg-rose-600 text-white shadow-xs animate-pulse"
                 : "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
             }`}
           >
             {isBoardRecording ? (
               <>
-                <Square className="h-3.5 w-3.5 fill-current" />
+                <Square className="h-3 w-3 fill-current" />
                 <span>{formatBoardTimer(boardRecordSeconds)}</span>
               </>
             ) : (
               <>
-                <Video className="h-4 w-4" />
-                <span className="hidden xl:inline">Video Kaydet</span>
+                <Video className="h-3.5 w-3.5" />
+                <span className="hidden lg:inline">Kayıt</span>
               </>
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleClearPage}
-            title="Sayfayı Temizle"
-            aria-label="Sayfayı Temizle"
-            className="rounded-xl border border-rose-200 bg-rose-50 p-2 text-rose-700 transition hover:bg-rose-100"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyPng}
-            title="Panoya Kopyala (Zigo Gönderisine Yapıştır)"
-            className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
-          >
-            {copiedFeedback ? <Check className="h-4 w-4 text-emerald-600" /> : <ClipboardCopy className="h-4 w-4" />}
-            <span className="hidden sm:inline">{copiedFeedback ? "Kopyalandı!" : "Kopyala"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDownloadPng}
-            title="PNG Olarak İndir"
-            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-          >
-            <Download className="h-4 w-4" />
-            <span className="hidden sm:inline">PNG</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(8);
-              setRulerOpen((v) => !v);
-            }}
-            title="Geometri Cetveli"
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
-              rulerOpen
-                ? "border-blue-600 bg-blue-50 text-blue-700"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            <Ruler className="h-4 w-4" />
-            <span className="hidden lg:inline">Cetvel</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => window.print()}
-            title="Yazdır / PDF Kaydet"
-            aria-label="Yazdır veya PDF Kaydet"
-            className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 transition hover:bg-slate-100"
-          >
-            <Printer className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(8);
-              const payload: PersistedBoardState = {
-                version: 1,
-                activePageIndex,
-                pages: pages.map(
-                  ({ id, title, background, elements, bgImage, bgImagePlacement, bgImageScale }) => ({
-                    id,
-                    title,
-                    background,
-                    elements,
-                    bgImage: bgImage ?? null,
-                    bgImagePlacement: bgImagePlacement ?? "center",
-                    bgImageScale: bgImageScale ?? 1,
-                  })
-                ),
-              };
-              const blob = new Blob([JSON.stringify(payload, null, 2)], {
-                type: "application/json",
-              });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = "zigo-ders-tahtasi.zigo.json";
-              a.click();
-              URL.revokeObjectURL(url);
-            }}
-            title="Ders Tahtasını Dosya Olarak Kaydet (.zigo.json)"
-            aria-label="Ders Dosyası Kaydet"
-            className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 transition hover:bg-slate-100"
-          >
-            <Save className="h-4 w-4" />
           </button>
 
           <input
@@ -1788,223 +1915,252 @@ export function SmartBoardClient({
               e.target.value = "";
             }}
           />
-          <button
-            type="button"
-            onClick={() => jsonInputRef.current?.click()}
-            title="Kayıtlı Ders Tahtası Aç (.zigo.json)"
-            aria-label="Ders Dosyası Aç"
-            className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 transition hover:bg-slate-100"
-          >
-            <FolderOpen className="h-4 w-4" />
-          </button>
+
+          {/* More Tools & Export Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(5);
+                const next = !showMoreMenu;
+                closeAllMenus();
+                setShowMoreMenu(next);
+              }}
+              title="Şablonlar, Cetvel, Zoom ve Dışa Aktar"
+              aria-label="Diğer Tahta Araçları"
+              className={`flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-bold transition ${
+                showMoreMenu || curtainOpen || rulerOpen || timerVisible
+                  ? "border-indigo-500 bg-indigo-50 text-indigo-700"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+            {showMoreMenu && (
+              <div className="absolute right-0 top-9 z-40 w-64 space-y-2 rounded-xl border border-slate-200 bg-white p-2.5 shadow-xl">
+                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-2 py-1">
+                  <span className="text-[11px] font-bold text-slate-600">Yakınlaştır</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setZoom((z) => clampZoom(z - 0.15))}
+                      className="rounded p-1 text-slate-600 hover:bg-white"
+                      aria-label="Uzaklaştır"
+                    >
+                      <ZoomOut className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="min-w-[38px] text-center text-[11px] font-black text-slate-700">
+                      %{Math.round(zoom * 100)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setZoom((z) => clampZoom(z + 0.15))}
+                      className="rounded p-1 text-slate-600 hover:bg-white"
+                      aria-label="Yakınlaştır"
+                    >
+                      <ZoomIn className="h-3.5 w-3.5" />
+                    </button>
+                    {(zoom !== 1 || pan.x !== 0 || pan.y !== 0) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setZoom(1);
+                          setPan({ x: 0, y: 0 });
+                        }}
+                        className="rounded p-1 text-blue-600 hover:bg-white"
+                        aria-label="Görünümü Sıfırla"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      setRulerOpen((v) => !v);
+                      setShowMoreMenu(false);
+                    }}
+                    className={`flex flex-col items-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold ${
+                      rulerOpen ? "border-blue-500 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Ruler className="h-3.5 w-3.5" />
+                    Cetvel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      setCurtainOpen((v) => !v);
+                      setShowMoreMenu(false);
+                    }}
+                    className={`flex flex-col items-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold ${
+                      curtainOpen ? "border-slate-800 bg-slate-900 text-white" : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <EyeOff className="h-3.5 w-3.5" />
+                    Perde
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      setTimerVisible((v) => !v);
+                      setShowMoreMenu(false);
+                    }}
+                    className={`flex flex-col items-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold ${
+                      timerVisible ? "border-amber-500 bg-amber-50 text-amber-800" : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Timer className="h-3.5 w-3.5" />
+                    Kronometre
+                  </button>
+                </div>
+
+                <div className="border-t border-slate-100 pt-2">
+                  <p className="mb-1 px-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    Hazır Şablon Ekle
+                  </p>
+                  {(
+                    [
+                      { id: "problem_solve", label: "Soru Çözüm Alanı (3 Kutu)" },
+                      { id: "compare_2x2", label: "2×2 Karşılaştırma Tablosu" },
+                      { id: "big_axes", label: "Büyük Koordinat Düzlemi" },
+                    ] as Array<{ id: LessonTemplateId; label: string }>
+                  ).map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => {
+                        const rect = canvasRef.current?.getBoundingClientRect();
+                        const w = rect?.width || 900;
+                        const h = rect?.height || 580;
+                        const els = buildLessonTemplateElements(tpl.id, w, h, color);
+                        updateActivePage((p) => ({
+                          ...p,
+                          elements: [...p.elements, ...els],
+                          redoStack: [],
+                        }));
+                        setShowMoreMenu(false);
+                        triggerHaptic(10);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      <LayoutTemplate className="h-3.5 w-3.5 text-indigo-600" />
+                      {tpl.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-1 border-t border-slate-100 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleCopyPng();
+                      setShowMoreMenu(false);
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    {copiedFeedback ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <ClipboardCopy className="h-3.5 w-3.5 text-indigo-600" />}
+                    {copiedFeedback ? "Kopyalandı" : "Panoya Kopyala"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleDownloadPng();
+                      setShowMoreMenu(false);
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    PNG İndir
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      window.print();
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    Yazdır / PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      const payload: PersistedBoardState = {
+                        version: 1,
+                        activePageIndex,
+                        pages: pages.map(
+                          ({ id, title, background, elements, bgImage, bgImagePlacement, bgImageScale }) => ({
+                            id,
+                            title,
+                            background,
+                            elements,
+                            bgImage: bgImage ?? null,
+                            bgImagePlacement: bgImagePlacement ?? "center",
+                            bgImageScale: bgImageScale ?? 1,
+                          })
+                        ),
+                      };
+                      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                        type: "application/json",
+                      });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = "zigo-ders-tahtasi.zigo.json";
+                      a.click();
+                      URL.revokeObjectURL(url);
+                      setShowMoreMenu(false);
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    Tahtayı Kaydet
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      jsonInputRef.current?.click();
+                      setShowMoreMenu(false);
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <FolderOpen className="h-3.5 w-3.5" />
+                    Tahta Aç
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleClearPage();
+                      setShowMoreMenu(false);
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Temizle
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
             onClick={toggleFullscreen}
-            title={isFullscreen ? "Tam Ekrandan Çık" : "Tam Ekran"}
+            title={isFullscreen ? "Tam Ekrandan Çık" : "Geniş Tam Ekran"}
             aria-label={isFullscreen ? "Tam Ekrandan Çık" : "Tam Ekran"}
-            className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 transition hover:bg-slate-100"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100"
           >
-            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </button>
-        </div>
-      </div>
-
-      {/* Secondary Bar: Colors / Sticky Themes, Stroke Width, Image Controls, Zoom, Backgrounds */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 py-2 print:hidden">
-        <div className="flex flex-wrap items-center gap-2">
-          {tool === "sticky" ? (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-500">Kart Rengi:</span>
-              {STICKY_THEMES.map((t, idx) => (
-                <button
-                  key={t.label}
-                  type="button"
-                  onClick={() => setStickyThemeIndex(idx)}
-                  title={t.label}
-                  className={`h-6 w-6 rounded-md border transition ${
-                    stickyThemeIndex === idx
-                      ? "scale-110 ring-2 ring-blue-500 ring-offset-1"
-                      : "border-slate-300"
-                  }`}
-                  style={{ backgroundColor: t.bg }}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              {COLOR_PALETTE.map((c) => (
-                <button
-                  key={c.value}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic(5);
-                    setColor(c.value);
-                    if (tool === "eraser" || tool === "laser" || tool === "pan" || tool === "select") {
-                      setTool("pen");
-                    }
-                  }}
-                  title={c.label}
-                  aria-label={c.label}
-                  className={`h-6 w-6 rounded-full border transition-transform ${
-                    color === c.value
-                      ? "scale-110 ring-2 ring-blue-500 ring-offset-1"
-                      : "border-slate-300 hover:scale-105"
-                  }`}
-                  style={{ backgroundColor: c.value }}
-                />
-              ))}
-            </div>
-          )}
-
-          <div className="mx-1 h-5 w-px bg-slate-200" />
-
-          <div className="flex items-center gap-1">
-            {[2, 4, 7].map((sz) => (
-              <button
-                key={sz}
-                type="button"
-                onClick={() => {
-                  triggerHaptic(5);
-                  setLineWidth(sz);
-                }}
-                title={`Kalınlık ${sz}px`}
-                aria-label={`Kalınlık ${sz}px`}
-                className={`flex h-7 w-7 items-center justify-center rounded-lg border transition ${
-                  lineWidth === sz
-                    ? "border-blue-600 bg-blue-50"
-                    : "border-slate-200 bg-white hover:bg-slate-50"
-                }`}
-              >
-                <span
-                  className="rounded-full bg-slate-800"
-                  style={{ width: sz + 3, height: sz + 3 }}
-                />
-              </button>
-            ))}
-          </div>
-
-          <div className="mx-1 h-5 w-px bg-slate-200" />
-
-          {/* Zoom Controls */}
-          <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-1 py-0.5">
-            <button
-              type="button"
-              onClick={() => setZoom((z) => clampZoom(z - 0.15))}
-              title="Uzaklaştır"
-              aria-label="Uzaklaştır"
-              className="rounded p-1 text-slate-600 hover:bg-white"
-            >
-              <ZoomOut className="h-3.5 w-3.5" />
-            </button>
-            <span className="min-w-[40px] text-center text-[11px] font-bold text-slate-700">
-              %{Math.round(zoom * 100)}
-            </span>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => clampZoom(z + 0.15))}
-              title="Yakınlaştır"
-              aria-label="Yakınlaştır"
-              className="rounded p-1 text-slate-600 hover:bg-white"
-            >
-              <ZoomIn className="h-3.5 w-3.5" />
-            </button>
-            {(zoom !== 1 || pan.x !== 0 || pan.y !== 0) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setZoom(1);
-                  setPan({ x: 0, y: 0 });
-                }}
-                title="Görünümü Sıfırla"
-                aria-label="Görünümü Sıfırla"
-                className="rounded p-1 text-blue-600 hover:bg-white"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Question Image Placement Controls */}
-          {activePage?.bgImage && (
-            <>
-              <div className="mx-1 h-5 w-px bg-slate-200" />
-              <div className="flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/70 px-1.5 py-0.5 text-[11px]">
-                <span className="font-semibold text-indigo-800">Soru:</span>
-                {(
-                  [
-                    { id: "center", label: "Orta" },
-                    { id: "top-left", label: "Sol Üst" },
-                    { id: "top-right", label: "Sağ Üst" },
-                  ] as const
-                ).map((pos) => (
-                  <button
-                    key={pos.id}
-                    type="button"
-                    onClick={() =>
-                      updateActivePage((p) => ({ ...p, bgImagePlacement: pos.id }))
-                    }
-                    className={`rounded px-1.5 py-0.5 font-semibold transition ${
-                      (activePage.bgImagePlacement ?? "center") === pos.id
-                        ? "bg-indigo-600 text-white"
-                        : "text-indigo-700 hover:bg-white"
-                    }`}
-                  >
-                    {pos.label}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateActivePage((p) => {
-                      const nextScale =
-                        (p.bgImageScale ?? 1) === 1
-                          ? 0.65
-                          : (p.bgImageScale ?? 1) < 1
-                            ? 1.3
-                            : 1;
-                      return { ...p, bgImageScale: nextScale };
-                    })
-                  }
-                  title="Soru görseli boyutunu değiştir"
-                  className="ml-1 rounded px-1.5 py-0.5 font-semibold text-indigo-700 hover:bg-white"
-                >
-                  {(activePage.bgImageScale ?? 1) < 1
-                    ? "Küçük"
-                    : (activePage.bgImageScale ?? 1) > 1
-                      ? "Büyük"
-                      : "Normal"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateActivePage((p) => ({ ...p, bgImage: null }))}
-                  className="ml-1 rounded px-1.5 py-0.5 font-semibold text-rose-700 hover:bg-rose-100"
-                >
-                  Kaldır
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Background Templates */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Grid3X3 className="h-4 w-4 text-slate-400" />
-          {BACKGROUND_OPTIONS.map((bg) => (
-            <button
-              key={bg.id}
-              type="button"
-              onClick={() => handleBackgroundChange(bg.id)}
-              className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
-                activePage?.background === bg.id
-                  ? "border-blue-600 bg-blue-50 text-blue-700"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              <span className={`h-3 w-3 rounded-sm border ${bg.swatch}`} />
-              <span className="hidden md:inline">{bg.label}</span>
-            </button>
-          ))}
         </div>
       </div>
 
@@ -2209,9 +2365,34 @@ export function SmartBoardClient({
                   : undefined,
             }}
           >
+            {pendingOverlay.kind === "text" && (
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1">
+                <span className="text-[10px] font-bold text-slate-500">Yazı Boyutu (Shift+Enter: alt satır)</span>
+                <div className="flex items-center gap-1">
+                  {[
+                    { size: 16, label: "S" },
+                    { size: 22, label: "M" },
+                    { size: 30, label: "L" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.size}
+                      type="button"
+                      onClick={() => setTextFontSize(opt.size)}
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+                        textFontSize === opt.size
+                          ? "bg-blue-600 text-white"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <textarea
               autoFocus
-              rows={pendingOverlay.kind === "sticky" ? 3 : 1}
+              rows={pendingOverlay.kind === "sticky" ? 3 : 2}
               value={pendingOverlay.value}
               onChange={(e) =>
                 setPendingOverlay({ ...pendingOverlay, value: e.target.value })

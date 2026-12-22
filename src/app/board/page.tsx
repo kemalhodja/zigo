@@ -51,7 +51,7 @@ export default async function SmartBoardPage({ searchParams }: SmartBoardPagePro
 
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-100 bg-white/85 px-4 py-3 backdrop-blur-md">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-100 bg-white/85 px-3 py-2 backdrop-blur-md">
         <BackButton
           className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-50 text-slate-500 transition-colors hover:bg-slate-100"
           fallbackHref="/"
@@ -65,7 +65,7 @@ export default async function SmartBoardPage({ searchParams }: SmartBoardPagePro
         <div className="w-10" />
       </header>
 
-      <main className="mx-auto max-w-6xl p-3 sm:p-4">
+      <main className="mx-auto max-w-[1600px] px-2 py-2 sm:px-3">
         <SmartBoardWorkspace
           areas={areas}
           viewer={viewer}

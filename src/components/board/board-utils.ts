@@ -1,11 +1,14 @@
 export type BoardTool =
   | "select"
   | "pen"
+  | "fountain"
   | "highlighter"
+  | "dashed"
   | "eraser"
   | "pan"
   | "line"
   | "arrow"
+  | "double-arrow"
   | "rect"
   | "circle"
   | "triangle"
@@ -26,6 +29,7 @@ export type Point = { x: number; y: number };
 export type BoardShapeKind =
   | "line"
   | "arrow"
+  | "double-arrow"
   | "rect"
   | "circle"
   | "triangle"
@@ -38,7 +42,7 @@ export type BoardElement =
   | {
       id: string;
       kind: "stroke";
-      tool: "pen" | "highlighter";
+      tool: "pen" | "fountain" | "highlighter" | "dashed";
       color: string;
       size: number;
       points: Point[];
@@ -200,7 +204,7 @@ export function isPointNearElement(p: Point, el: BoardElement, radius = 14): boo
   }
 
   if (el.kind === "shape") {
-    if (el.shape === "line" || el.shape === "arrow") {
+    if (el.shape === "line" || el.shape === "arrow" || el.shape === "double-arrow") {
       return distanceToSegment(p, el.start, el.end) <= radius + el.size / 2;
     }
     const minX = Math.min(el.start.x, el.end.x) - radius;
