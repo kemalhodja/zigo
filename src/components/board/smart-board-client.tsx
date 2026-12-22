@@ -496,7 +496,17 @@ function drawElement(ctx: CanvasRenderingContext2D, el: BoardElement, isSelected
   ctx.restore();
 }
 
-export function SmartBoardClient() {
+export type SmartBoardBridgeActions = {
+  capturePngBlob: () => Promise<Blob | null>;
+  loadBackgroundImage: (url: string) => Promise<void>;
+  getCanvasElement: () => HTMLCanvasElement | null;
+};
+
+type SmartBoardClientProps = {
+  onRegisterActions?: (actions: SmartBoardBridgeActions) => void;
+};
+
+export function SmartBoardClient({ onRegisterActions }: SmartBoardClientProps = {}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -761,6 +771,46 @@ export function SmartBoardClient() {
     },
     [updateActivePage]
   );
+
+  useEffect(() => {
+    if (!onRegisterActions) return;
+    onRegisterActions({
+      getCanvasElement: () => canvasRef.current,
+      capturePngBlob: () =>
+        new Promise<Blob | null>((resolve) => {
+          const canvas = canvasRef.current;
+          if (!canvas) {
+            resolve(null);
+            return;
+          }
+          canvas.toBlob((blob) => resolve(blob), "image/png");
+        }),
+      loadBackgroundImage: async (url: string) => {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) return;
+          const blob = await response.blob();
+          const dataUrl = await new Promise<string | null>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+          });
+          if (dataUrl) {
+            updateActivePage((page) => ({
+              ...page,
+              bgImage: dataUrl,
+              bgImagePlacement: "center",
+              bgImageScale: 1,
+            }));
+            triggerHaptic(12);
+          }
+        } catch {
+          // Ignore image load failures cleanly
+        }
+      },
+    });
+  }, [onRegisterActions, updateActivePage]);
 
   const handleUndo = useCallback(() => {
     triggerHaptic(8);

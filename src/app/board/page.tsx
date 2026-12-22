@@ -1,16 +1,49 @@
 import { BackButton } from "@/components/back-button";
-import { SmartBoardClient } from "@/components/board/smart-board-client";
+import { SmartBoardWorkspace } from "@/components/board/smart-board-workspace";
+import { getCurrentProfile, getEducationAreas, getUserInterestAreaIds } from "@/lib/domain/profiles";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
   title: "Akıllı Tahta | Zigo",
   description:
-    "Ders anlatımı, soru çözümü ve görsel üzerine çizim için çok sayfalı, herkese açık Zigo Akıllı Tahta.",
+    "Ders anlatımı, soru sorma, videolu ve sesli öğretmen çözümleri için çok sayfalı Zigo Akıllı Tahta.",
   alternates: {
     canonical: "/board",
   },
 };
 
-export default function SmartBoardPage() {
+export default async function SmartBoardPage() {
+  let areas: Array<{ id: number; area_name: string }> = [];
+  let viewer: {
+    id: string;
+    role: string;
+    isVerified: boolean;
+    fullName: string | null;
+    interestAreaIds: number[];
+  } | null = null;
+
+  try {
+    const supabase = await createClient();
+    const [allAreas, profile] = await Promise.all([
+      getEducationAreas(supabase).catch(() => []),
+      getCurrentProfile(supabase).catch(() => null),
+    ]);
+    areas = allAreas.map((a) => ({ id: a.id, area_name: a.area_name }));
+
+    if (profile) {
+      const interestAreaIds = await getUserInterestAreaIds(supabase, profile.id).catch(() => []);
+      viewer = {
+        id: profile.id,
+        role: profile.role,
+        isVerified: Boolean(profile.is_verified),
+        fullName: profile.full_name ?? null,
+        interestAreaIds,
+      };
+    }
+  } catch {
+    // Keep /board unlocked even if Supabase env is unavailable
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-100 bg-white/85 px-4 py-3 backdrop-blur-md">
@@ -21,14 +54,14 @@ export default function SmartBoardPage() {
         <div className="text-center">
           <h1 className="text-lg font-bold text-night">Zigo Akıllı Tahta</h1>
           <p className="text-[11px] font-medium text-slate-500">
-            Ders anlatımı, soru çözümü ve çok sayfalı çalışma alanı
+            Çizim tahtası · Soru sor · Videolu &amp; sesli öğretmen çözümü
           </p>
         </div>
         <div className="w-10" />
       </header>
 
       <main className="mx-auto max-w-6xl p-3 sm:p-4">
-        <SmartBoardClient />
+        <SmartBoardWorkspace areas={areas} viewer={viewer} />
       </main>
     </div>
   );

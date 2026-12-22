@@ -49,6 +49,14 @@ export async function GET(request: Request) {
         }
       }
 
+      if (parsed.data.startsWith("board-qa/")) {
+        const supabase = await createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+      }
+
       if (uploadRow?.post_id) {
         const { data: post } = await admin
           .from("social_posts")

@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     const areaIds = await getUserInterestAreaIds(supabase, profile.id);
     if (!areaIds.includes(question.area_id ?? 0)) {
       return NextResponse.json(
-        { error: "Teachers can answer only in assigned education areas." },
+        { error: "Yalnızca profilinizde tanımlı branşlardaki soruları yanıtlayabilirsiniz." },
         { status: 403 },
       );
     }

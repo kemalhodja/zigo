@@ -18,7 +18,57 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
+    const questionId = searchParams.get("questionId");
+    const mineMode = searchParams.get("mine");
     const snapMode = searchParams.get("snap");
+
+    if (questionId) {
+      const validId = z.string().uuid().safeParse(questionId);
+      if (!validId.success) {
+        return NextResponse.json({ error: "Geçersiz soru kimliği." }, { status: 400 });
+      }
+      const { data, error } = await asUntyped(supabase).rpc("get_question_with_answers", {
+        p_question_id: validId.data,
+      });
+      if (error) {
+        return NextResponse.json({ error: "Soru detayı alınamadı." }, { status: 500 });
+      }
+      return NextResponse.json({ data });
+    }
+
+    if (mineMode === "1" || mineMode === "true") {
+      const { data, error } = await asUntyped(supabase)
+        .from("questions")
+        .select(`
+          id,
+          author_id,
+          area_id,
+          title,
+          description,
+          image_url,
+          is_resolved,
+          created_at,
+          answers(
+            id,
+            teacher_id,
+            content,
+            video_url,
+            audio_url,
+            media_duration_sec,
+            created_at,
+            teacher:users!teacher_id(full_name, avatar_url, is_verified)
+          )
+        `)
+        .eq("author_id", profile.id)
+        .order("created_at", { ascending: false })
+        .limit(30);
+
+      if (error) {
+        return NextResponse.json({ error: "Sorularınız alınamadı." }, { status: 500 });
+      }
+
+      return NextResponse.json({ data: data ?? [] });
+    }
 
     if (snapMode === "1" || snapMode === "true") {
       const areaParam = searchParams.get("areaId");
@@ -68,10 +118,22 @@ export async function POST(request: Request) {
     const areaId = Number(body.areaId);
     const areaIds = await getUserInterestAreaIds(supabase, profile.id);
 
-    if (!areaIds.includes(areaId)) {
+    if (areaIds.length > 0 && !areaIds.includes(areaId)) {
+      const { data: validArea } = await supabase
+        .from("education_areas")
+        .select("id")
+        .eq("id", areaId)
+        .maybeSingle();
+      if (!validArea) {
+        return NextResponse.json(
+          { error: "Lütfen geçerli bir ders / branş seçin." },
+          { status: 400 },
+        );
+      }
+    } else if (!Number.isInteger(areaId) || areaId <= 0) {
       return NextResponse.json(
-        { error: "Questions can only be asked in your selected education areas." },
-        { status: 403 },
+        { error: "Lütfen geçerli bir ders / branş seçin." },
+        { status: 400 },
       );
     }
 
