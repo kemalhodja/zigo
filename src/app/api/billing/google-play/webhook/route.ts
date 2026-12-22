@@ -54,7 +54,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Pub/Sub OIDC token missing." }, { status: 401 });
       }
 
-      const googleapis = await import("googleapis");
+      const googleapis = await import(/* webpackIgnore: true */ "googleapis");
       const authClient = new googleapis.google.auth.OAuth2();
       let ticket;
       try {

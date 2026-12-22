@@ -5,7 +5,10 @@ import { activateZigoPlus } from "@/lib/domain/billing";
 import { shouldBlockSelfServeOrgCheckout } from "@/lib/domain/organization-sales";
 import { getCurrentProfile, parseOrganizationType } from "@/lib/domain/profiles";
 import { getTrialDaysForRole } from "@/lib/domain/subscription-campaign";
-import { areSubscriptionProductsCompatible } from "@/lib/domain/subscription-plans";
+import {
+  areSubscriptionProductsCompatible,
+  resolveProfilePlanGroups,
+} from "@/lib/domain/subscription-plans";
 import {
   isAllowedGooglePlayPackage,
   resolveTargetPackageName,
@@ -57,12 +60,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Geçersiz veya test amaçlı satın alma fişi/tokenı." }, { status: 400 });
     }
 
-    if (shouldBlockSelfServeOrgCheckout(parseOrganizationType(profile.organization_type), body.planId)) {
+    const organizationType = parseOrganizationType(profile.organization_type);
+    if (shouldBlockSelfServeOrgCheckout(organizationType, body.planId)) {
       return NextResponse.json(
         {
           error: "Kurumsal abonelikler satış ekibi üzerinden açılır. WhatsApp ile kurumsal teklif alın.",
           code: "ORG_SALES_ASSISTED",
         },
+        { status: 403 },
+      );
+    }
+
+    const allowedPlanIds = new Set(
+      resolveProfilePlanGroups(profile.role, false, organizationType, profile.created_at).flatMap((g) =>
+        g.plans.map((p) => p.id),
+      ),
+    );
+    const isGenericPlayId = body.planId === "zigo_plus" || body.planId === "zigo-plus";
+    if (allowedPlanIds.size > 0 && !isGenericPlayId && !allowedPlanIds.has(body.planId)) {
+      return NextResponse.json(
+        { error: "Seçilen abonelik planı hesap rolünüzle eşleşmiyor." },
         { status: 403 },
       );
     }
@@ -109,7 +126,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Bu satın alma başka bir hesaba bağlı." }, { status: 409 });
     }
 
-    // 1. Record Google Play Purchase via service-role RPC
+    // 1. Record Google Play Purchase FIRST via service-role RPC (with direct upsert fallback).
+    // Fail BEFORE mutating user_subscriptions or users so state never partially activates.
     const { data: rpcData, error: rpcError } = await adminDb.rpc("record_google_play_purchase", {
       p_user_id: profile.id,
       p_plan_id: resolvedPlanId,
@@ -124,27 +142,7 @@ export async function POST(request: Request) {
       console.error("[GOOGLE_PLAY_RPC_ERROR] record_google_play_purchase failed:", rpcError.message);
     }
 
-    // 2. Direct Sync with user_subscriptions table (valid schema: user_id, tier, current_period_end, updated_at)
     const dbClient = adminDb;
-    const { error: upsertErr } = await untypedFrom(dbClient, "user_subscriptions").upsert(
-      {
-        user_id: profile.id,
-        tier: "zigo_plus",
-        current_period_end: finalExpiryTime,
-        updated_at: now.toISOString(),
-      },
-      { onConflict: "user_id" },
-    );
-
-    if (upsertErr) {
-      console.error("[GOOGLE_PLAY_SUBSCRIPTION_SYNC_ERROR]", upsertErr.message);
-      return NextResponse.json(
-        { error: "Abonelik kaydı güncellenemedi. Lütfen tekrar deneyin." },
-        { status: 500 },
-      );
-    }
-
-    // 2.5 Ensure backup row in google_play_purchases
     const { error: purchaseUpsertErr } = await untypedFrom(dbClient, "google_play_purchases").upsert(
       {
         user_id: profile.id,
@@ -168,7 +166,7 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3. Activate Zigo Plus across users, user_subscriptions, and RPC
+    // 2. Activate Zigo Plus atomically across users, user_subscriptions, and RPC
     await activateZigoPlus(adminDb, profile.id, {
       currentPeriodEnd: finalExpiryTime,
     });

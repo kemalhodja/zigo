@@ -174,6 +174,7 @@ export async function purchaseGooglePlaySubscription({
       const tx = await nativePurchases.purchaseProduct({
         productIdentifier: productId,
         planIdentifier: planId,
+        ...(offerToken ? { offerToken } : {}),
       });
       const token = tx.purchaseToken || tx.receipt || tx.transactionId || "";
       if (token) {
