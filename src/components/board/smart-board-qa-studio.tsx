@@ -1,11 +1,15 @@
 "use client";
 
 import {
+  AlertTriangle,
   Camera,
   CheckCircle2,
+  Clock,
   Film,
+  Hand,
   ImagePlus,
   Loader2,
+  Lock,
   MessageSquarePlus,
   Mic,
   PenTool,
@@ -37,12 +41,20 @@ type SnapQuestionRow = {
   id: string;
   author_id: string;
   author_name: string | null;
-  author_avatar: string | null;
+  author_avatar?: string | null;
   area_id: number;
+  grade_level?: string | null;
+  subject?: string | null;
+  topic?: string | null;
   title: string;
   description: string;
   image_url: string | null;
   is_resolved: boolean;
+  claimed_by?: string | null;
+  claimed_by_name?: string | null;
+  claimed_at?: string | null;
+  claim_expires_at?: string | null;
+  followup_pending?: boolean;
   created_at: string;
   answer_count?: number;
 };
@@ -60,13 +72,42 @@ type QuestionAnswerRow = {
   created_at: string;
 };
 
+type QuestionFollowupRow = {
+  id: string;
+  question_id: string;
+  sender_id: string;
+  sender_role: "student" | "parent" | "teacher";
+  sender_name?: string | null;
+  message: string;
+  video_url: string | null;
+  audio_url: string | null;
+  media_duration_sec: number | null;
+  created_at: string;
+};
+
 type QuestionDetailPayload = {
   question: SnapQuestionRow | null;
   answers: QuestionAnswerRow[];
+  followups?: QuestionFollowupRow[];
 };
 
 type StudioTab = "feed" | "ask" | "solve";
 type RecordMode = "video" | "audio";
+
+const GRADE_OPTIONS = [
+  "4. Sınıf",
+  "5. Sınıf",
+  "6. Sınıf",
+  "7. Sınıf",
+  "8. Sınıf (LGS)",
+  "9. Sınıf",
+  "10. Sınıf",
+  "11. Sınıf",
+  "12. Sınıf (YKS)",
+  "TYT",
+  "AYT",
+  "Mezun",
+] as const;
 
 const MAX_VIDEO_RECORD_SECONDS = 30;
 const MAX_AUDIO_RECORD_SECONDS = 60;
@@ -81,10 +122,12 @@ export function SmartBoardQaStudio({
   areas,
   viewer,
   getBoardActions,
+  initialQuestionId = null,
 }: {
   areas: BoardAreaOption[];
   viewer: BoardViewerInfo | null;
   getBoardActions: () => SmartBoardBridgeActions | null;
+  initialQuestionId?: string | null;
 }) {
   const isTeacher = viewer?.role === "teacher";
   const isVerifiedTeacher = Boolean(viewer && viewer.role === "teacher" && viewer.isVerified);
@@ -98,8 +141,9 @@ export function SmartBoardQaStudio({
   const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [activeDetail, setActiveDetail] = useState<QuestionDetailPayload | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  // Ask Question State
+  // Ask Question State (Mandatory: Sınıf, Ders, Konu)
   const defaultAskAreaId = useMemo(() => {
     if (viewer && viewer.interestAreaIds.length > 0) {
       return String(viewer.interestAreaIds[0]);
@@ -107,14 +151,17 @@ export function SmartBoardQaStudio({
     return areas[0] ? String(areas[0].id) : "";
   }, [areas, viewer]);
 
+  const [askGradeLevel, setAskGradeLevel] = useState<string>("");
   const [askAreaId, setAskAreaId] = useState(defaultAskAreaId);
+  const [askTopic, setAskTopic] = useState("");
   const [askTitle, setAskTitle] = useState("");
   const [askDescription, setAskDescription] = useState("");
   const [askFile, setAskFile] = useState<File | null>(null);
   const [askPreviewUrl, setAskPreviewUrl] = useState<string | null>(null);
   const [submittingAsk, setSubmittingAsk] = useState(false);
 
-  // Teacher Video / Audio Recording State
+  // Claim + Teacher Video / Audio Recording State
+  const [claimingId, setClaimingId] = useState<string | null>(null);
   const [recordMode, setRecordMode] = useState<RecordMode>("video");
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -124,6 +171,10 @@ export function SmartBoardQaStudio({
   const [answerContent, setAnswerContent] = useState("");
   const [submittingAnswer, setSubmittingAnswer] = useState(false);
 
+  // Follow-up Q&A State
+  const [followupText, setFollowupText] = useState("");
+  const [submittingFollowup, setSubmittingFollowup] = useState(false);
+
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -131,6 +182,7 @@ export function SmartBoardQaStudio({
   const chunksRef = useRef<BlobPart[]>([]);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordSecondsRef = useRef<number>(0);
+  const initialLoadedRef = useRef(false);
 
   const areaNameById = useMemo(() => {
     const map = new Map<number, string>();
@@ -139,6 +191,17 @@ export function SmartBoardQaStudio({
     }
     return map;
   }, [areas]);
+
+  const teacherVisibleAreas = useMemo(() => {
+    if (!isTeacher || !viewer || viewer.interestAreaIds.length === 0) return areas;
+    const set = new Set(viewer.interestAreaIds);
+    return areas.filter((a) => set.has(a.id));
+  }, [areas, isTeacher, viewer]);
+
+  useEffect(() => {
+    const interval = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   const cleanupRecordingStreams = useCallback(() => {
     if (recordTimerRef.current) {
@@ -203,6 +266,13 @@ export function SmartBoardQaStudio({
     }
   }, []);
 
+  useEffect(() => {
+    if (viewer && initialQuestionId && !initialLoadedRef.current) {
+      initialLoadedRef.current = true;
+      void openQuestionDetail(initialQuestionId);
+    }
+  }, [initialQuestionId, openQuestionDetail, viewer]);
+
   const handleCaptureBoardAsQuestion = async () => {
     const actions = getBoardActions();
     if (!actions) return;
@@ -225,13 +295,21 @@ export function SmartBoardQaStudio({
     setAskPreviewUrl(URL.createObjectURL(file));
   };
 
+  const askTagsReady =
+    askGradeLevel.trim().length >= 2 &&
+    askAreaId.trim().length > 0 &&
+    askTopic.trim().length >= 2;
+
   const handleSubmitQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!viewer) return;
     setFeedback(null);
 
-    if (!askAreaId) {
-      setFeedback({ type: "err", text: "Lütfen bir ders / branş seçin." });
+    if (!askTagsReady) {
+      setFeedback({
+        type: "err",
+        text: "Sınıf, Ders ve Konu etiketlerinin tamamını seçmeden/yazmadan soru gönderemezsiniz.",
+      });
       return;
     }
     if (askTitle.trim().length < 3 || askDescription.trim().length < 5) {
@@ -261,6 +339,8 @@ export function SmartBoardQaStudio({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           areaId: Number(askAreaId),
+          gradeLevel: askGradeLevel.trim(),
+          topic: askTopic.trim(),
           title: askTitle.trim(),
           description: askDescription.trim(),
           imageUrl,
@@ -274,6 +354,7 @@ export function SmartBoardQaStudio({
         throw new Error(data.error || "Soru gönderilemedi.");
       }
 
+      setAskTopic("");
       setAskTitle("");
       setAskDescription("");
       setAskFile(null);
@@ -281,7 +362,10 @@ export function SmartBoardQaStudio({
         URL.revokeObjectURL(askPreviewUrl);
         setAskPreviewUrl(null);
       }
-      setFeedback({ type: "ok", text: "Sorunuz öğretmenlere iletildi! Çözüm geldiğinde burada izleyebilirsiniz." });
+      setFeedback({
+        type: "ok",
+        text: "Sorunuz ilgili branş öğretmenlerine Akıllı Tahta bildirimi olarak iletildi!",
+      });
       setTab("feed");
       await loadQuestions();
       await openQuestionDetail(data.data.id);
@@ -292,6 +376,35 @@ export function SmartBoardQaStudio({
       });
     } finally {
       setSubmittingAsk(false);
+    }
+  };
+
+  const handleClaimQuestion = async (questionId: string) => {
+    setFeedback(null);
+    setClaimingId(questionId);
+    try {
+      const res = await fetch("/api/questions/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ questionId }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Soru kabul edilemedi.");
+      }
+      setFeedback({
+        type: "ok",
+        text: "Soru sizin adınıza kilitlendi! 20 dakika içinde videolu/sesli çözümü yükleyebilirsiniz.",
+      });
+      await openQuestionDetail(questionId);
+      await loadQuestions();
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Soru kabul edilemedi.",
+      });
+    } finally {
+      setClaimingId(null);
     }
   };
 
@@ -405,6 +518,14 @@ export function SmartBoardQaStudio({
     if (!activeDetail?.question || !isVerifiedTeacher) return;
     setFeedback(null);
 
+    if (!recordedBlob) {
+      setFeedback({
+        type: "err",
+        text: "Lütfen Akıllı Tahta'dan videolu veya sesli anlatım kaydınızı ekleyin.",
+      });
+      return;
+    }
+
     if (answerContent.trim().length < 5) {
       setFeedback({ type: "err", text: "Lütfen en az 5 karakterlik kısa bir çözüm özeti yazın." });
       return;
@@ -412,30 +533,22 @@ export function SmartBoardQaStudio({
 
     setSubmittingAnswer(true);
     try {
-      let videoUrl: string | null = null;
-      let audioUrl: string | null = null;
-
-      if (recordedBlob) {
-        const ext = "webm";
-        const file = new File([recordedBlob], `tahta-cozum-${Date.now()}.${ext}`, {
-          type: recordedBlob.type || (recordMode === "video" ? "video/webm" : "audio/webm"),
-        });
-        const fd = new FormData();
-        fd.append("file", file);
-        const upRes = await fetch("/api/board/upload", { method: "POST", body: fd });
-        const upData = (await upRes.json().catch(() => ({}))) as {
-          data?: { mediaUrl?: string };
-          error?: string;
-        };
-        if (!upRes.ok || !upData.data?.mediaUrl) {
-          throw new Error(upData.error || "Kayıt yüklenemedi.");
-        }
-        if (recordMode === "video") {
-          videoUrl = upData.data.mediaUrl;
-        } else {
-          audioUrl = upData.data.mediaUrl;
-        }
+      const file = new File([recordedBlob], `tahta-cozum-${Date.now()}.webm`, {
+        type: recordedBlob.type || (recordMode === "video" ? "video/webm" : "audio/webm"),
+      });
+      const fd = new FormData();
+      fd.append("file", file);
+      const upRes = await fetch("/api/board/upload", { method: "POST", body: fd });
+      const upData = (await upRes.json().catch(() => ({}))) as {
+        data?: { mediaUrl?: string };
+        error?: string;
+      };
+      if (!upRes.ok || !upData.data?.mediaUrl) {
+        throw new Error(upData.error || "Kayıt yüklenemedi.");
       }
+
+      const videoUrl = recordMode === "video" ? upData.data.mediaUrl : null;
+      const audioUrl = recordMode === "audio" ? upData.data.mediaUrl : null;
 
       const res = await fetch("/api/answers", {
         method: "POST",
@@ -455,7 +568,7 @@ export function SmartBoardQaStudio({
 
       setAnswerContent("");
       clearRecording();
-      setFeedback({ type: "ok", text: "Videolu/sesli çözümünüz öğrenciye gönderildi!" });
+      setFeedback({ type: "ok", text: "Videolu/sesli çözümünüz ilgili öğrenciye iletildi!" });
       setTab("feed");
       await openQuestionDetail(activeDetail.question.id);
       await loadQuestions();
@@ -469,16 +582,58 @@ export function SmartBoardQaStudio({
     }
   };
 
+  const handleSendFollowup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeDetail?.question) return;
+    setFeedback(null);
+    if (followupText.trim().length < 3) {
+      setFeedback({ type: "err", text: "Mesaj en az 3 karakter olmalıdır." });
+      return;
+    }
+
+    setSubmittingFollowup(true);
+    try {
+      const res = await fetch("/api/questions/followup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          questionId: activeDetail.question.id,
+          message: followupText.trim(),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Takip mesajı gönderilemedi.");
+      }
+      setFollowupText("");
+      setFeedback({
+        type: "ok",
+        text: isTeacher
+          ? "Yanıtınız öğrenciye iletildi."
+          : "Sorunuz öğretmenimize iletildi; yanıt vermesi zorunludur.",
+      });
+      await openQuestionDetail(activeDetail.question.id);
+      await loadQuestions();
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Mesaj gönderilemedi.",
+      });
+    } finally {
+      setSubmittingFollowup(false);
+    }
+  };
+
   if (!viewer) {
     return (
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-black text-slate-900">
-              Soru Sor · Öğretmenden Videolu &amp; Sesli Çözüm Al
+              Akıllı Tahta · Soru Sor &amp; Videolu/Sesli Çözüm Al
             </h2>
             <p className="mt-1 text-xs font-medium text-slate-500">
-              Tahtayı giriş yapmadan ücretsiz kullanabilirsiniz. Sorunuzu öğretmene göndermek veya videolu çözümleri izlemek için hesabınıza giriş yapın.
+              Tahtayı giriş yapmadan ücretsiz kullanabilirsiniz. Sınıf, ders ve konu etiketli soru sormak veya çözümleri izlemek için giriş yapın.
             </p>
           </div>
           <Link
@@ -492,6 +647,25 @@ export function SmartBoardQaStudio({
     );
   }
 
+  const qDetail = activeDetail?.question ?? null;
+  const claimExpiresMs = qDetail?.claim_expires_at ? new Date(qDetail.claim_expires_at).getTime() : 0;
+  const isClaimActive = Boolean(qDetail && !qDetail.is_resolved && qDetail.claimed_by && claimExpiresMs > nowMs);
+  const isClaimedByMe = Boolean(isClaimActive && qDetail?.claimed_by === viewer.id);
+  const isClaimedByOther = Boolean(isClaimActive && qDetail?.claimed_by && qDetail.claimed_by !== viewer.id);
+  const claimRemainingSec = isClaimActive ? Math.max(0, Math.floor((claimExpiresMs - nowMs) / 1000)) : 0;
+
+  const isSolvingTeacher = Boolean(
+    isVerifiedTeacher &&
+      qDetail &&
+      (qDetail.claimed_by === viewer.id ||
+        (activeDetail?.answers ?? []).some((a) => a.teacher_id === viewer.id)),
+  );
+  const canFollowup = Boolean(
+    qDetail &&
+      (activeDetail?.answers ?? []).length > 0 &&
+      (qDetail.author_id === viewer.id || isSolvingTeacher),
+  );
+
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -501,8 +675,8 @@ export function SmartBoardQaStudio({
           </h2>
           <p className="text-xs font-medium text-slate-500">
             {isTeacher
-              ? "Öğrenci sorularını tahtaya alın, çizerek sesli veya videolu anlatıp çözüm gönderin."
-              : "Fotoğraf veya tahta çizimiyle sorunuzu gönderin; öğretmenler videolu ve sesli anlatımla çözsün."}
+              ? "Branşınıza gelen soruları ilk kabul eden 20 dk içinde videolu/sesli çözer; takip sorularına yanıt zorunludur."
+              : "Sınıf, ders ve konu etiketleyerek soru gönderin; ilgili öğretmen 20 dk içinde videolu/sesli çözsün."}
           </p>
         </div>
 
@@ -514,7 +688,7 @@ export function SmartBoardQaStudio({
               tab === "feed" ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
           >
-            Sorular &amp; Çözümler
+            {isTeacher ? "Branş Soruları" : "Sorularım & Çözümler"}
           </button>
           {canAsk && (
             <button
@@ -528,7 +702,7 @@ export function SmartBoardQaStudio({
               Soru Sor
             </button>
           )}
-          {isTeacher && activeDetail?.question && (
+          {isTeacher && qDetail && !qDetail.is_resolved && isClaimedByMe && (
             <button
               type="button"
               onClick={() => setTab("solve")}
@@ -537,7 +711,7 @@ export function SmartBoardQaStudio({
               }`}
             >
               <Video className="h-3.5 w-3.5" />
-              Tahtada Çöz
+              Tahtada Çöz ({formatTimer(claimRemainingSec)})
             </button>
           )}
         </div>
@@ -605,8 +779,8 @@ export function SmartBoardQaStudio({
                 onChange={(e) => setSelectedAreaFilter(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500"
               >
-                <option value="">Tüm Branşlar</option>
-                {areas.map((a) => (
+                <option value="">{isTeacher ? "Branşlarımdaki Tüm Sorular" : "Tüm Dersler"}</option>
+                {(isTeacher ? teacherVisibleAreas : areas).map((a) => (
                   <option key={a.id} value={String(a.id)}>
                     {a.area_name}
                   </option>
@@ -614,18 +788,22 @@ export function SmartBoardQaStudio({
               </select>
             )}
 
-            <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+            <div className="max-h-[460px] space-y-2 overflow-y-auto pr-1">
               {loadingQuestions ? (
                 <div className="flex items-center justify-center py-8 text-xs text-slate-500">
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sorular yükleniyor...
                 </div>
               ) : questions.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
-                  Bu filtrede henüz soru bulunmuyor.
+                  {isTeacher
+                    ? "Branşınıza atanmış açık soru henüz yok."
+                    : "Henüz sorduğunuz bir soru yok."}
                 </div>
               ) : (
                 questions.map((q) => {
-                  const isSelected = activeDetail?.question?.id === q.id;
+                  const isSelected = qDetail?.id === q.id;
+                  const qExp = q.claim_expires_at ? new Date(q.claim_expires_at).getTime() : 0;
+                  const qClaimed = !q.is_resolved && q.claimed_by && qExp > nowMs;
                   return (
                     <button
                       key={q.id}
@@ -637,18 +815,40 @@ export function SmartBoardQaStudio({
                           : "border-slate-200 bg-white hover:border-slate-300"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                          {areaNameById.get(q.area_id) ?? "Genel"}
-                        </span>
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap gap-1">
+                          {q.grade_level && (
+                            <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                              {q.grade_level}
+                            </span>
+                          )}
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                            {q.subject ?? areaNameById.get(q.area_id) ?? "Genel"}
+                          </span>
+                          {q.topic && (
+                            <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
+                              {q.topic}
+                            </span>
+                          )}
+                        </div>
                         <span
                           className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                            q.is_resolved
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-amber-100 text-amber-800"
+                            q.followup_pending
+                              ? "bg-rose-100 text-rose-800"
+                              : q.is_resolved
+                                ? "bg-emerald-100 text-emerald-700"
+                                : qClaimed
+                                  ? "bg-blue-100 text-blue-800"
+                                  : "bg-amber-100 text-amber-800"
                           }`}
                         >
-                          {q.is_resolved ? "Çözüldü" : "Yanıt Bekliyor"}
+                          {q.followup_pending
+                            ? "Takip Sorusu Var"
+                            : q.is_resolved
+                              ? "Çözüldü"
+                              : qClaimed
+                                ? "Çözülüyor"
+                                : "Yanıt Bekliyor"}
                         </span>
                       </div>
                       <p className="mt-1.5 line-clamp-1 text-xs font-black text-slate-900">{q.title}</p>
@@ -665,50 +865,89 @@ export function SmartBoardQaStudio({
               <div className="flex h-64 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Soru ve çözümler yükleniyor...
               </div>
-            ) : !activeDetail?.question ? (
+            ) : !qDetail ? (
               <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
                 <PenTool className="h-7 w-7 text-slate-400" />
                 <p className="mt-2 text-xs font-bold text-slate-700">
                   Soldan bir soru seçin veya yeni soru gönderin
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Öğretmenlerin tahtada kaydettiği videolu ve sesli anlatımları buradan izleyebilirsiniz.
+                  Sınıf, ders ve konu etiketli sorular yalnızca ilgili branş öğretmenlerine gider.
                 </p>
               </div>
             ) : (
               <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
-                      {areaNameById.get(activeDetail.question.area_id) ?? "Genel"}
-                    </span>
-                    <h3 className="mt-1.5 text-sm font-black text-slate-900">
-                      {activeDetail.question.title}
-                    </h3>
-                    <p className="mt-1 text-xs leading-5 text-slate-700">
-                      {activeDetail.question.description}
-                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {qDetail.grade_level && (
+                        <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                          {qDetail.grade_level}
+                        </span>
+                      )}
+                      <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
+                        {qDetail.subject ?? areaNameById.get(qDetail.area_id) ?? "Genel"}
+                      </span>
+                      {qDetail.topic && (
+                        <span className="rounded-md bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-800">
+                          {qDetail.topic}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="mt-2 text-sm font-black text-slate-900">{qDetail.title}</h3>
+                    <p className="mt-1 text-xs leading-5 text-slate-700">{qDetail.description}</p>
                   </div>
-                  {isTeacher && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void handleLoadQuestionToBoard();
-                        setTab("solve");
-                      }}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white shadow-sm hover:bg-emerald-700"
-                    >
-                      <Video className="h-3.5 w-3.5" />
-                      Tahtaya Al &amp; Anlat
-                    </button>
+
+                  {/* Teacher Claim / 20-Minute SLA Controls */}
+                  {isTeacher && !qDetail.is_resolved && (
+                    <div className="flex flex-col items-end gap-1.5">
+                      {isClaimedByMe ? (
+                        <>
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-800">
+                            <Clock className="h-3.5 w-3.5" />
+                            Kalan Süre: {formatTimer(claimRemainingSec)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void handleLoadQuestionToBoard();
+                              setTab("solve");
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white shadow-sm hover:bg-emerald-700"
+                          >
+                            <Video className="h-3.5 w-3.5" />
+                            Tahtaya Al &amp; Çöz
+                          </button>
+                        </>
+                      ) : isClaimedByOther ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900">
+                          <Lock className="h-3.5 w-3.5" />
+                          Başka öğretmen çözüyor ({formatTimer(claimRemainingSec)})
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={claimingId === qDetail.id}
+                          onClick={() => void handleClaimQuestion(qDetail.id)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-black text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+                        >
+                          {claimingId === qDetail.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Hand className="h-3.5 w-3.5" />
+                          )}
+                          Soruyu Kabul Et (20 Dk Süre)
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
 
-                {activeDetail.question.image_url && (
+                {qDetail.image_url && (
                   <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2">
                     <img
-                      src={activeDetail.question.image_url}
-                      alt={activeDetail.question.title}
+                      src={qDetail.image_url}
+                      alt={qDetail.title}
                       className="max-h-72 w-full rounded-lg object-contain"
                     />
                   </div>
@@ -716,14 +955,16 @@ export function SmartBoardQaStudio({
 
                 <div className="space-y-2.5">
                   <h4 className="text-xs font-black uppercase tracking-wider text-slate-600">
-                    Öğretmen Çözümleri ({activeDetail.answers.length})
+                    Öğretmen Çözümleri ({activeDetail?.answers.length ?? 0})
                   </h4>
-                  {activeDetail.answers.length === 0 ? (
+                  {(activeDetail?.answers ?? []).length === 0 ? (
                     <p className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-500">
-                      Henüz çözüm eklenmemiş.
+                      {isClaimActive
+                        ? "Öğretmen şu anda 20 dakikalık süre içinde çözümü hazırlıyor."
+                        : "Henüz çözüm eklenmemiş."}
                     </p>
                   ) : (
-                    activeDetail.answers.map((ans) => {
+                    (activeDetail?.answers ?? []).map((ans) => {
                       const teacherName = ans.teacher_name ?? ans.teacher?.full_name ?? "Öğretmen";
                       const verified = Boolean(ans.teacher_verified ?? ans.teacher?.is_verified);
                       return (
@@ -756,23 +997,110 @@ export function SmartBoardQaStudio({
                     })
                   )}
                 </div>
+
+                {/* FOLLOW-UP Q&A THREAD */}
+                {canFollowup && (
+                  <div className="space-y-2.5 rounded-xl border border-indigo-100 bg-white p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-xs font-black text-slate-900">
+                        Çözüm Hakkında Öğretmene Soru Sor
+                      </h4>
+                      {qDetail.followup_pending && isSolvingTeacher && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-black text-rose-800">
+                          <AlertTriangle className="h-3 w-3" />
+                          Yanıt Vermek Zorunlu
+                        </span>
+                      )}
+                    </div>
+
+                    {(activeDetail?.followups ?? []).length > 0 && (
+                      <div className="space-y-2 max-h-52 overflow-y-auto">
+                        {(activeDetail?.followups ?? []).map((f) => (
+                          <div
+                            key={f.id}
+                            className={`rounded-lg p-2.5 text-xs ${
+                              f.sender_role === "teacher"
+                                ? "bg-emerald-50 border border-emerald-200 text-emerald-950"
+                                : "bg-blue-50 border border-blue-200 text-blue-950"
+                            }`}
+                          >
+                            <p className="text-[10px] font-black uppercase tracking-wide opacity-75">
+                              {f.sender_role === "teacher" ? "Öğretmen Yanıtı" : "Öğrenci Takip Sorusu"}
+                              {f.sender_name ? ` · ${f.sender_name}` : ""}
+                            </p>
+                            <p className="mt-1 leading-5">{f.message}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <form onSubmit={handleSendFollowup} className="flex gap-2">
+                      <input
+                        type="text"
+                        value={followupText}
+                        onChange={(e) => setFollowupText(e.target.value)}
+                        placeholder={
+                          isSolvingTeacher
+                            ? "Öğrencinin takip sorusunu yanıtlayın..."
+                            : "Anlamadığınız adımı öğretmene sorun..."
+                        }
+                        className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-500"
+                      />
+                      <button
+                        type="submit"
+                        disabled={submittingFollowup}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-black text-white hover:bg-indigo-700 disabled:opacity-50"
+                      >
+                        {submittingFollowup ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                        Gönder
+                      </button>
+                    </form>
+                  </div>
+                )}
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* TAB 2: STUDENT ASK QUESTION */}
+      {/* TAB 2: STUDENT ASK QUESTION (MANDATORY GRADE + SUBJECT + TOPIC) */}
       {tab === "ask" && canAsk && (
         <form onSubmit={handleSubmitQuestion} className="mt-4 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 text-xs font-semibold text-blue-900">
+            Soru göndermek için <strong>Sınıf</strong>, <strong>Ders</strong> ve <strong>Konu</strong> etiketlerinin tamamı zorunludur. Sorunuz yalnızca o dersin onaylı öğretmenlerine Akıllı Tahta bildirimi olarak iletilir.
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Ders / Branş</label>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                Sınıf / Kademe <span className="text-rose-600">*</span>
+              </label>
+              <select
+                value={askGradeLevel}
+                onChange={(e) => setAskGradeLevel(e.target.value)}
+                required
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500"
+              >
+                <option value="">Sınıf seçin...</option>
+                {GRADE_OPTIONS.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                Ders <span className="text-rose-600">*</span>
+              </label>
               <select
                 value={askAreaId}
                 onChange={(e) => setAskAreaId(e.target.value)}
+                required
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500"
               >
+                <option value="">Ders seçin...</option>
                 {areas.map((area) => (
                   <option key={area.id} value={String(area.id)}>
                     {area.area_name}
@@ -780,16 +1108,31 @@ export function SmartBoardQaStudio({
                 ))}
               </select>
             </div>
+
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Soru Başlığı</label>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                Konu <span className="text-rose-600">*</span>
+              </label>
               <input
                 type="text"
-                value={askTitle}
-                onChange={(e) => setAskTitle(e.target.value)}
-                placeholder="Örn: İkinci dereceden eşitsizlik sorusu"
+                value={askTopic}
+                onChange={(e) => setAskTopic(e.target.value)}
+                required
+                placeholder="Örn: İkinci Dereceden Eşitsizlikler"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-500"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-700">Soru Başlığı</label>
+            <input
+              type="text"
+              value={askTitle}
+              onChange={(e) => setAskTitle(e.target.value)}
+              placeholder="Örn: Kökler tablosunda işaret hatası yapıyorum"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-500"
+            />
           </div>
 
           <div>
@@ -848,43 +1191,39 @@ export function SmartBoardQaStudio({
 
           <button
             type="submit"
-            disabled={submittingAsk}
+            disabled={submittingAsk || !askTagsReady}
             className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-black text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
           >
             {submittingAsk ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            <span>Soruyu Öğretmenlere Gönder</span>
+            <span>Soruyu İlgili Öğretmenlere Gönder</span>
           </button>
         </form>
       )}
 
       {/* TAB 3: TEACHER VIDEO & VOICE STUDIO */}
-      {tab === "solve" && isTeacher && activeDetail?.question && (
+      {tab === "solve" && isTeacher && qDetail && isClaimedByMe && (
         <form onSubmit={handleSubmitAnswer} className="mt-4 space-y-4">
-          {!isVerifiedTeacher && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
-              Videolu veya sesli çözüm göndermek için öğretmen hesabınızın onaylı olması gerekir.
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
             <div>
-              <p className="text-xs font-black text-slate-900">Seçili Soru: {activeDetail.question.title}</p>
-              <p className="text-[11px] text-slate-500">
-                Önce soruyu Akıllı Tahta üzerine alıp çizerek anlatım kaydını başlatabilirsiniz.
+              <p className="text-xs font-black text-emerald-950">
+                Seçili Soru: {qDetail.title}
+              </p>
+              <p className="text-[11px] font-semibold text-emerald-800">
+                Kalan çözüm süresi: <strong>{formatTimer(claimRemainingSec)}</strong> — Tahtada çizerek videolu/sesli anlatıp gönderin.
               </p>
             </div>
-            {activeDetail.question.image_url && (
+            {qDetail.image_url && (
               <button
                 type="button"
                 onClick={() => void handleLoadQuestionToBoard()}
-                className="rounded-xl border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-50"
+                className="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
               >
                 Soruyu Tahtaya Yansıt ↑
               </button>
             )}
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex gap-2">
                 <button
@@ -981,7 +1320,7 @@ export function SmartBoardQaStudio({
 
           <button
             type="submit"
-            disabled={submittingAnswer || isRecording || !isVerifiedTeacher}
+            disabled={submittingAnswer || isRecording || !isVerifiedTeacher || !recordedBlob}
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-black text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
           >
             {submittingAnswer ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

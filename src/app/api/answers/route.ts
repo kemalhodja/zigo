@@ -5,6 +5,8 @@ import { respondWithDomainError } from "@/lib/domain/api-errors";
 import { getCurrentProfile, getUserInterestAreaIds } from "@/lib/domain/profiles";
 import { createTeacherAnswer } from "@/lib/domain/questions";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { asUntyped } from "@/lib/supabase/helpers";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -31,7 +33,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { data: question, error: questionError } = await supabase
       .from("questions")
-      .select("area_id")
+      .select("area_id, author_id, title, is_resolved, claimed_by, claim_expires_at")
       .eq("id", body.questionId)
       .maybeSingle();
 
@@ -40,8 +42,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Question was not found." }, { status: 404 });
     }
 
+    const qMeta = question as unknown as {
+      area_id: number | null;
+      author_id?: string | null;
+      title?: string | null;
+      is_resolved?: boolean | null;
+      claimed_by?: string | null;
+      claim_expires_at?: string | null;
+    };
+
+    if (qMeta.is_resolved) {
+      return NextResponse.json({ error: "Bu soru zaten çözülmüş." }, { status: 409 });
+    }
+
+    if (
+      qMeta.claimed_by &&
+      qMeta.claimed_by !== profile.id &&
+      qMeta.claim_expires_at &&
+      new Date(qMeta.claim_expires_at).getTime() > Date.now()
+    ) {
+      return NextResponse.json(
+        { error: "Bu soru şu anda başka bir öğretmen tarafından çözülüyor." },
+        { status: 409 },
+      );
+    }
+
     const areaIds = await getUserInterestAreaIds(supabase, profile.id);
-    if (!areaIds.includes(question.area_id ?? 0)) {
+    if (!areaIds.includes(qMeta.area_id ?? 0)) {
       return NextResponse.json(
         { error: "Yalnızca profilinizde tanımlı branşlardaki soruları yanıtlayabilirsiniz." },
         { status: 403 },
@@ -56,6 +83,23 @@ export async function POST(request: Request) {
       audioUrl: body.audioUrl || null,
       mediaDurationSec: typeof body.mediaDurationSec === "number" ? body.mediaDurationSec : null,
     });
+
+    if (qMeta.author_id && qMeta.author_id !== profile.id) {
+      const admin = createAdminClient();
+      if (admin) {
+        try {
+          await asUntyped(admin).from("notifications").insert({
+            user_id: qMeta.author_id,
+            actor_id: profile.id,
+            kind: "system",
+            question_id: body.questionId,
+            message: `Akıllı Tahta sorunuz çözüldü: ${qMeta.title ?? "Çözümü izlemek için dokunun."}`,
+          });
+        } catch {
+          // Best-effort notification
+        }
+      }
+    }
 
     return NextResponse.json({ data: answer }, { status: 201 });
   } catch (error) {

@@ -6,13 +6,18 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata = {
   title: "Akıllı Tahta | Zigo",
   description:
-    "Ders anlatımı, soru sorma, videolu ve sesli öğretmen çözümleri için çok sayfalı Zigo Akıllı Tahta.",
+    "Sınıf, ders ve konu etiketli soru sorma, 20 dakikalık hızlı öğretmen çözümü ve videolu/sesli anlatım stüdyosu.",
   alternates: {
     canonical: "/board",
   },
 };
 
-export default async function SmartBoardPage() {
+type SmartBoardPageProps = {
+  searchParams: Promise<{ questionId?: string }>;
+};
+
+export default async function SmartBoardPage({ searchParams }: SmartBoardPageProps) {
+  const { questionId } = await searchParams;
   let areas: Array<{ id: number; area_name: string }> = [];
   let viewer: {
     id: string;
@@ -54,14 +59,18 @@ export default async function SmartBoardPage() {
         <div className="text-center">
           <h1 className="text-lg font-bold text-night">Zigo Akıllı Tahta</h1>
           <p className="text-[11px] font-medium text-slate-500">
-            Çizim tahtası · Soru sor · Videolu &amp; sesli öğretmen çözümü
+            Çizim tahtası · Etiketli soru sor · Videolu &amp; sesli öğretmen çözümü
           </p>
         </div>
         <div className="w-10" />
       </header>
 
       <main className="mx-auto max-w-6xl p-3 sm:p-4">
-        <SmartBoardWorkspace areas={areas} viewer={viewer} />
+        <SmartBoardWorkspace
+          areas={areas}
+          viewer={viewer}
+          initialQuestionId={questionId ?? null}
+        />
       </main>
     </div>
   );

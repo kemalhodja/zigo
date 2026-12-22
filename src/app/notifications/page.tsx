@@ -368,7 +368,10 @@ function toNotificationItem(notification: SocialNotification, m: Messages, profi
   const actor = notification.actor?.full_name ?? m.common.someone;
   const isFollow = notification.kind === "follow";
   const isLessonRequest = notification.kind.startsWith("lesson_request");
-  const href = isLessonRequest
+  const isBoardQuestion = Boolean(notification.question_id);
+  const href = isBoardQuestion
+    ? `/board?questionId=${notification.question_id}`
+    : isLessonRequest
     ? profileRole === "teacher"
       ? "/teacher"
       : profileRole === "parent"
@@ -402,7 +405,9 @@ function toNotificationItem(notification: SocialNotification, m: Messages, profi
   return {
     id: notification.id,
     title: `${actor} ${formattedMessage}`,
-    detail: isLessonRequest
+    detail: isBoardQuestion
+      ? "Akıllı Tahta'da aç"
+      : isLessonRequest
       ? m.common.open
       : isFollowReq
         ? "Onay bekliyor"
@@ -424,7 +429,7 @@ function toNotificationItem(notification: SocialNotification, m: Messages, profi
 
 function getNotificationCategory(kindOrTitle: string, detail: string): NotificationItem["category"] {
   const value = `${kindOrTitle} ${detail}`.toLowerCase();
-  if (value.includes("lesson_request") || value.includes("ders taleb")) return "learning";
+  if (value.includes("lesson_request") || value.includes("ders taleb") || value.includes("akıllı tahta") || value.includes("takip sorusu")) return "learning";
   if (value.includes("reward") || value.includes("store") || value.includes("coupon") || value.includes("approval")) return "rewards";
   if (value.includes("moderation") || value.includes("safety") || value.includes("report")) return "safety";
   if (value.includes("reel") || value.includes("lesson") || value.includes("quiz") || value.includes("points")) return "learning";

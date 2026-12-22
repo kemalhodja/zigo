@@ -12,9 +12,11 @@ import {
 export function SmartBoardWorkspace({
   areas,
   viewer,
+  initialQuestionId = null,
 }: {
   areas: BoardAreaOption[];
   viewer: BoardViewerInfo | null;
+  initialQuestionId?: string | null;
 }) {
   const boardActionsRef = useRef<SmartBoardBridgeActions | null>(null);
 
@@ -31,6 +33,7 @@ export function SmartBoardWorkspace({
         areas={areas}
         viewer={viewer}
         getBoardActions={getBoardActions}
+        initialQuestionId={initialQuestionId}
       />
     </div>
   );

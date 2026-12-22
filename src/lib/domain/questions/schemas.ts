@@ -12,6 +12,9 @@ const mediaUrlSchema = z
 export const createQuestionSchema = z.object({
   authorId: z.string().uuid(),
   areaId: z.coerce.number().int().positive(),
+  gradeLevel: z.string().trim().min(1).max(60).nullable().optional(),
+  subject: z.string().trim().min(1).max(120).nullable().optional(),
+  topic: z.string().trim().min(1).max(160).nullable().optional(),
   title: z.string().trim().min(3).max(255),
   description: z.string().trim().min(5).max(4000),
   imageUrl: mediaUrlSchema.nullable().optional(),

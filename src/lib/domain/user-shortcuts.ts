@@ -91,6 +91,7 @@ const SHARED_STUDY_PREFIXES = [
   "/areas",
   "/tag",
   "/quizzes",
+  "/board",
   "/profile",
   "/collections",
   "/notifications",
@@ -316,6 +317,14 @@ export function getShortcutCatalogForRole(
         color: "amber",
       },
       {
+        id: "board",
+        href: "/board",
+        label: "Akıllı Tahta",
+        description: "Soru sor, çiz ve çözümleri izle",
+        icon: "sparkles",
+        color: "cyan",
+      },
+      {
         id: "badges",
         href: "/badges",
         label: "Rozetlerim",
@@ -484,6 +493,14 @@ export function getShortcutCatalogForRole(
         description: "Sınıf ve grup yönetimi",
         icon: "users",
         color: "cyan",
+      },
+      {
+        id: "board",
+        href: "/board",
+        label: "Akıllı Tahta",
+        description: "Öğrenci sorularını videolu/sesli çöz",
+        icon: "sparkles",
+        color: "emerald",
       },
     );
   } else {

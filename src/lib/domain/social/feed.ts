@@ -615,6 +615,7 @@ export async function getNotifications(
       message,
       post_id,
       lesson_request_id,
+      question_id,
       is_read,
       created_at,
       actor:users!notifications_actor_id_fkey (
@@ -634,7 +635,7 @@ export async function getNotifications(
     // Fallback without embed if relationship metadata is unavailable on older schemas.
     const basic = await supabase
       .from("notifications")
-      .select("id, kind, message, post_id, lesson_request_id, is_read, created_at, actor_id")
+      .select("id, kind, message, post_id, lesson_request_id, question_id, is_read, created_at, actor_id")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(30);

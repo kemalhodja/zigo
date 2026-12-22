@@ -5,6 +5,7 @@ import { RateLimitExceededError, respondWithDomainError } from "@/lib/domain/api
 import { getCurrentProfile, getUserInterestAreaIds } from "@/lib/domain/profiles";
 import { createQuestion, getMatchedQuestions } from "@/lib/domain/questions";
 import { checkRateLimitAsync } from "@/lib/server/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { asUntyped } from "@/lib/supabase/helpers";
 import { createClient } from "@/lib/supabase/server";
 
@@ -43,10 +44,17 @@ export async function GET(request: Request) {
           id,
           author_id,
           area_id,
+          grade_level,
+          subject,
+          topic,
           title,
           description,
           image_url,
           is_resolved,
+          claimed_by,
+          claimed_at,
+          claim_expires_at,
+          followup_pending,
           created_at,
           answers(
             id,
@@ -61,7 +69,7 @@ export async function GET(request: Request) {
         `)
         .eq("author_id", profile.id)
         .order("created_at", { ascending: false })
-        .limit(30);
+        .limit(40);
 
       if (error) {
         return NextResponse.json({ error: "Sorularınız alınamadı." }, { status: 500 });
@@ -72,17 +80,97 @@ export async function GET(request: Request) {
 
     if (snapMode === "1" || snapMode === "true") {
       const areaParam = searchParams.get("areaId");
-      const areaId = areaParam ? Number(areaParam) : null;
-      const { data, error } = await asUntyped(supabase).rpc("get_snap_questions", {
-        p_area_id: areaId,
-        p_limit: 30,
-      });
+      const requestedAreaId = areaParam ? Number(areaParam) : null;
 
-      if (error) {
-        return NextResponse.json({ error: "Sorular alınamadı." }, { status: 500 });
+      if (profile.role === "teacher") {
+        const teacherAreaIds = await getUserInterestAreaIds(supabase, profile.id);
+        if (teacherAreaIds.length === 0) {
+          return NextResponse.json({ data: [] });
+        }
+        const scopedAreaIds =
+          requestedAreaId && teacherAreaIds.includes(requestedAreaId)
+            ? [requestedAreaId]
+            : teacherAreaIds;
+
+        const { data, error } = await asUntyped(supabase)
+          .from("questions")
+          .select(`
+            id,
+            author_id,
+            area_id,
+            grade_level,
+            subject,
+            topic,
+            title,
+            description,
+            image_url,
+            is_resolved,
+            claimed_by,
+            claimed_at,
+            claim_expires_at,
+            followup_pending,
+            created_at,
+            author:users!author_id(full_name, avatar_url),
+            answers(id, teacher_id)
+          `)
+          .in("area_id", scopedAreaIds)
+          .order("followup_pending", { ascending: false })
+          .order("is_resolved", { ascending: true })
+          .order("created_at", { ascending: false })
+          .limit(40);
+
+        if (error) {
+          return NextResponse.json({ error: "Sorular alınamadı." }, { status: 500 });
+        }
+
+        const mapped = ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+          ...row,
+          author_name: (row.author as { full_name?: string | null } | null)?.full_name ?? null,
+          answer_count: Array.isArray(row.answers) ? row.answers.length : 0,
+        }));
+        return NextResponse.json({ data: mapped });
       }
 
-      return NextResponse.json({ data });
+      // Students and parents see only their own questions in Akıllı Tahta
+      let query = asUntyped(supabase)
+        .from("questions")
+        .select(`
+          id,
+          author_id,
+          area_id,
+          grade_level,
+          subject,
+          topic,
+          title,
+          description,
+          image_url,
+          is_resolved,
+          claimed_by,
+          claimed_at,
+          claim_expires_at,
+          followup_pending,
+          created_at,
+          answers(id)
+        `)
+        .eq("author_id", profile.id)
+        .order("created_at", { ascending: false })
+        .limit(40);
+
+      if (requestedAreaId) {
+        query = query.eq("area_id", requestedAreaId);
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        return NextResponse.json({ error: "Sorularınız alınamadı." }, { status: 500 });
+      }
+
+      const mapped = ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+        ...row,
+        author_name: profile.full_name ?? null,
+        answer_count: Array.isArray(row.answers) ? row.answers.length : 0,
+      }));
+      return NextResponse.json({ data: mapped });
     }
 
     const questions = await getMatchedQuestions(supabase, profile.id);
@@ -114,36 +202,92 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
-    const areaId = Number(body.areaId);
-    const areaIds = await getUserInterestAreaIds(supabase, profile.id);
+    const body = (await request.json()) as {
+      areaId?: unknown;
+      gradeLevel?: unknown;
+      topic?: unknown;
+      title?: unknown;
+      description?: unknown;
+      imageUrl?: string | null;
+    };
 
-    if (areaIds.length > 0 && !areaIds.includes(areaId)) {
-      const { data: validArea } = await supabase
-        .from("education_areas")
-        .select("id")
-        .eq("id", areaId)
-        .maybeSingle();
-      if (!validArea) {
-        return NextResponse.json(
-          { error: "Lütfen geçerli bir ders / branş seçin." },
-          { status: 400 },
-        );
-      }
-    } else if (!Number.isInteger(areaId) || areaId <= 0) {
+    const areaId = Number(body.areaId);
+    const gradeLevel = typeof body.gradeLevel === "string" ? body.gradeLevel.trim() : "";
+    const topic = typeof body.topic === "string" ? body.topic.trim() : "";
+
+    if (!Number.isInteger(areaId) || areaId <= 0 || gradeLevel.length < 2 || topic.length < 2) {
+      return NextResponse.json(
+        { error: "Soru göndermek için Sınıf, Ders ve Konu etiketlerinin tamamını girmelisiniz." },
+        { status: 400 },
+      );
+    }
+
+    const { data: areaRow } = await supabase
+      .from("education_areas")
+      .select("id, area_name")
+      .eq("id", areaId)
+      .maybeSingle();
+
+    if (!areaRow) {
       return NextResponse.json(
         { error: "Lütfen geçerli bir ders / branş seçin." },
         { status: 400 },
       );
     }
 
+    const subjectName = areaRow.area_name;
+
     const question = await createQuestion(supabase, {
       authorId: profile.id,
       areaId,
-      title: body.title,
-      description: body.description,
+      gradeLevel,
+      subject: subjectName,
+      topic,
+      title: String(body.title ?? ""),
+      description: String(body.description ?? ""),
       imageUrl: body.imageUrl || null,
     });
+
+    // Notify ONLY verified teachers assigned to this branch (`areaId`)
+    const admin = createAdminClient();
+    const createdQuestionId = (question as { id?: string } | null)?.id ?? null;
+    if (admin && createdQuestionId) {
+      try {
+        const { data: branchUsers } = await admin
+          .from("user_interests")
+          .select("user_id")
+          .eq("area_id", areaId)
+          .limit(200);
+
+        const candidateIds = Array.from(
+          new Set((branchUsers ?? []).map((u) => u.user_id).filter((id) => id && id !== profile.id)),
+        );
+
+        if (candidateIds.length > 0) {
+          const { data: verifiedTeachers } = await admin
+            .from("users")
+            .select("id")
+            .in("id", candidateIds)
+            .eq("role", "teacher")
+            .eq("is_verified", true)
+            .limit(50);
+
+          const notifRows = (verifiedTeachers ?? []).map((t) => ({
+            user_id: t.id,
+            actor_id: profile.id,
+            kind: "system",
+            question_id: createdQuestionId,
+            message: `Akıllı Tahta'da yeni soru [${gradeLevel} · ${subjectName} · ${topic}]: ${String(body.title ?? "").trim()}`,
+          }));
+
+          if (notifRows.length > 0) {
+            await asUntyped(admin).from("notifications").insert(notifRows);
+          }
+        }
+      } catch {
+        // Notification fan-out is best-effort
+      }
+    }
 
     return NextResponse.json({ data: question }, { status: 201 });
   } catch (error) {
@@ -151,7 +295,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Choose a valid education area, add a title of at least 3 characters and details of at least 5 characters.",
+            "Lütfen Sınıf, Ders, Konu etiketlerini doldurun ve en az 3 karakter başlık ile 5 karakter açıklama yazın.",
         },
         { status: 400 },
       );

@@ -29,6 +29,9 @@ export async function createQuestion(
         .insert({
           author_id: parsed.authorId,
           area_id: parsed.areaId,
+          grade_level: parsed.gradeLevel ?? null,
+          subject: parsed.subject ?? null,
+          topic: parsed.topic ?? null,
           title,
           description,
           image_url: parsed.imageUrl ?? null,
