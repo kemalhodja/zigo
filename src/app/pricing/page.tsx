@@ -1,6 +1,7 @@
 "use client";
 
 import { BookOpen, Building2, CheckCircle2, Crown, GraduationCap, MonitorPlay, ShieldCheck, Sparkles, Users, XCircle, Zap } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { GooglePlayBadge, GooglePlayIcon } from "@/components/google-play-badge";
@@ -131,6 +132,7 @@ function PlanCard({
   role,
   isCurrentRole,
   isSelected,
+  preferredInterval,
   userCreatedAt,
   onSelect,
   onOpenModal,
@@ -138,6 +140,7 @@ function PlanCard({
   role: RoleKey;
   isCurrentRole: boolean;
   isSelected: boolean;
+  preferredInterval?: "monthly" | "yearly";
   userCreatedAt?: string | null;
   onSelect: (role: RoleKey) => void;
   onOpenModal: (role: RoleKey, interval: "monthly" | "yearly") => void;
@@ -146,8 +149,14 @@ function PlanCard({
   const monthly = config.monthly;
   const yearly = config.yearly;
   const yearlySavings = Math.round(((monthly * 12 - yearly) / (monthly * 12)) * 100);
-  const [interval, setInterval] = useState<"monthly" | "yearly">("yearly");
+  const [interval, setInterval] = useState<"monthly" | "yearly">(preferredInterval ?? "yearly");
   const [isNativePlay, setIsNativePlay] = useState(false);
+
+  useEffect(() => {
+    if (preferredInterval) {
+      setInterval(preferredInterval);
+    }
+  }, [preferredInterval]);
 
   useEffect(() => {
     setIsNativePlay(isGooglePlayBillingAvailable() || isCapacitorAndroidClient());
@@ -191,8 +200,8 @@ function PlanCard({
         </div>
 
         {interval === "yearly" && (
-          <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 text-xs font-black text-emerald-700 animate-pulse">
-            %{yearlySavings} İndirim 🔥
+          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-black text-emerald-700">
+            %{yearlySavings} Avantaj
           </span>
         )}
       </div>
@@ -247,6 +256,10 @@ function PlanCard({
           {hasTrialDiscount ? (
             <span className="ml-auto rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-black text-emerald-800">
               %50 Deneme Fırsatı
+            </span>
+          ) : !userCreatedAt ? (
+            <span className="ml-auto rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-black text-amber-800">
+              İlk 30 gün: {Math.round(currentPrice * 0.5).toLocaleString("tr-TR")} ₺
             </span>
           ) : null}
         </div>
@@ -646,6 +659,7 @@ function usePricingSubscription(): SubscriptionState {
 export default function PricingPage() {
   const { isPremium, isTrial, trialDaysRemaining, isLoading, role: userRole, userCreatedAt, isAdmin, isUnlimited } = usePricingSubscription();
   const [selectedRole, setSelectedRole] = useState<RoleKey | null>("student");
+  const [globalInterval, setGlobalInterval] = useState<"monthly" | "yearly">("yearly");
 
   // Kullanıcının kayıtlı rolü varsa otomatik olarak sadece kendi rolünü seç ve göster
   useEffect(() => {
@@ -956,7 +970,88 @@ export default function PricingPage() {
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto px-4 py-10 sm:px-6 lg:px-8">
+        {/* 3-Adımlı Abonelik & Deneme Senaryosu Zaman Çizelgesi */}
+        <section className="mb-10 rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-wider text-violet-600">
+                Şeffaf SaaS Abonelik Senaryosu
+              </p>
+              <h2 className="text-base sm:text-lg font-black text-night">
+                30 Günlük Ücretsiz Deneme Nasıl İşler?
+              </h2>
+            </div>
+            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-black text-emerald-700">
+              Sıfır Reklam · Taahhüt Yok
+            </span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0047FF] text-xs font-black text-white">
+                1
+              </span>
+              <p className="mt-2 text-sm font-black text-night">1. Gün · Tam Erişim Başlar</p>
+              <p className="mt-1 text-xs font-medium text-slate-600">
+                Kayıt olduğun anda <strong>30 gün (1 ay)</strong> boyunca tüm Zigo Plus özellikleri ücretsiz açılır.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-amber-200/70 bg-amber-50/50 p-4">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-xs font-black text-white">
+                2
+              </span>
+              <p className="mt-2 text-sm font-black text-night">1–30. Gün · %50 Fırsat (ZIGO50)</p>
+              <p className="mt-1 text-xs font-medium text-slate-600">
+                Deneme süresi dolmadan abone olursan dinamik motor <strong>%50 indirimli</strong> fiyatı otomatik uygular.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/50 p-4">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">
+                3
+              </span>
+              <p className="mt-2 text-sm font-black text-night">İstediğin An İptal Et</p>
+              <p className="mt-1 text-xs font-medium text-slate-600">
+                Tek tıkla iptal edebilirsin; iptal sonrası ödenmiş dönem bitene kadar erişimin devam eder.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Aktif Ücretli Abone Yönetim Paneli */}
+        {isPremium && !isTrial && !isAdmin && !isUnlimited ? (
+          <section className="mb-10 mx-auto max-w-2xl rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-black text-white">
+                  ✓ Zigo Plus Aktif
+                </span>
+                <h2 className="mt-2 text-xl font-black text-night">
+                  {userRole && userRole in ROLE_PLANS
+                    ? `${ROLE_PLANS[userRole].title} Zigo Plus Üyeliğiniz Aktif`
+                    : "Zigo Plus Üyeliğiniz Aktif"}
+                </h2>
+                <p className="mt-1 text-xs font-semibold text-slate-600">
+                  Tüm premium öğrenme, soru çözümü ve stüdyo ayrıcalıklarına sınırsız erişiminiz var.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/billing"
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-night shadow-2xs hover:bg-slate-50 transition"
+                >
+                  Ödeme &amp; Fatura Geçmişi
+                </Link>
+                <Link
+                  href="/profile/upgrade"
+                  className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-black text-white hover:bg-slate-800 transition"
+                >
+                  Rol / Plan Yönetimi
+                </Link>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
         {userRole && userRole in ROLE_PLANS ? (
           <div className="mx-auto max-w-md">
             <div className="mb-4 text-center">
@@ -971,24 +1066,54 @@ export default function PricingPage() {
               key={userRole}
               onOpenModal={handleOpenModal}
               onSelect={setSelectedRole}
+              preferredInterval={globalInterval}
               role={userRole}
               userCreatedAt={userCreatedAt}
             />
           </div>
         ) : !isPremium && !isTrial ? (
-          // Giriş yapmamış veya rolü bilinmeyen kullanıcılara tüm planlar
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {Object.keys(ROLE_PLANS).map((role) => (
-              <PlanCard
-                isCurrentRole={false}
-                isSelected={selectedRole === role}
-                key={role}
-                onOpenModal={handleOpenModal}
-                onSelect={setSelectedRole}
-                role={role as RoleKey}
-                userCreatedAt={userCreatedAt}
-              />
-            ))}
+          // Giriş yapmamış veya rolü bilinmeyen kullanıcılara tüm planlar + Global Dönem Seçici
+          <div className="space-y-6">
+            <div className="flex justify-center">
+              <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setGlobalInterval("yearly")}
+                  className={`rounded-xl px-4 py-2 text-xs font-black transition ${
+                    globalInterval === "yearly"
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "text-slate-600 hover:text-night"
+                  }`}
+                >
+                  Yıllık Planlar (En Avantajlı)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGlobalInterval("monthly")}
+                  className={`rounded-xl px-4 py-2 text-xs font-black transition ${
+                    globalInterval === "monthly"
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "text-slate-600 hover:text-night"
+                  }`}
+                >
+                  Aylık Planlar
+                </button>
+              </div>
+            </div>
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {Object.keys(ROLE_PLANS).map((role) => (
+                <PlanCard
+                  isCurrentRole={false}
+                  isSelected={selectedRole === role}
+                  key={role}
+                  onOpenModal={handleOpenModal}
+                  onSelect={setSelectedRole}
+                  preferredInterval={globalInterval}
+                  role={role as RoleKey}
+                  userCreatedAt={userCreatedAt}
+                />
+              ))}
+            </div>
           </div>
         ) : (
           // Giriş yapmış, rolü belirlenememiş kullanıcıya student planı (varsayılan)
@@ -1005,6 +1130,7 @@ export default function PricingPage() {
               key="student"
               onOpenModal={handleOpenModal}
               onSelect={setSelectedRole}
+              preferredInterval={globalInterval}
               role="student"
               userCreatedAt={userCreatedAt}
             />
