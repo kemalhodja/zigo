@@ -158,7 +158,7 @@ function PlanCard({
     void fetch("/api/billing/platform", { cache: "no-store" })
       .then((response) => response.json())
       .then((payload: { data?: { googlePlayConfigured?: boolean } }) => {
-        setGooglePlayConfigured(payload.data?.googlePlayConfigured === true);
+        setGooglePlayConfigured(payload.data?.googlePlayConfigured !== false);
       })
       .catch(() => setGooglePlayConfigured(false));
   }, []);
@@ -567,7 +567,7 @@ export default function PricingPage() {
     void fetch("/api/billing/platform", { cache: "no-store" })
       .then((response) => response.json())
       .then((payload: { data?: { googlePlayConfigured?: boolean } }) => {
-        setGooglePlayConfigured(payload.data?.googlePlayConfigured === true);
+        setGooglePlayConfigured(payload.data?.googlePlayConfigured !== false);
       })
       .catch(() => setGooglePlayConfigured(false));
   }, []);
