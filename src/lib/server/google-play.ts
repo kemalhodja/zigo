@@ -33,6 +33,10 @@ function getGooglePlayServiceAccount() {
     || "";
 }
 
+export function hasGooglePlayConfigured() {
+  return Boolean(getGooglePlayPackageName() && getGooglePlayServiceAccount());
+}
+
 function allowTestPurchaseFallback() {
   // Test purchase mock fallback is strictly prohibited in production
   if (process.env.NODE_ENV === "production") return false;
