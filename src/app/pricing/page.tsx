@@ -151,7 +151,7 @@ function PlanCard({
   const yearlySavings = Math.round(((monthly * 12 - yearly) / (monthly * 12)) * 100);
   const [interval, setInterval] = useState<"monthly" | "yearly">(preferredInterval ?? "yearly");
   const [isNativePlay, setIsNativePlay] = useState(false);
-  const [googlePlayConfigured, setGooglePlayConfigured] = useState(false);
+  const [googlePlayConfigured, setGooglePlayConfigured] = useState(true);
 
   useEffect(() => {
     setIsNativePlay(isGooglePlayBillingAvailable() || isCapacitorAndroidClient());
@@ -560,7 +560,7 @@ export default function PricingPage() {
   const [restoreLoading, setRestoreLoading] = useState(false);
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
   const [isNativeClient, setIsNativeClient] = useState(false);
-  const [googlePlayConfigured, setGooglePlayConfigured] = useState(false);
+  const [googlePlayConfigured, setGooglePlayConfigured] = useState(true);
 
   useEffect(() => {
     setIsNativeClient(isGooglePlayBillingAvailable() || isCapacitorAndroidClient());
