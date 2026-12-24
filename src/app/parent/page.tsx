@@ -216,7 +216,9 @@ export default async function ParentPage() {
         <ZigoPlusPlansSection
           allowDevActivate={allowDevActivate}
           groups={planGroups}
+          isAdmin={isUnlimited}
           isPremium={isPremium}
+          isTrial={false}
           isUnlimited={isUnlimited}
           userCreatedAt={userCreatedAt}
         />
@@ -330,15 +332,15 @@ async function getParentData(): Promise<{
   }
 
   const [children, pendingApprovals, subscription, educationAreas, lessonPosts] = await Promise.all([
-    getChildProfiles(supabase),
-    getPendingParentRedemptions(supabase),
+    getChildProfiles(supabase).catch(() => []),
+    getPendingParentRedemptions(supabase).catch(() => []),
     getUserSubscription(supabase, profile.id),
     getEducationAreas(supabase).catch(() => []),
     getParentPrivateLessonPosts(supabase, profile.id).catch(() => []),
   ]);
 
   const activityEntries = await Promise.all(
-    children.map(async (child) => [child.id, await getChildActivity(supabase, child.id, 8)] as const),
+    children.map(async (child) => [child.id, await getChildActivity(supabase, child.id, 8).catch(() => [])] as const),
   );
 
   const profileLoc = profile as unknown as { city?: string | null; district?: string | null };

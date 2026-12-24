@@ -41,7 +41,7 @@ export function fetchSubscriptionStatus(): Promise<{
   if (cachedStatus) return Promise.resolve(cachedStatus);
   if (inflightPromise) return inflightPromise;
 
-  inflightPromise = fetch("/api/subscriptions/status")
+  inflightPromise = fetch("/api/subscriptions/status", { cache: "no-store" })
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
       const result = {

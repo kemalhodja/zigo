@@ -148,6 +148,12 @@ export default function BillingSuccessPage() {
   // Google Play activates synchronously; Stripe needs webhook — poll for it
   const { status: activationStatus, role } = useActivationPoller(isSponsor || isGooglePlay);
 
+  useEffect(() => {
+    if (activationStatus === "active") {
+      window.dispatchEvent(new Event("zigo:subscription-updated"));
+    }
+  }, [activationStatus]);
+
   const title = isSponsor
     ? "Sponsorluk ödemesi alındı"
     : isGooglePlay

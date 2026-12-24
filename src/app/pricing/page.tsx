@@ -151,16 +151,23 @@ function PlanCard({
   const yearlySavings = Math.round(((monthly * 12 - yearly) / (monthly * 12)) * 100);
   const [interval, setInterval] = useState<"monthly" | "yearly">(preferredInterval ?? "yearly");
   const [isNativePlay, setIsNativePlay] = useState(false);
+  const [googlePlayConfigured, setGooglePlayConfigured] = useState(false);
+
+  useEffect(() => {
+    setIsNativePlay(isGooglePlayBillingAvailable() || isCapacitorAndroidClient());
+    void fetch("/api/billing/platform", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((payload: { data?: { googlePlayConfigured?: boolean } }) => {
+        setGooglePlayConfigured(payload.data?.googlePlayConfigured === true);
+      })
+      .catch(() => setGooglePlayConfigured(false));
+  }, []);
 
   useEffect(() => {
     if (preferredInterval) {
       setInterval(preferredInterval);
     }
   }, [preferredInterval]);
-
-  useEffect(() => {
-    setIsNativePlay(isGooglePlayBillingAvailable() || isCapacitorAndroidClient());
-  }, []);
 
   const listPrice = interval === "yearly" ? yearly : monthly;
   const dynamicPricing = userCreatedAt
@@ -295,56 +302,58 @@ function PlanCard({
       {/* Satın Alma & Aksiyon Alanı */}
       <div className="pt-4 border-t border-slate-100 space-y-3">
         {isNativePlay ? (
-          /* Android Uygulaması: Yalnızca Google Play Aboneliği gösterilir */
-          <>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(role);
-                onOpenModal(role, interval);
-              }}
-              className="tap-scale w-full py-3.5 px-5 rounded-2xl text-white font-black text-sm shadow-lg hover:brightness-105 transition flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600"
-            >
-              <GooglePlayIcon className="size-5 shrink-0" />
-              <span>Google Play ile Abone Ol</span>
-            </button>
+          googlePlayConfigured ? (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect(role);
+                  onOpenModal(role, interval);
+                }}
+                className="tap-scale w-full py-3.5 px-5 rounded-2xl text-white font-black text-sm shadow-lg hover:brightness-105 transition flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600"
+              >
+                <GooglePlayIcon className="size-5 shrink-0" />
+                <span>Google Play ile Abone Ol</span>
+              </button>
 
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-bold text-slate-500">Google Play Güvencesiyle</span>
-              <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                Anında Aktivasyon
-              </span>
+              <div className="flex items-center justify-between px-1">
+                <span className="text-xs font-bold text-slate-500">Google Play Güvencesiyle</span>
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                  Anında Aktivasyon
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left">
+              <p className="text-xs font-black text-amber-900">Google Play ödeme altyapısı henüz yapılandırılmadı</p>
+              <p className="mt-1 text-xs font-semibold leading-relaxed text-slate-600">Satın alma geçici olarak kullanılamıyor. Uygulama güncellemesini bekleyin veya destek ekibiyle iletişime geçin.</p>
             </div>
-          </>
+          )
         ) : (
-          /* Web & iOS Ortamı: Zigo Plus şu an yalnızca Google Play'de aktif; Web ve iOS yakında */
           <div className="space-y-2.5">
             <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 text-left">
               <p className="text-xs font-black text-indigo-900">
-                📱 Zigo Plus Aboneliği Şu An Yalnızca Google Play&apos;de
+                📱 Zigo Plus Mobil Ödemesi
               </p>
               <p className="mt-1 text-xs font-semibold leading-relaxed text-slate-600">
-                Web ve iOS üzerinden Zigo Plus aboneliği <strong className="text-indigo-800">çok yakında</strong> aktif olacaktır. Şu an yalnızca Android uygulamamız üzerinden Google Play ile abone olabilirsiniz.
+                {googlePlayConfigured
+                  ? "Web/iOS'de şu anda doğrudan ödeme açılmamıştır. Google Play üzerinden Android uygulamasında abone olabilirsiniz."
+                  : "Google Play ödeme altyapısı henüz yapılandırılmadı; satın alma geçici olarak kullanılamıyor."}
               </p>
             </div>
 
-            <a
-              href={GOOGLE_PLAY_STORE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tap-scale w-full py-3.5 px-5 rounded-2xl text-white font-black text-sm shadow-lg hover:brightness-105 transition flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600"
-            >
-              <GooglePlayIcon className="size-5 shrink-0" />
-              <span>Google Play&apos;den İndir &amp; Abone Ol</span>
-            </a>
-
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-bold text-slate-500">Web &amp; iOS Yakında</span>
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                Google Play Aktif
-              </span>
-            </div>
+            {googlePlayConfigured ? (
+              <a
+                href={GOOGLE_PLAY_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tap-scale w-full py-3.5 px-5 rounded-2xl text-white font-black text-sm shadow-lg hover:brightness-105 transition flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600"
+              >
+                <GooglePlayIcon className="size-5 shrink-0" />
+                <span>Google Play&apos;den İndir &amp; Abone Ol</span>
+              </a>
+            ) : null}
           </div>
         )}
 
@@ -551,9 +560,16 @@ export default function PricingPage() {
   const [restoreLoading, setRestoreLoading] = useState(false);
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
   const [isNativeClient, setIsNativeClient] = useState(false);
+  const [googlePlayConfigured, setGooglePlayConfigured] = useState(false);
 
   useEffect(() => {
     setIsNativeClient(isGooglePlayBillingAvailable() || isCapacitorAndroidClient());
+    void fetch("/api/billing/platform", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((payload: { data?: { googlePlayConfigured?: boolean } }) => {
+        setGooglePlayConfigured(payload.data?.googlePlayConfigured === true);
+      })
+      .catch(() => setGooglePlayConfigured(false));
   }, []);
 
   // Auto-restore previously purchased Google Play subscriptions on Android devices
@@ -841,50 +857,52 @@ export default function PricingPage() {
 
       <div className="max-w-6xl mx-auto px-4 py-10 sm:px-6 lg:px-8">
         {/* 3-Adımlı Abonelik & Deneme Senaryosu Zaman Çizelgesi */}
-        <section className="mb-10 rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-violet-600">
-                Şeffaf SaaS Abonelik Senaryosu
-              </p>
-              <h2 className="text-base sm:text-lg font-black text-night">
-                30 Günlük Ücretsiz Deneme Nasıl İşler?
-              </h2>
-            </div>
-            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-black text-emerald-700">
-              Sıfır Reklam · Taahhüt Yok
-            </span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0047FF] text-xs font-black text-white">
-                1
+        {!(isAdmin || isUnlimited || (isPremium && !isTrial)) ? (
+          <section className="mb-10 rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-wider text-violet-600">
+                  Şeffaf SaaS Abonelik Senaryosu
+                </p>
+                <h2 className="text-base sm:text-lg font-black text-night">
+                  30 Günlük Ücretsiz Deneme Nasıl İşler?
+                </h2>
+              </div>
+              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-black text-emerald-700">
+                Sıfır Reklam · Taahhüt Yok
               </span>
-              <p className="mt-2 text-sm font-black text-night">1. Gün · Tam Erişim Başlar</p>
-              <p className="mt-1 text-xs font-medium text-slate-600">
-                Kayıt olduğun anda <strong>30 gün (1 ay)</strong> boyunca tüm Zigo Plus özellikleri ücretsiz açılır.
-              </p>
             </div>
-            <div className="rounded-2xl border border-amber-200/70 bg-amber-50/50 p-4">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-xs font-black text-white">
-                2
-              </span>
-              <p className="mt-2 text-sm font-black text-night">1–30. Gün · %50 Fırsat (ZIGO50)</p>
-              <p className="mt-1 text-xs font-medium text-slate-600">
-                Deneme süresi dolmadan abone olursan dinamik motor <strong>%50 indirimli</strong> fiyatı otomatik uygular.
-              </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0047FF] text-xs font-black text-white">
+                  1
+                </span>
+                <p className="mt-2 text-sm font-black text-night">1. Gün · Tam Erişim Başlar</p>
+                <p className="mt-1 text-xs font-medium text-slate-600">
+                  Kayıt olduğun anda <strong>30 gün (1 ay)</strong> boyunca tüm Zigo Plus özellikleri ücretsiz açılır.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-amber-200/70 bg-amber-50/50 p-4">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-xs font-black text-white">
+                  2
+                </span>
+                <p className="mt-2 text-sm font-black text-night">1–30. Gün · %50 Fırsat (ZIGO50)</p>
+                <p className="mt-1 text-xs font-medium text-slate-600">
+                  Deneme süresi dolmadan abone olursan dinamik motor <strong>%50 indirimli</strong> fiyatı otomatik uygular.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/50 p-4">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">
+                  3
+                </span>
+                <p className="mt-2 text-sm font-black text-night">İstediğin An İptal Et</p>
+                <p className="mt-1 text-xs font-medium text-slate-600">
+                  Tek tıkla iptal edebilirsin; iptal sonrası ödenmiş dönem bitene kadar erişimin devam eder.
+                </p>
+              </div>
             </div>
-            <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/50 p-4">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">
-                3
-              </span>
-              <p className="mt-2 text-sm font-black text-night">İstediğin An İptal Et</p>
-              <p className="mt-1 text-xs font-medium text-slate-600">
-                Tek tıkla iptal edebilirsin; iptal sonrası ödenmiş dönem bitene kadar erişimin devam eder.
-              </p>
-            </div>
-          </div>
-        </section>
+          </section>
+        ) : null}
 
         {/* Aktif Ücretli Abone Yönetim Paneli */}
         {isPremium && !isTrial && !isAdmin && !isUnlimited ? (
@@ -955,7 +973,7 @@ export default function PricingPage() {
           </section>
         ) : null}
 
-        {userRole && userRole in ROLE_PLANS ? (
+        {isAdmin || isUnlimited || (isPremium && !isTrial) ? null : userRole && userRole in ROLE_PLANS ? (
           <div className="mx-auto max-w-md">
             <div className="mb-4 text-center">
               <span className="inline-flex items-center gap-2 rounded-full bg-violet-50 border border-violet-200 px-4 py-1.5 text-xs font-black text-violet-700">
@@ -1047,7 +1065,7 @@ export default function PricingPage() {
           <dl className="space-y-4 max-w-3xl mx-auto">
             <div className="border border-slate-200 rounded-xl p-4">
               <dt className="font-black text-night mb-1">Ücretsiz deneme süresi nasıl çalışıyor?</dt>
-              <dd className="text-slate-600">Tüm kullanıcılar (öğretmen, öğrenci, veli, kurum, platform ve yayınevi) kayıttan sonraki ilk 30 gün (1 ay) boyunca tüm Zigo Plus özelliklerini ücretsiz deneyebilir. Deneme süresi dolmadan önce abone olursanız %50 indirimli dinamik fiyat uygulanır.</dd>
+              <dd className="text-slate-600">Tüm kullanıcılar (öğretmen, öğrenci, veli, kurum, platform ve yayınevi) kayıttan sonraki ilk 30 gün (1 ay) boyunca tüm Zigo Plus özelliklerini ücretsiz deneyebilir. Deneme süresi dolmadan abone olursanız %50 indirimli dinamik fiyat uygulanır.</dd>
             </div>
             <div className="border border-slate-200 rounded-xl p-4">
               <dt className="font-black text-night mb-1">%50 indirim nasıl uygulanır?</dt>
@@ -1161,7 +1179,7 @@ export default function PricingPage() {
         ) : null}
 
         {/* Google Play Güvenli Mobil Ödeme Kartı (Web Ziyaretçileri İçin) */}
-        {!isNativeClient && (
+        {!isNativeClient && googlePlayConfigured && (
           <div className="mt-12 rounded-3xl border border-slate-200/90 bg-gradient-to-br from-slate-900 via-night to-slate-900 p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6">
             <div className="space-y-2 text-center sm:text-left">
               <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-400">
